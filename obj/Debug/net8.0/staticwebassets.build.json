@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "/OcOjSbPRQPj3KumJXkFQ0N+JFb+wNfN1jfFfgNPAeY=",
+  "Source": "sigao.api",
+  "BasePath": "_content/sigao.api",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}
