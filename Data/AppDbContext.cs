@@ -15,7 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Project> Projects { get; set; }
     public DbSet<Bid> Bids { get; set; }
     public DbSet<ProjectHistory> ProjectHistories { get; set; }
-    // public DbSet<Notification> Notifications { get; set; }
+    public DbSet<Notification> Notifications { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -66,17 +66,17 @@ public class AppDbContext : DbContext
             .WithOne(h => h.Project)
             .HasForeignKey(h => h.ProjectId);
 
-        // modelBuilder.Entity<Notification>()
-        //     .HasOne(n => n.User)
-        //     .WithMany()
-        //     .HasForeignKey(n => n.UserId)
-        //     .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Notification>()
+            .HasOne(n => n.User)
+            .WithMany()
+            .HasForeignKey(n => n.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
 
-        // modelBuilder.Entity<Notification>()
-        //     .HasOne(n => n.Project)
-        //     .WithMany()
-        //     .HasForeignKey(n => n.ProjectId)
-        //     .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Notification>()
+            .HasOne(n => n.Project)
+            .WithMany()
+            .HasForeignKey(n => n.ProjectId)
+            .OnDelete(DeleteBehavior.Cascade);
 
 
         modelBuilder.Entity<Bid>()

@@ -2,7 +2,7 @@ public class Notification : BaseEntity
 {
     public string UserId { get; set; }= string.Empty;
 
-    public User User { get; set; }
+    public User? User { get; set; }
 
     public string ActorName { get; set; }= string.Empty;
 
