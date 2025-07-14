@@ -167,3 +167,4 @@ C:\Users\Salah\sigao.api\obj\Debug\net8.0\refint\sigao.api.dll
 C:\Users\Salah\sigao.api\obj\Debug\net8.0\sigao.api.pdb
 C:\Users\Salah\sigao.api\obj\Debug\net8.0\sigao.api.genruntimeconfig.cache
 C:\Users\Salah\sigao.api\obj\Debug\net8.0\ref\sigao.api.dll
+C:\Users\Salah\sigao.api\obj\Debug\net8.0\sigao.api.sourcelink.json
