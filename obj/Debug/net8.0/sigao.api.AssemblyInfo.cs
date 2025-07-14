@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("sigao.api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e97ab4f2942c768986246cb9bd116a632b223494")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7d8cfc0c421a3e5d2ecc994f6eaf744beb310e4d")]
 [assembly: System.Reflection.AssemblyProductAttribute("sigao.api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("sigao.api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
