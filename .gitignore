@@ -1,0 +1,42 @@
+# .NET build folders
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Visual Studio Code settings
+.vscode/
+
+# Rider settings
+.idea/
+
+# Build results
+*.dll
+*.exe
+*.app
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Configuration files
+appsettings.*.json
+!appsettings.json
+
+# Docker
+*.pid
+
+# HTTP request files
+*.http
+
+# Others
+*.ncrunch*
+*.localhistory
+*.vspscc
+*.vssscc
+_ReSharper*/ 
