@@ -40,3 +40,4 @@ appsettings.*.json
 *.vspscc
 *.vssscc
 _ReSharper*/ 
+docker-compose.yml
