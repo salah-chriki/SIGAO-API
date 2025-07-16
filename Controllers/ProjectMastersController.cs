@@ -65,7 +65,7 @@ namespace sigao.api.Controllers
             }
         }
 
-        [HttpPut("{id}")]
+        [HttpPatch("{id}")]
         public async Task<IActionResult> Update(string id, ProjectMaster projectMaster)
         {
             try
