@@ -1,61 +1,185 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using sigao.api.Interfaces;
+using sigao.api.DTOs;
 
-[ApiController]
-[Route("api/[controller]")]
-public class NotificationsController : ControllerBase
+namespace sigao.api.Controllers
 {
-    private readonly AppDbContext _context;
-    public NotificationsController(AppDbContext context) => _context = context;
-
-    [HttpGet]
-     public async Task<IActionResult> Get([FromQuery] string? userId)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class NotificationsController : ControllerBase
     {
-        if (!string.IsNullOrEmpty(userId))
+        private readonly INotificationService _notificationService;
+
+        public NotificationsController(INotificationService notificationService)
         {
-            var notifications = await _context.Notifications
-                .Where(n => n.UserId == userId)
-                .ToListAsync();
-            return Ok(notifications);
+            _notificationService = notificationService;
         }
-        // If no userId is provided, return all notifications
-        return Ok(await _context.Notifications.ToListAsync());
-    }
-    // public async Task<IActionResult> GetAll() =>
-    //     Ok(await _context.Notifications.ToListAsync());
 
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(string id)
-    {
-        var notification = await _context.Notifications.FindAsync(id);
-        return notification == null ? NotFound() : Ok(notification);
-    }
+        [HttpGet]
+        public async Task<IActionResult> Get([FromQuery] string? userId)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    var notifications = await _notificationService.GetByUserAsync(userId);
+                    return Ok(notifications);
+                }
+                
+                // If no userId is provided, return all notifications
+                var allNotifications = await _notificationService.GetAllAsync();
+                return Ok(allNotifications);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
 
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(string id)
+        {
+            try
+            {
+                var notification = await _notificationService.GetByIdAsync(id);
+                return notification == null ? NotFound() : Ok(notification);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
 
-    [HttpPost]
-    public async Task<IActionResult> Create(Notification notification)
-    {
-        _context.Notifications.Add(notification);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(Get), new { id = notification.Id }, notification);
-    }
+        [HttpGet("user/{userId}")]
+        public async Task<IActionResult> GetByUser(string userId)
+        {
+            try
+            {
+                var notifications = await _notificationService.GetByUserAsync(userId);
+                return Ok(notifications);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(string id, Notification notification)
-    {
-        if (id != notification.Id) return BadRequest();
-        _context.Entry(notification).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+        [HttpGet("user/{userId}/unread")]
+        public async Task<IActionResult> GetUnreadByUser(string userId)
+        {
+            try
+            {
+                var notifications = await _notificationService.GetUnreadByUserAsync(userId);
+                return Ok(notifications);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
-    {
-        var notification = await _context.Notifications.FindAsync(id);
-        if (notification == null) return NotFound();
-        _context.Notifications.Remove(notification);
-        await _context.SaveChangesAsync();
-        return NoContent();
+        [HttpGet("project/{projectId}")]
+        public async Task<IActionResult> GetByProject(string projectId)
+        {
+            try
+            {
+                var notifications = await _notificationService.GetByProjectAsync(projectId);
+                return Ok(notifications);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(Notification notification)
+        {
+            try
+            {
+                var created = await _notificationService.CreateAsync(notification);
+                return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(string id, Notification notification)
+        {
+            try
+            {
+                await _notificationService.UpdateAsync(id, notification);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut("{id}/mark-read")]
+        public async Task<IActionResult> MarkAsRead(string id)
+        {
+            try
+            {
+                await _notificationService.MarkAsReadAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut("user/{userId}/mark-all-read")]
+        public async Task<IActionResult> MarkAllAsReadByUser(string userId)
+        {
+            try
+            {
+                await _notificationService.MarkAllAsReadByUserAsync(userId);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            try
+            {
+                await _notificationService.DeleteAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
     }
 }

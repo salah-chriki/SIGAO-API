@@ -1,48 +1,160 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using sigao.api.Interfaces;
+using sigao.api.DTOs;
 
-[ApiController]
-[Route("api/[controller]")]
-public class ProjectsController : ControllerBase
+namespace sigao.api.Controllers
 {
-    private readonly AppDbContext _context;
-    public ProjectsController(AppDbContext context) => _context = context;
-
-    [HttpGet]
-    public async Task<IActionResult> GetAll() =>
-        Ok(await _context.Projects.ToListAsync());
-
-    [HttpGet("{id}")]
-    public async Task<IActionResult> Get(string id)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ProjectsController : ControllerBase
     {
-        var project = await _context.Projects.FindAsync(id);
-        return project == null ? NotFound() : Ok(project);
-    }
+        private readonly IProjectService _projectService;
 
-    [HttpPost]
-    public async Task<IActionResult> Create(Project project)
-    {
-        _context.Projects.Add(project);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(Get), new { id = project.Id }, project);
-    }
+        public ProjectsController(IProjectService projectService)
+        {
+            _projectService = projectService;
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(string id, Project project)
-    {
-        if (id != project.Id) return BadRequest();
-        _context.Entry(project).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            try
+            {
+                var projects = await _projectService.GetAllAsync();
+                return Ok(projects);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
-    {
-        var project = await _context.Projects.FindAsync(id);
-        if (project == null) return NotFound();
-        _context.Projects.Remove(project);
-        await _context.SaveChangesAsync();
-        return NoContent();
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(string id)
+        {
+            try
+            {
+                var project = await _projectService.GetByIdAsync(id);
+                return project == null ? NotFound() : Ok(project);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("{id}/details")]
+        public async Task<IActionResult> GetWithDetails(string id)
+        {
+            try
+            {
+                var project = await _projectService.GetWithDetailsAsync(id);
+                return project == null ? NotFound() : Ok(project);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("projectmaster/{projectMasterId}")]
+        public async Task<IActionResult> GetByProjectMaster(string projectMasterId)
+        {
+            try
+            {
+                var projects = await _projectService.GetByProjectMasterAsync(projectMasterId);
+                return Ok(projects);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("initiator/{initiatorId}")]
+        public async Task<IActionResult> GetByInitiator(string initiatorId)
+        {
+            try
+            {
+                var projects = await _projectService.GetByInitiatorAsync(initiatorId);
+                return Ok(projects);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("stage/{stage}")]
+        public async Task<IActionResult> GetByStage(string stage)
+        {
+            try
+            {
+                var projects = await _projectService.GetByStageAsync(stage);
+                return Ok(projects);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(Project project)
+        {
+            try
+            {
+                var created = await _projectService.CreateAsync(project);
+                return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(string id, Project project)
+        {
+            try
+            {
+                await _projectService.UpdateAsync(id, project);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            try
+            {
+                await _projectService.DeleteAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
     }
 } 

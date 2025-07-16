@@ -1,0 +1,12 @@
+namespace sigao.api.Interfaces
+{
+    public interface IUserRepository : IRepository<User>
+    {
+        Task<User?> GetByEmailAsync(string email);
+        Task<IEnumerable<User>> GetByDirectionAsync(string directionId);
+        Task<IEnumerable<User>> GetByDivisionAsync(string divisionId);
+        Task<IEnumerable<User>> GetActiveUsersAsync();
+        Task<User?> GetByIdWithDetailsAsync(string id);
+        Task<IEnumerable<User>> GetAllWithDetailsAsync();
+    }
+}

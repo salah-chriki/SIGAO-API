@@ -1,0 +1,67 @@
+using Microsoft.EntityFrameworkCore;
+using sigao.api.Interfaces;
+using sigao.api.Data;
+
+namespace sigao.api.Repositories
+{
+    public class UserRepository : Repository<User>, IUserRepository
+    {
+        public UserRepository(AppDbContext context) : base(context)
+        {
+        }
+
+        public async Task<User?> GetByEmailAsync(string email)
+        {
+            return await _dbSet
+                .FirstOrDefaultAsync(u => u.Email == email);
+        }
+
+        public async Task<IEnumerable<User>> GetByDirectionAsync(string directionId)
+        {
+            return await _dbSet
+                .Where(u => u.DirectionId == directionId)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<User>> GetByDivisionAsync(string divisionId)
+        {
+            return await _dbSet
+                .Where(u => u.DivisionId == divisionId)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<User>> GetActiveUsersAsync()
+        {
+            return await _dbSet
+                .Where(u => u.IsActive)
+                .ToListAsync();
+        }
+
+        public override async Task<IEnumerable<User>> GetAllAsync()
+        {
+            return await _dbSet.ToListAsync();
+        }
+
+        public override async Task<User?> GetByIdAsync(string id)
+        {
+            return await _dbSet.FirstOrDefaultAsync(u => u.Id == id);
+        }
+
+        // Add specific methods for when you need related data
+        public async Task<User?> GetByIdWithDetailsAsync(string id)
+        {
+            return await _dbSet
+                .Include(u => u.Direction)
+                .Include(u => u.Division)
+                .FirstOrDefaultAsync(u => u.Id == id);
+        }
+
+        public async Task<IEnumerable<User>> GetAllWithDetailsAsync()
+        {
+            return await _dbSet
+                .Include(u => u.Direction)
+                .Include(u => u.Division)
+                .ToListAsync();
+        }
+    }
+}
