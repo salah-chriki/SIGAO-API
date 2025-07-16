@@ -39,4 +39,6 @@ appsettings.*.json
 *.localhistory
 *.vspscc
 *.vssscc
-_ReSharper*/ 
+_ReSharper*/
+
+docker-compose.yml
