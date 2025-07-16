@@ -1,0 +1,82 @@
+using sigao.api.Interfaces;
+
+namespace sigao.api.Services
+{
+    public class DivisionService : IDivisionService
+    {
+        private readonly IDivisionRepository _repository;
+
+        public DivisionService(IDivisionRepository repository)
+        {
+            _repository = repository;
+        }
+
+        public async Task<IEnumerable<Division>> GetAllAsync()
+        {
+            return await _repository.GetAllAsync();
+        }
+
+        public async Task<Division?> GetByIdAsync(string id)
+        {
+            return await _repository.GetByIdAsync(id);
+        }
+
+        public async Task<Division> CreateAsync(Division division)
+        {
+            // Business logic validation
+            if (string.IsNullOrWhiteSpace(division.Name))
+                throw new ArgumentException("Division name is required");
+
+            if (string.IsNullOrWhiteSpace(division.Abbreviation))
+                throw new ArgumentException("Division abbreviation is required");
+
+            if (string.IsNullOrWhiteSpace(division.DirectionId))
+                throw new ArgumentException("Direction ID is required");
+
+            // Check if abbreviation already exists
+            var existing = await _repository.GetByAbbreviationAsync(division.Abbreviation);
+            if (existing != null)
+                throw new InvalidOperationException("Division with this abbreviation already exists");
+
+            return await _repository.AddAsync(division);
+        }
+
+        public async Task UpdateAsync(string id, Division division)
+        {
+            var existing = await _repository.GetByIdAsync(id);
+            if (existing == null)
+                throw new KeyNotFoundException($"Division with id {id} not found");
+
+            // Update properties
+            existing.Name = division.Name;
+            existing.Abbreviation = division.Abbreviation;
+            existing.DirectionId = division.DirectionId;
+
+            await _repository.UpdateAsync(existing);
+        }
+
+        public async Task DeleteAsync(string id)
+        {
+            var exists = await _repository.ExistsAsync(id);
+            if (!exists)
+                throw new KeyNotFoundException($"Division with id {id} not found");
+
+            await _repository.DeleteAsync(id);
+        }
+
+        public async Task<IEnumerable<Division>> GetByDirectionAsync(string directionId)
+        {
+            return await _repository.GetByDirectionAsync(directionId);
+        }
+
+        public async Task<Division?> GetByAbbreviationAsync(string abbreviation)
+        {
+            return await _repository.GetByAbbreviationAsync(abbreviation);
+        }
+
+        public async Task<Division?> GetWithUsersAsync(string id)
+        {
+            return await _repository.GetWithUsersAsync(id);
+        }
+    }
+}

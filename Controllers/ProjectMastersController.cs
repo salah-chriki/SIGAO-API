@@ -1,48 +1,136 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using sigao.api.Interfaces;
+using sigao.api.DTOs;
 
-[ApiController]
-[Route("api/[controller]")]
-public class ProjectMastersController : ControllerBase
+namespace sigao.api.Controllers
 {
-    private readonly AppDbContext _context;
-    public ProjectMastersController(AppDbContext context) => _context = context;
-
-    [HttpGet]
-    public async Task<IActionResult> GetAll() =>
-        Ok(await _context.ProjectMasters.ToListAsync());
-
-    [HttpGet("{id}")]
-    public async Task<IActionResult> Get(string id)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ProjectMastersController : ControllerBase
     {
-        var master = await _context.ProjectMasters.FindAsync(id);
-        return master == null ? NotFound() : Ok(master);
-    }
+        private readonly IProjectMasterService _projectMasterService;
 
-    [HttpPost]
-    public async Task<IActionResult> Create(ProjectMaster master)
-    {
-        _context.ProjectMasters.Add(master);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(Get), new { id = master.Id }, master);
-    }
+        public ProjectMastersController(IProjectMasterService projectMasterService)
+        {
+            _projectMasterService = projectMasterService;
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(string id, ProjectMaster master)
-    {
-        if (id != master.Id) return BadRequest();
-        _context.Entry(master).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            try
+            {
+                var projectMasters = await _projectMasterService.GetAllAsync();
+                return Ok(projectMasters);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
-    {
-        var master = await _context.ProjectMasters.FindAsync(id);
-        if (master == null) return NotFound();
-        _context.ProjectMasters.Remove(master);
-        await _context.SaveChangesAsync();
-        return NoContent();
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(string id)
+        {
+            try
+            {
+                var projectMaster = await _projectMasterService.GetByIdAsync(id);
+                return projectMaster == null ? NotFound() : Ok(projectMaster);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(ProjectMaster projectMaster)
+        {
+            try
+            {
+                var created = await _projectMasterService.CreateAsync(projectMaster);
+                return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(string id, ProjectMaster projectMaster)
+        {
+            try
+            {
+                await _projectMasterService.UpdateAsync(id, projectMaster);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            try
+            {
+                await _projectMasterService.DeleteAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("direction/{directionId}")]
+        public async Task<IActionResult> GetByDirection(string directionId)
+        {
+            try
+            {
+                var projectMasters = await _projectMasterService.GetByDirectionAsync(directionId);
+                return Ok(projectMasters);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("division/{divisionId}")]
+        public async Task<IActionResult> GetByDivision(string divisionId)
+        {
+            try
+            {
+                var projectMasters = await _projectMasterService.GetByDivisionAsync(divisionId);
+                return Ok(projectMasters);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
     }
 } 

@@ -1,0 +1,12 @@
+namespace sigao.api.Interfaces
+{
+    public interface IProjectRepository : IRepository<Project>
+    {
+        Task<IEnumerable<Project>> GetByProjectMasterAsync(string projectMasterId);
+        Task<IEnumerable<Project>> GetByInitiatorAsync(string initiatorId);
+        Task<IEnumerable<Project>> GetByDivisionAsync(string divisionId);
+        Task<IEnumerable<Project>> GetByDirectionAsync(string directionId);
+        Task<IEnumerable<Project>> GetByStageAsync(string stage);
+        Task<Project?> GetWithDetailsAsync(string id);
+    }
+}

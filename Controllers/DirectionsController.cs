@@ -1,48 +1,150 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using sigao.api.Interfaces;
+using sigao.api.DTOs;
 
-[ApiController]
-[Route("api/[controller]")]
-public class DirectionsController : ControllerBase
+namespace sigao.api.Controllers
 {
-    private readonly AppDbContext _context;
-    public DirectionsController(AppDbContext context) => _context = context;
-
-    [HttpGet]
-    public async Task<IActionResult> GetAll() =>
-        Ok(await _context.Directions.ToListAsync());
-
-    [HttpGet("{id}")]
-    public async Task<IActionResult> Get(string id)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class DirectionsController : ControllerBase
     {
-        var direction = await _context.Directions.FindAsync(id);
-        return direction == null ? NotFound() : Ok(direction);
-    }
+        private readonly IDirectionService _directionService;
 
-    [HttpPost]
-    public async Task<IActionResult> Create(Direction direction)
-    {
-        _context.Directions.Add(direction);
-        await _context.SaveChangesAsync();
-        return CreatedAtAction(nameof(Get), new { id = direction.Id }, direction);
-    }
+        public DirectionsController(IDirectionService directionService)
+        {
+            _directionService = directionService;
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(string id, Direction direction)
-    {
-        if (id != direction.Id) return BadRequest();
-        _context.Entry(direction).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-        return NoContent();
-    }
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            try
+            {
+                var directions = await _directionService.GetAllAsync();
+                return Ok(directions);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
-    {
-        var direction = await _context.Directions.FindAsync(id);
-        if (direction == null) return NotFound();
-        _context.Directions.Remove(direction);
-        await _context.SaveChangesAsync();
-        return NoContent();
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(string id)
+        {
+            try
+            {
+                var direction = await _directionService.GetByIdAsync(id);
+                return direction == null ? NotFound() : Ok(direction);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("abbreviation/{abbreviation}")]
+        public async Task<IActionResult> GetByAbbreviation(string abbreviation)
+        {
+            try
+            {
+                var direction = await _directionService.GetByAbbreviationAsync(abbreviation);
+                return direction == null ? NotFound() : Ok(direction);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("{id}/divisions")]
+        public async Task<IActionResult> GetWithDivisions(string id)
+        {
+            try
+            {
+                var direction = await _directionService.GetWithDivisionsAsync(id);
+                return direction == null ? NotFound() : Ok(direction);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("{id}/users")]
+        public async Task<IActionResult> GetWithUsers(string id)
+        {
+            try
+            {
+                var direction = await _directionService.GetWithUsersAsync(id);
+                return direction == null ? NotFound() : Ok(direction);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(Direction direction)
+        {
+            try
+            {
+                var created = await _directionService.CreateAsync(direction);
+                return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(string id, Direction direction)
+        {
+            try
+            {
+                await _directionService.UpdateAsync(id, direction);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            try
+            {
+                await _directionService.DeleteAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
     }
 } 
