@@ -84,6 +84,12 @@ namespace sigao.api.Data
                 .WithOne()
                 .HasForeignKey<Project>(p => p.DaoId);
 
+            // Project 1 - 1 Contract
+            modelBuilder.Entity<Project>()
+                .HasOne(p => p.Contract)
+                .WithOne(c => c.Project)
+                .HasForeignKey<Contract>(c => c.ProjectId);
+
             // Dao property configuration
             modelBuilder.Entity<Dao>()
                 .Property(b => b.EstimatedBudget)

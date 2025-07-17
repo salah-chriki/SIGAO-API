@@ -23,8 +23,7 @@ public class Project : BaseEntity
     public string? AwardedBidId { get; set; }
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
     public ICollection<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
-
-    // public Contract? Contract { get; set; }
+    public Contract? Contract { get; set; }
     // public Execution? Execution { get; set; }
     // public Payment? Payment { get; set; }
 } 
