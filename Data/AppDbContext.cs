@@ -17,65 +17,78 @@ namespace sigao.api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Owned types for Project
-            modelBuilder.Entity<Project>().OwnsMany(p => p.Daos, dao =>
-            {
-                dao.Property(d => d.EstimatedBudget)
-                    .HasColumnType("decimal(18,4)");
-                dao.OwnsMany(d => d.Documents);
-            });
-            modelBuilder.Entity<Project>().OwnsOne(p => p.Contract);
-            modelBuilder.Entity<Project>().OwnsOne(p => p.Execution, exec =>
-            {
-                exec.OwnsOne(e => e.ReceptionCommission);
-                exec.OwnsOne(e => e.ReceptionReport);
-                exec.OwnsOne(e => e.Invoice);
-            });
-            modelBuilder.Entity<Project>().OwnsOne(p => p.Payment);
-
             // Relationships
-            modelBuilder.Entity<Direction>()
-                .HasMany(d => d.Divisions)
-                .WithOne(div => div.Direction)
-                .HasForeignKey(div => div.DirectionId);
+            // Direction 1 - * Division
+            modelBuilder.Entity<Division>()
+                .HasOne(d => d.Direction)
+                .WithMany(dir => dir.Divisions)
+                .HasForeignKey(d => d.DirectionId);
 
-            modelBuilder.Entity<Direction>()
-                .HasMany(d => d.Users)
-                .WithOne(u => u.Direction)
+            // Direction 1 - * User
+            modelBuilder.Entity<User>()
+                .HasOne(u => u.Direction)
+                .WithMany(dir => dir.Users)
                 .HasForeignKey(u => u.DirectionId);
 
-            modelBuilder.Entity<Division>()
-                .HasMany(div => div.Users)
-                .WithOne(u => u.Division)
+            // Division 1 - * User
+            modelBuilder.Entity<User>()
+                .HasOne(u => u.Division)
+                .WithMany(div => div.Users)
                 .HasForeignKey(u => u.DivisionId);
 
+            // Direction 1 - * ProjectMaster
             modelBuilder.Entity<ProjectMaster>()
-                .HasMany(pm => pm.Projects)
-                .WithOne(p => p.ProjectMaster)
+                .HasOne(pm => pm.Direction)
+                .WithMany()
+                .HasForeignKey(pm => pm.DirectionId);
+
+            // Division 1 - * ProjectMaster
+            modelBuilder.Entity<ProjectMaster>()
+                .HasOne(pm => pm.Division)
+                .WithMany()
+                .HasForeignKey(pm => pm.DivisionId);
+
+            // ProjectMaster 1 - * Project
+            modelBuilder.Entity<Project>()
+                .HasOne(p => p.ProjectMaster)
+                .WithMany(pm => pm.Projects)
                 .HasForeignKey(p => p.ProjectMasterId);
 
-            modelBuilder.Entity<Project>()
-                .HasMany(p => p.Bids)
-                .WithOne(b => b.Project)
+            // Project 1 - * Bid
+            modelBuilder.Entity<Bid>()
+                .HasOne(b => b.Project)
+                .WithMany(p => p.Bids)
                 .HasForeignKey(b => b.ProjectId);
 
+            // Project 1 - * ProjectHistory
+            modelBuilder.Entity<ProjectHistory>()
+                .HasOne(ph => ph.Project)
+                .WithMany(p => p.History)
+                .HasForeignKey(ph => ph.ProjectId);
+
+            // User 1 - * Project (Initiator)
             modelBuilder.Entity<Project>()
-                .HasMany(p => p.History)
-                .WithOne(h => h.Project)
-                .HasForeignKey(h => h.ProjectId);
-
-            modelBuilder.Entity<Notification>()
-                .HasOne(n => n.User)
+                .HasOne(p => p.Initiator)
                 .WithMany()
-                .HasForeignKey(n => n.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
+                .HasForeignKey(p => p.InitiatorId);
 
-            modelBuilder.Entity<Notification>()
-                .HasOne(n => n.Project)
-                .WithMany()
-                .HasForeignKey(n => n.ProjectId)
-                .OnDelete(DeleteBehavior.Cascade);
+            // Dao 1 - * Revision
+            modelBuilder.Entity<Revision>()
+                .HasOne(r => r.Dao)
+                .WithMany(d => d.Revisions)
+                .HasForeignKey(r => r.DaoId);
 
+            // Project - Dao (1:1 or 0:1)
+            modelBuilder.Entity<Project>()
+                .HasOne(p => p.Dao)
+                .WithOne()
+                .HasForeignKey<Project>(p => p.DaoId);
+
+            // Dao property configuration
+            modelBuilder.Entity<Dao>()
+                .Property(b => b.EstimatedBudget)
+                .HasColumnType("decimal(18,4)");
+            // Bid property configuration
             modelBuilder.Entity<Bid>()
                 .Property(b => b.Amount)
                 .HasColumnType("decimal(18,4)");
