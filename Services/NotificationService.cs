@@ -33,8 +33,8 @@ namespace sigao.api.Services
             if (string.IsNullOrWhiteSpace(notification.Message))
                 throw new ArgumentException("Message is required");
 
-            if (string.IsNullOrWhiteSpace(notification.ActorName))
-                throw new ArgumentException("Actor name is required");
+            // if (string.IsNullOrWhiteSpace(notification.ActorName))
+            //     throw new ArgumentException("Actor name is required");
 
             // Set default values
             notification.IsRead = false;
@@ -50,10 +50,10 @@ namespace sigao.api.Services
 
             // Update properties
             existing.UserId = notification.UserId;
-            existing.ActorName = notification.ActorName;
-            existing.ActorRole = notification.ActorRole;
+            // existing.ActorName = notification.ActorName;
+            // existing.ActorRole = notification.ActorRole;
             existing.ProjectId = notification.ProjectId;
-            existing.ProjectName = notification.ProjectName;
+            // existing.ProjectName = notification.ProjectName;
             existing.Message = notification.Message;
             existing.IsRead = notification.IsRead;
 
