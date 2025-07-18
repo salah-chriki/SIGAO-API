@@ -26,7 +26,7 @@ namespace sigao.api.Repositories
         public async Task<Direction?> GetWithUsersAsync(string id)
         {
             return await _dbSet
-                .Include(d => d.Users)
+                // .Include(d => d.Users)
                 .FirstOrDefaultAsync(d => d.Id == id);
         }
     }

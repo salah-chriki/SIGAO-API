@@ -12,8 +12,8 @@ using sigao.api.Data;
 namespace sigao.api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250718102109_IntialMigrate")]
-    partial class IntialMigrate
+    [Migration("20250718114956_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -212,9 +212,6 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("DirectionId")
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<string>("DivisionId")
                         .HasColumnType("nvarchar(450)");
 
@@ -237,8 +234,6 @@ namespace sigao.api.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("DirectionId");
 
                     b.HasIndex("DivisionId");
 
@@ -505,10 +500,6 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("User", b =>
                 {
-                    b.HasOne("Direction", null)
-                        .WithMany("Users")
-                        .HasForeignKey("DirectionId");
-
                     b.HasOne("Division", "Division")
                         .WithMany("Users")
                         .HasForeignKey("DivisionId");
@@ -519,8 +510,6 @@ namespace sigao.api.Migrations
             modelBuilder.Entity("Direction", b =>
                 {
                     b.Navigation("Divisions");
-
-                    b.Navigation("Users");
                 });
 
             modelBuilder.Entity("Division", b =>
