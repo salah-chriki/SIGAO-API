@@ -12,9 +12,7 @@ namespace sigao.api.Repositories
 
         public async Task<IEnumerable<ProjectMaster>> GetByDirectionAsync(string directionId)
         {
-            return await _dbSet
-                .Where(pm => pm.DirectionId == directionId)
-                .ToListAsync();
+            return await _dbSet.ToListAsync();
         }
 
         public async Task<IEnumerable<ProjectMaster>> GetByDivisionAsync(string divisionId)

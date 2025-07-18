@@ -47,7 +47,7 @@ namespace sigao.api.Services
             // Update properties
             existing.Title = projectMaster.Title;
             existing.Description = projectMaster.Description;
-            existing.DirectionId = projectMaster.DirectionId;
+            // existing.DirectionId = projectMaster.DirectionId;
             existing.DivisionId = projectMaster.DivisionId;
             existing.Priority = projectMaster.Priority;
             existing.StartDate = projectMaster.StartDate;

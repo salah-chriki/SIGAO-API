@@ -18,9 +18,7 @@ namespace sigao.api.Repositories
 
         public async Task<IEnumerable<User>> GetByDirectionAsync(string directionId)
         {
-            return await _dbSet
-                .Where(u => u.DirectionId == directionId)
-                .ToListAsync();
+            return await _dbSet.ToListAsync();
         }
 
         public async Task<IEnumerable<User>> GetByDivisionAsync(string divisionId)
@@ -51,7 +49,7 @@ namespace sigao.api.Repositories
         public async Task<User?> GetByIdWithDetailsAsync(string id)
         {
             return await _dbSet
-                .Include(u => u.Direction)
+                // .Include(u => u.Direction)
                 .Include(u => u.Division)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
@@ -59,7 +57,7 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<User>> GetAllWithDetailsAsync()
         {
             return await _dbSet
-                .Include(u => u.Direction)
+                // .Include(u => u.Direction)
                 .Include(u => u.Division)
                 .ToListAsync();
         }

@@ -33,7 +33,7 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
-                .Where(p => p.DivisionId == divisionId)
+                // .Where(p => p.DivisionId == divisionId)
                 .ToListAsync();
         }
 
@@ -42,7 +42,7 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
-                .Where(p => p.DirectionId == directionId)
+                // .Where(p => p.DirectionId == directionId)
                 .ToListAsync();
         }
 

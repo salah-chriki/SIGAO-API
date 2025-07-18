@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public class Dao : BaseEntity
+public class Dao
 {
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
@@ -12,4 +12,4 @@ public class Dao : BaseEntity
     public bool? CommissionTransmission { get; set; }
     public bool? DaoSigned { get; set; }
     public ICollection<Revision> Revisions { get; set; } = new List<Revision>();
-} 
+}

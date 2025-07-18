@@ -1,8 +1,6 @@
-public class ProjectHistory : BaseEntity
+public class ProjectHistory
 {
-    public string ProjectId { get; set; } = string.Empty;
-    public Project? Project { get; set; }
-    public string UserId { get; set; } = string.Empty;
+    public string? UserId { get; set; } = string.Empty;
     public User? User { get; set; }
     public string Action { get; set; } = string.Empty;
     public string Details { get; set; } = string.Empty;

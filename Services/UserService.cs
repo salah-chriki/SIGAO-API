@@ -49,7 +49,7 @@ namespace sigao.api.Services
             existing.Email = user.Email;
             existing.Role = user.Role;
             existing.IsActive = user.IsActive;
-            existing.DirectionId = user.DirectionId;
+            // existing.DirectionId = user.DirectionId;
             existing.DivisionId = user.DivisionId;
 
             await _repository.UpdateAsync(existing);

@@ -33,11 +33,11 @@ namespace sigao.api.Services
             if (string.IsNullOrWhiteSpace(project.InitiatorId))
                 throw new ArgumentException("Initiator ID is required");
 
-            if (string.IsNullOrWhiteSpace(project.DivisionId))
-                throw new ArgumentException("Division ID is required");
+            // if (string.IsNullOrWhiteSpace(project.DivisionId))
+            //     throw new ArgumentException("Division ID is required");
 
-            if (string.IsNullOrWhiteSpace(project.DirectionId))
-                throw new ArgumentException("Direction ID is required");
+            // if (string.IsNullOrWhiteSpace(project.DirectionId))
+            //     throw new ArgumentException("Direction ID is required");
 
             return await _repository.AddAsync(project);
         }
@@ -53,8 +53,8 @@ namespace sigao.api.Services
             existing.ProjectMasterId = project.ProjectMasterId;
             existing.InitiatorId = project.InitiatorId;
             existing.Stage = project.Stage;
-            existing.DivisionId = project.DivisionId;
-            existing.DirectionId = project.DirectionId;
+            // existing.DivisionId = project.DivisionId;
+            // existing.DirectionId = project.DirectionId;
             existing.AwardedBidId = project.AwardedBidId;
 
             await _repository.UpdateAsync(existing);
