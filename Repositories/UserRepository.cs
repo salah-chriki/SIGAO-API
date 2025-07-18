@@ -49,16 +49,16 @@ namespace sigao.api.Repositories
         public async Task<User?> GetByIdWithDetailsAsync(string id)
         {
             return await _dbSet
-                // .Include(u => u.Direction)
                 .Include(u => u.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 
         public async Task<IEnumerable<User>> GetAllWithDetailsAsync()
         {
             return await _dbSet
-                // .Include(u => u.Direction)
                 .Include(u => u.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
                 .ToListAsync();
         }
     }
