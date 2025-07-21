@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.Interfaces;
-using sigao.api.DTOs;
-using sigao.api.Mappers;
 
 
 namespace sigao.api.Controllers
