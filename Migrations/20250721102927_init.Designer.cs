@@ -12,8 +12,8 @@ using sigao.api.Data;
 namespace sigao.api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250718114956_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20250721102927_init")]
+    partial class init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -455,23 +455,22 @@ namespace sigao.api.Migrations
                             b1.Property<DateTime?>("EndDate")
                                 .HasColumnType("datetime2");
 
+                            b1.Property<string>("Stage")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<DateTime>("Timestamp")
+                                .HasColumnType("datetime2");
+
                             b1.Property<string>("UserId")
-                                .HasColumnType("nvarchar(450)");
+                                .HasColumnType("nvarchar(max)");
 
                             b1.HasKey("ProjectId", "Id");
-
-                            b1.HasIndex("UserId");
 
                             b1.ToTable("ProjectHistories", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProjectId");
-
-                            b1.HasOne("User", "User")
-                                .WithMany()
-                                .HasForeignKey("UserId");
-
-                            b1.Navigation("User");
                         });
 
                     b.Navigation("Bids");
