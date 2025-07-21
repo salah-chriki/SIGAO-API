@@ -15,6 +15,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 .Where(p => p.ProjectMasterId == projectMasterId)
                 .ToListAsync();
         }
@@ -24,6 +26,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 .Where(p => p.InitiatorId == initiatorId)
                 .ToListAsync();
         }
@@ -33,6 +37,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 // .Where(p => p.DivisionId == divisionId)
                 .ToListAsync();
         }
@@ -42,6 +48,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 // .Where(p => p.DirectionId == directionId)
                 .ToListAsync();
         }
@@ -51,6 +59,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 .Where(p => p.Stage == stage)
                 .ToListAsync();
         }
@@ -60,6 +70,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 .Include(p => p.Bids)
                 .Include(p => p.History)
                 .FirstOrDefaultAsync(p => p.Id == id);
@@ -70,6 +82,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 .ToListAsync();
         }
 
@@ -78,6 +92,8 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.Initiator)
+                .ThenInclude(i => i.Division)
+                .ThenInclude(d => d.Direction)
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
     }
