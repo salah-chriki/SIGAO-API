@@ -12,8 +12,8 @@ using sigao.api.Data;
 namespace sigao.api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250721092326_refactorHistory")]
-    partial class refactorHistory
+    [Migration("20250721101938_refactorHistory4")]
+    partial class refactorHistory4
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -435,8 +435,11 @@ namespace sigao.api.Migrations
                             b1.Property<string>("ProjectId")
                                 .HasColumnType("nvarchar(450)");
 
-                            b1.Property<string>("Id")
-                                .HasColumnType("nvarchar(450)");
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
 
                             b1.Property<string>("Action")
                                 .IsRequired()
@@ -445,9 +448,12 @@ namespace sigao.api.Migrations
                             b1.Property<DateTime>("ActionDate")
                                 .HasColumnType("datetime2");
 
-                            b1.Property<string>("Role")
+                            b1.Property<string>("Details")
                                 .IsRequired()
                                 .HasColumnType("nvarchar(max)");
+
+                            b1.Property<DateTime?>("EndDate")
+                                .HasColumnType("datetime2");
 
                             b1.Property<string>("Stage")
                                 .IsRequired()
@@ -456,8 +462,7 @@ namespace sigao.api.Migrations
                             b1.Property<DateTime>("Timestamp")
                                 .HasColumnType("datetime2");
 
-                            b1.Property<string>("User")
-                                .IsRequired()
+                            b1.Property<string>("UserId")
                                 .HasColumnType("nvarchar(max)");
 
                             b1.HasKey("ProjectId", "Id");
