@@ -432,11 +432,8 @@ namespace sigao.api.Migrations
                             b1.Property<string>("ProjectId")
                                 .HasColumnType("nvarchar(450)");
 
-                            b1.Property<int>("Id")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
-
-                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+                            b1.Property<string>("Id")
+                                .HasColumnType("nvarchar(450)");
 
                             b1.Property<string>("Action")
                                 .IsRequired()
@@ -445,30 +442,27 @@ namespace sigao.api.Migrations
                             b1.Property<DateTime>("ActionDate")
                                 .HasColumnType("datetime2");
 
-                            b1.Property<string>("Details")
+                            b1.Property<string>("Role")
                                 .IsRequired()
                                 .HasColumnType("nvarchar(max)");
 
-                            b1.Property<DateTime?>("EndDate")
+                            b1.Property<string>("Stage")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<DateTime>("Timestamp")
                                 .HasColumnType("datetime2");
 
-                            b1.Property<string>("UserId")
-                                .HasColumnType("nvarchar(450)");
+                            b1.Property<string>("User")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
 
                             b1.HasKey("ProjectId", "Id");
-
-                            b1.HasIndex("UserId");
 
                             b1.ToTable("ProjectHistories", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProjectId");
-
-                            b1.HasOne("User", "User")
-                                .WithMany()
-                                .HasForeignKey("UserId");
-
-                            b1.Navigation("User");
                         });
 
                     b.Navigation("Bids");

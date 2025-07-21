@@ -1,9 +1,10 @@
 public class ProjectHistory
 {
-    public string? UserId { get; set; } = string.Empty;
-    public User? User { get; set; }
-    public string Action { get; set; } = string.Empty;
-    public string Details { get; set; } = string.Empty;
+    public string Id { get; set; }
+    public DateTime Timestamp { get; set; }
+    public string User { get; set; }
+    public string Role { get; set; }
+    public string Action { get; set; }
+    public string Stage { get; set; }
     public DateTime ActionDate { get; set; }
-    public DateTime? EndDate { get; set; }
 }
