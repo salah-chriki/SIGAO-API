@@ -11,6 +11,7 @@ namespace sigao.api.Data
         public DbSet<User> Users { get; set; }
         public DbSet<ProjectMaster> ProjectMasters { get; set; }
         public DbSet<Project> Projects { get; set; }
+        public DbSet<ProjectHistory> ProjectHistories { get; set; }
         public DbSet<Notification> Notifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -31,12 +32,6 @@ namespace sigao.api.Data
             {
                 bid.ToTable("ProjectBids");
                 bid.Property(b => b.Amount).HasColumnType("decimal(18,4)");
-            });
-
-            // Project owns ProjectHistories (one-to-many, separate table)
-            modelBuilder.Entity<Project>().OwnsMany(p => p.History, hist =>
-            {
-                hist.ToTable("ProjectHistories");
             });
 
             // Project owns Contract (one-to-one, separate table)

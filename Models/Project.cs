@@ -8,8 +8,8 @@ public class Project : BaseEntity
     public string Stage { get; set; } = string.Empty;
     public string? AwardedBidId { get; set; }
     public Dao Dao { get; set; } = new Dao();
+    public List<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
-    public ICollection<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
     public Contract Contract { get; set; } = new Contract();
 
     // public Execution? Execution { get; set; }
