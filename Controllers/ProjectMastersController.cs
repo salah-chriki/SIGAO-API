@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Mappers;
 
 
 namespace sigao.api.Controllers
@@ -17,41 +18,40 @@ namespace sigao.api.Controllers
         }
         
         // Helper method to map ProjectMaster to ProjectMasterDto with DirectionId
-        private ProjectMasterDto MapToProjectMasterDto(ProjectMaster projectMaster)
-        {
-            var projectMasterDto = new ProjectMasterDto
-            {
-                Id = projectMaster.Id,
-                Identifier = projectMaster.Identifier,
-                Title = projectMaster.Title,
-                Description = projectMaster.Description,
-                DivisionId = projectMaster.DivisionId,
-                Priority = projectMaster.Priority,
-                StartDate = projectMaster.StartDate,
-                Nature = projectMaster.Nature,
-                PassationMode = projectMaster.PassationMode,
-                IsPpm = projectMaster.IsPpm,
-                CreatedAt = projectMaster.CreatedAt,
-                UpdatedAt = projectMaster.UpdatedAt,
-                DirectionId = projectMaster.Division?.DirectionId
-            };
+        // private ProjectMasterDto MapToProjectMasterDto(ProjectMaster projectMaster)
+        // {
+        //     var projectMasterDto = new ProjectMasterDto
+        //     {
+        //         Id = projectMaster.Id,
+        //         Identifier = projectMaster.Identifier,
+        //         Title = projectMaster.Title,
+        //         Description = projectMaster.Description,
+        //         DivisionId = projectMaster.DivisionId,
+        //         Priority = projectMaster.Priority,
+        //         StartDate = projectMaster.StartDate,
+        //         Nature = projectMaster.Nature,
+        //         PassationMode = projectMaster.PassationMode,
+        //         IsPpm = projectMaster.IsPpm,
+        //         CreatedAt = projectMaster.CreatedAt,
+        //         UpdatedAt = projectMaster.UpdatedAt,
+        //         DirectionId = projectMaster.Division?.DirectionId
+        //     };
             
-            return projectMasterDto;
-        }
+        //     return projectMasterDto;
+        // }
         
         // Helper method to map a collection of ProjectMasters to ProjectMasterDtos
-        private IEnumerable<ProjectMasterDto> MapToProjectMasterDtos(IEnumerable<ProjectMaster> projectMasters)
-        {
-            return projectMasters.Select(MapToProjectMasterDto);
-        }
+        // private IEnumerable<ProjectMasterDto> MapToProjectMasterDtos(IEnumerable<ProjectMaster> projectMasters)
+        // {
+        //     return projectMasters.Select(MapToProjectMasterDto);
+        // }
 
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
             try
             {
-                var projectMasters = await _projectMasterService.GetAllAsync();
-                var projectMasterDtos = MapToProjectMasterDtos(projectMasters);
+                var projectMasterDtos = await _projectMasterService.GetAllAsync();
                 return Ok(projectMasterDtos);
             }
             catch (Exception ex)
@@ -65,11 +65,9 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var projectMaster = await _projectMasterService.GetByIdAsync(id);
-                if (projectMaster == null)
+                var projectMasterDto = await _projectMasterService.GetByIdAsync(id);
+                if (projectMasterDto == null)
                     return NotFound();
-                    
-                var projectMasterDto = MapToProjectMasterDto(projectMaster);
                 return Ok(projectMasterDto);
             }
             catch (Exception ex)
@@ -83,13 +81,8 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var created = await _projectMasterService.CreateAsync(projectMaster);
-                
-                // Get the created project master with details to include Division and Direction
-                var createdWithDetails = await _projectMasterService.GetByIdAsync(created.Id);
-                var projectMasterDto = MapToProjectMasterDto(createdWithDetails!);
-                
-                return CreatedAtAction(nameof(Get), new { id = created.Id }, projectMasterDto);
+                var projectMasterDto = await _projectMasterService.CreateAsync(projectMaster);
+                return CreatedAtAction(nameof(Get), new { id = projectMasterDto.Id }, projectMasterDto);
             }
             catch (ArgumentException ex)
             {
@@ -111,15 +104,11 @@ namespace sigao.api.Controllers
             try
             {
                 await _projectMasterService.UpdateAsync(id, projectMaster);
-                
-                // Get the updated project master with details to include Division and Direction
-                var updatedProjectMaster = await _projectMasterService.GetByIdAsync(id);
-                if (updatedProjectMaster != null)
+                var projectMasterDto = await _projectMasterService.GetByIdAsync(id);
+                if (projectMasterDto != null)
                 {
-                    var projectMasterDto = MapToProjectMasterDto(updatedProjectMaster);
                     return Ok(projectMasterDto);
                 }
-                
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
@@ -159,8 +148,7 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var projectMasters = await _projectMasterService.GetByDirectionAsync(directionId);
-                var projectMasterDtos = MapToProjectMasterDtos(projectMasters);
+                var projectMasterDtos = await _projectMasterService.GetByDirectionAsync(directionId);
                 return Ok(projectMasterDtos);
             }
             catch (Exception ex)
@@ -174,8 +162,7 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var projectMasters = await _projectMasterService.GetByDivisionAsync(divisionId);
-                var projectMasterDtos = MapToProjectMasterDtos(projectMasters);
+                var projectMasterDtos = await _projectMasterService.GetByDivisionAsync(divisionId);
                 return Ok(projectMasterDtos);
             }
             catch (Exception ex)

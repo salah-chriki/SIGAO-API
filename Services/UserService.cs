@@ -1,4 +1,6 @@
 using sigao.api.Interfaces;
+using sigao.api.Mappers;
+using sigao.api.DTOs;
 
 namespace sigao.api.Services
 {
@@ -11,17 +13,19 @@ namespace sigao.api.Services
             _repository = repository;
         }
 
-        public async Task<IEnumerable<User>> GetAllAsync()
+        public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            return await _repository.GetAllAsync();
+            var users = await _repository.GetAllAsync();
+            return UserMapper.ToDtos(users);
         }
 
-        public async Task<User?> GetByIdAsync(string id)
+        public async Task<UserDto?> GetByIdAsync(string id)
         {
-            return await _repository.GetByIdAsync(id);
+            var user = await _repository.GetByIdAsync(id);
+            return user == null ? null : UserMapper.ToDto(user);
         }
 
-        public async Task<User> CreateAsync(User user)
+        public async Task<UserDto> CreateAsync(User user)
         {
             // Add business logic validation here
             if (string.IsNullOrWhiteSpace(user.Email))
@@ -35,7 +39,8 @@ namespace sigao.api.Services
             if (existing != null)
                 throw new InvalidOperationException("User with this email already exists");
 
-            return await _repository.AddAsync(user);
+            var created = await _repository.AddAsync(user);
+            return UserMapper.ToDto(created);
         }
 
         public async Task UpdateAsync(string id, User user)
@@ -64,24 +69,28 @@ namespace sigao.api.Services
             await _repository.DeleteAsync(id);
         }
 
-        public async Task<User?> GetByEmailAsync(string email)
+        public async Task<UserDto?> GetByEmailAsync(string email)
         {
-            return await _repository.GetByEmailAsync(email);
+            var user = await _repository.GetByEmailAsync(email);
+            return user == null ? null : UserMapper.ToDto(user);
         }
 
-        public async Task<IEnumerable<User>> GetActiveUsersAsync()
+        public async Task<IEnumerable<UserDto>> GetActiveUsersAsync()
         {
-            return await _repository.GetActiveUsersAsync();
+            var users = await _repository.GetActiveUsersAsync();
+            return UserMapper.ToDtos(users);
         }
 
-        public async Task<User?> GetByIdWithDetailsAsync(string id)
+        public async Task<UserDto?> GetByIdWithDetailsAsync(string id)
         {
-            return await _repository.GetByIdWithDetailsAsync(id);
+            var user = await _repository.GetByIdWithDetailsAsync(id);
+            return user == null ? null : UserMapper.ToDto(user);
         }
 
-        public async Task<IEnumerable<User>> GetAllWithDetailsAsync()
+        public async Task<IEnumerable<UserDto>> GetAllWithDetailsAsync()
         {
-            return await _repository.GetAllWithDetailsAsync();
+            var users = await _repository.GetAllWithDetailsAsync();
+            return UserMapper.ToDtos(users);
         }
     }
 }

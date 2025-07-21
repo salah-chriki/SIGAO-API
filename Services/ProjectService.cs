@@ -1,4 +1,6 @@
 using sigao.api.Interfaces;
+using sigao.api.DTOs;
+using sigao.api.Mappers;
 
 namespace sigao.api.Services
 {
@@ -11,17 +13,19 @@ namespace sigao.api.Services
             _repository = repository;
         }
 
-        public async Task<IEnumerable<Project>> GetAllAsync()
+        public async Task<IEnumerable<ProjectDto>> GetAllAsync()
         {
-            return await _repository.GetAllAsync();
+            var projects = await _repository.GetAllAsync();
+            return ProjectMapper.ToDtos(projects);
         }
 
-        public async Task<Project?> GetByIdAsync(string id)
+        public async Task<ProjectDto?> GetByIdAsync(string id)
         {
-            return await _repository.GetByIdAsync(id);
+            var project = await _repository.GetByIdAsync(id);
+            return project == null ? null : ProjectMapper.ToDto(project);
         }
 
-        public async Task<Project> CreateAsync(Project project)
+        public async Task<ProjectDto> CreateAsync(Project project)
         {
             // Business logic validation
             if (string.IsNullOrWhiteSpace(project.Name))
@@ -39,7 +43,8 @@ namespace sigao.api.Services
             // if (string.IsNullOrWhiteSpace(project.DirectionId))
             //     throw new ArgumentException("Direction ID is required");
 
-            return await _repository.AddAsync(project);
+            var created = await _repository.AddAsync(project);
+            return ProjectMapper.ToDto(created);
         }
 
         public async Task UpdateAsync(string id, Project project)
@@ -69,24 +74,28 @@ namespace sigao.api.Services
             await _repository.DeleteAsync(id);
         }
 
-        public async Task<IEnumerable<Project>> GetByProjectMasterAsync(string projectMasterId)
+        public async Task<IEnumerable<ProjectDto>> GetByProjectMasterAsync(string projectMasterId)
         {
-            return await _repository.GetByProjectMasterAsync(projectMasterId);
+            var projects = await _repository.GetByProjectMasterAsync(projectMasterId);
+            return ProjectMapper.ToDtos(projects);
         }
 
-        public async Task<IEnumerable<Project>> GetByInitiatorAsync(string initiatorId)
+        public async Task<IEnumerable<ProjectDto>> GetByInitiatorAsync(string initiatorId)
         {
-            return await _repository.GetByInitiatorAsync(initiatorId);
+            var projects = await _repository.GetByInitiatorAsync(initiatorId);
+            return ProjectMapper.ToDtos(projects);
         }
 
-        public async Task<IEnumerable<Project>> GetByStageAsync(string stage)
+        public async Task<IEnumerable<ProjectDto>> GetByStageAsync(string stage)
         {
-            return await _repository.GetByStageAsync(stage);
+            var projects = await _repository.GetByStageAsync(stage);
+            return ProjectMapper.ToDtos(projects);
         }
 
-        public async Task<Project?> GetWithDetailsAsync(string id)
+        public async Task<ProjectDto?> GetWithDetailsAsync(string id)
         {
-            return await _repository.GetWithDetailsAsync(id);
+            var project = await _repository.GetWithDetailsAsync(id);
+            return project == null ? null : ProjectMapper.ToDto(project);
         }
     }
 }

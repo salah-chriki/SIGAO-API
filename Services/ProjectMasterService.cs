@@ -1,4 +1,6 @@
 using sigao.api.Interfaces;
+using sigao.api.Mappers;
+using sigao.api.DTOs;
 
 namespace sigao.api.Services
 {
@@ -11,17 +13,19 @@ namespace sigao.api.Services
             _repository = repository;
         }
 
-        public async Task<IEnumerable<ProjectMaster>> GetAllAsync()
+        public async Task<IEnumerable<ProjectMasterDto>> GetAllAsync()
         {
-            return await _repository.GetAllAsync();
+            var projectMasters = await _repository.GetAllAsync();
+            return ProjectMasterMapper.ToDtos(projectMasters);
         }
 
-        public async Task<ProjectMaster?> GetByIdAsync(string id)
+        public async Task<ProjectMasterDto?> GetByIdAsync(string id)
         {
-            return await _repository.GetByIdAsync(id);
+            var projectMaster = await _repository.GetByIdAsync(id);
+            return projectMaster == null ? null : ProjectMasterMapper.ToDto(projectMaster);
         }
 
-        public async Task<ProjectMaster> CreateAsync(ProjectMaster projectMaster)
+        public async Task<ProjectMasterDto> CreateAsync(ProjectMaster projectMaster)
         {
             // Add business logic validation here if needed
             if (string.IsNullOrWhiteSpace(projectMaster.Title))
@@ -35,7 +39,8 @@ namespace sigao.api.Services
             if (existing != null)
                 throw new InvalidOperationException("Project with this identifier already exists");
 
-            return await _repository.AddAsync(projectMaster);
+            var created = await _repository.AddAsync(projectMaster);
+            return ProjectMasterMapper.ToDto(created);
         }
 
         public async Task UpdateAsync(string id, ProjectMaster projectMaster)
@@ -67,14 +72,16 @@ namespace sigao.api.Services
             await _repository.DeleteAsync(id);
         }
 
-        public async Task<IEnumerable<ProjectMaster>> GetByDirectionAsync(string directionId)
+        public async Task<IEnumerable<ProjectMasterDto>> GetByDirectionAsync(string directionId)
         {
-            return await _repository.GetByDirectionAsync(directionId);
+            var projectMasters = await _repository.GetByDirectionAsync(directionId);
+            return ProjectMasterMapper.ToDtos(projectMasters);
         }
 
-        public async Task<IEnumerable<ProjectMaster>> GetByDivisionAsync(string divisionId)
+        public async Task<IEnumerable<ProjectMasterDto>> GetByDivisionAsync(string divisionId)
         {
-            return await _repository.GetByDivisionAsync(divisionId);
+            var projectMasters = await _repository.GetByDivisionAsync(divisionId);
+            return ProjectMasterMapper.ToDtos(projectMasters);
         }
     }
 }

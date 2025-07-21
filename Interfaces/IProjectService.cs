@@ -1,15 +1,17 @@
+using sigao.api.DTOs;
+
 namespace sigao.api.Interfaces
 {
     public interface IProjectService
     {
-        Task<IEnumerable<Project>> GetAllAsync();
-        Task<Project?> GetByIdAsync(string id);
-        Task<Project> CreateAsync(Project project);
+        Task<IEnumerable<ProjectDto>> GetAllAsync();
+        Task<ProjectDto?> GetByIdAsync(string id);
+        Task<ProjectDto> CreateAsync(Project project);
         Task UpdateAsync(string id, Project project);
         Task DeleteAsync(string id);
-        Task<IEnumerable<Project>> GetByProjectMasterAsync(string projectMasterId);
-        Task<IEnumerable<Project>> GetByInitiatorAsync(string initiatorId);
-        Task<IEnumerable<Project>> GetByStageAsync(string stage);
-        Task<Project?> GetWithDetailsAsync(string id);
+        Task<IEnumerable<ProjectDto>> GetByProjectMasterAsync(string projectMasterId);
+        Task<IEnumerable<ProjectDto>> GetByInitiatorAsync(string initiatorId);
+        Task<IEnumerable<ProjectDto>> GetByStageAsync(string stage);
+        Task<ProjectDto?> GetWithDetailsAsync(string id);
     }
 }

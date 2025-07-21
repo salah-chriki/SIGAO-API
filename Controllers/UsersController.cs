@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
-
+using sigao.api.Mappers;
 
 
 namespace sigao.api.Controllers
@@ -17,38 +17,12 @@ namespace sigao.api.Controllers
             _userService = userService;
         }
 
-        // Helper method to map User to UserDto with DirectionId
-        private UserDto MapToUserDto(User user)
-        {
-            var userDto = new UserDto
-            {
-                Id = user.Id,
-                FullName = user.FullName,
-                Email = user.Email,
-                Role = user.Role,
-                IsActive = user.IsActive,
-                DivisionId = user.DivisionId,
-                CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt,
-                DirectionId = user.Division?.DirectionId
-            };
-            
-            return userDto;
-        }
-
-        // Helper method to map a collection of Users to UserDtos
-        private IEnumerable<UserDto> MapToUserDtos(IEnumerable<User> users)
-        {
-            return users.Select(MapToUserDto);
-        }
-
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
             try
             {
-                var users = await _userService.GetAllWithDetailsAsync();
-                var userDtos = MapToUserDtos(users);
+                var userDtos = await _userService.GetAllWithDetailsAsync();
                 return Ok(userDtos);
             }
             catch (Exception ex)
@@ -62,11 +36,9 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var user = await _userService.GetByIdWithDetailsAsync(id);
-                if (user == null)
+                var userDto = await _userService.GetByIdWithDetailsAsync(id);
+                if (userDto == null)
                     return NotFound();
-
-                var userDto = MapToUserDto(user);
                 return Ok(userDto);
             }
             catch (Exception ex)
@@ -80,13 +52,9 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var user = await _userService.GetByEmailAsync(email);
-                if (user == null)
+                var userDto = await _userService.GetByEmailAsync(email);
+                if (userDto == null)
                     return NotFound();
-
-                // Get the user with details to include Division and Direction
-                var userWithDetails = await _userService.GetByIdWithDetailsAsync(user.Id);
-                var userDto = MapToUserDto(userWithDetails!);
                 return Ok(userDto);
             }
             catch (Exception ex)
@@ -100,13 +68,7 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var users = await _userService.GetActiveUsersAsync();
-
-                // Get all users with details to include Division and Direction
-                var usersWithDetails = await _userService.GetAllWithDetailsAsync();
-                var activeUsersWithDetails = usersWithDetails.Where(u => u.IsActive);
-
-                var userDtos = MapToUserDtos(activeUsersWithDetails);
+                var userDtos = await _userService.GetActiveUsersAsync();
                 return Ok(userDtos);
             }
             catch (Exception ex)
@@ -120,8 +82,7 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var users = await _userService.GetAllWithDetailsAsync();
-                var userDtos = MapToUserDtos(users);
+                var userDtos = await _userService.GetAllWithDetailsAsync();
                 return Ok(userDtos);
             }
             catch (Exception ex)
@@ -135,11 +96,9 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var user = await _userService.GetByIdWithDetailsAsync(id);
-                if (user == null)
+                var userDto = await _userService.GetByIdWithDetailsAsync(id);
+                if (userDto == null)
                     return NotFound();
-
-                var userDto = MapToUserDto(user);
                 return Ok(userDto);
             }
             catch (Exception ex)
@@ -153,13 +112,8 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var created = await _userService.CreateAsync(user);
-
-                // Get the created user with details to include Division and Direction
-                var createdWithDetails = await _userService.GetByIdWithDetailsAsync(created.Id);
-                var userDto = MapToUserDto(createdWithDetails!);
-
-                return CreatedAtAction(nameof(Get), new { id = created.Id }, userDto);
+                var userDto = await _userService.CreateAsync(user);
+                return CreatedAtAction(nameof(Get), new { id = userDto.Id }, userDto);
             }
             catch (ArgumentException ex)
             {
@@ -181,15 +135,11 @@ namespace sigao.api.Controllers
             try
             {
                 await _userService.UpdateAsync(id, user);
-
-                // Get the updated user with details to include Division and Direction
-                var updatedUser = await _userService.GetByIdWithDetailsAsync(id);
-                if (updatedUser != null)
+                var userDto = await _userService.GetByIdWithDetailsAsync(id);
+                if (userDto != null)
                 {
-                    var userDto = MapToUserDto(updatedUser);
                     return Ok(userDto);
                 }
-
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
