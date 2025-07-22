@@ -1,10 +1,12 @@
+using sigao.api.DTOs;
+
 namespace sigao.api.Interfaces
 {
     public interface INotificationService
     {
         Task<IEnumerable<Notification>> GetAllAsync();
         Task<Notification?> GetByIdAsync(string id);
-        Task<Notification> CreateAsync(Notification notification);
+        Task<NotificationDto> CreateAsync(NotificationDto notification);
         Task UpdateAsync(string id, Notification notification);
         Task DeleteAsync(string id);
         Task<IEnumerable<Notification>> GetByUserAsync(string userId);

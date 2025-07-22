@@ -28,6 +28,7 @@ namespace sigao.api.Extensions
             services.AddScoped<IDivisionRepository, DivisionRepository>();
             services.AddScoped<IProjectRepository, ProjectRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
+            services.AddScoped<IProjectHistoryRepository, ProjectHistoryRepository>();
 
             return services;
         }

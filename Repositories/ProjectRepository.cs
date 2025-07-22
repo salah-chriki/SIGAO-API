@@ -91,7 +91,7 @@ namespace sigao.api.Repositories
 
         public override async Task<Project?> GetByIdAsync(string id)
         {
-            return await _dbSet
+            return await _dbSet.AsNoTracking()
                 .Include(p => p.ProjectMaster)
                 .Include(p => p.History)
                 .Include(p => p.Initiator)
@@ -107,5 +107,6 @@ namespace sigao.api.Repositories
             var project = await _context.Projects.Include(p => p.History).ThenInclude(p => p.User).FirstOrDefaultAsync(x => x.Id == entity.Id);
             return project;
         }
+        
     }
 }

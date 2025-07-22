@@ -7,10 +7,12 @@ namespace sigao.api.Services
     public class ProjectService : IProjectService
     {
         private readonly IProjectRepository _repository;
+        private readonly IProjectHistoryRepository _historyRepository;
 
-        public ProjectService(IProjectRepository repository)
+        public ProjectService(IProjectRepository repository, IProjectHistoryRepository historyRepository)
         {
             _repository = repository;
+            _historyRepository = historyRepository;
         }
 
         public async Task<IEnumerable<ProjectDto>> GetAllAsync()
@@ -47,20 +49,41 @@ namespace sigao.api.Services
             return ProjectMapper.ToDto(created);
         }
 
-        public async Task UpdateAsync(string id, Project project)
+        public async Task UpdateAsync(string id, ProjectDto projectDto)
         {
             var existing = await _repository.GetByIdAsync(id);
             if (existing == null)
                 throw new KeyNotFoundException($"Project with id {id} not found");
 
             // Update properties
-            existing.Name = project.Name;
-            existing.ProjectMasterId = project.ProjectMasterId;
-            existing.InitiatorId = project.InitiatorId;
-            existing.Stage = project.Stage;
+            existing.Name = projectDto.Name;
+            existing.ProjectMasterId = projectDto.ProjectMasterId;
+            existing.InitiatorId = projectDto.InitiatorId;
+            existing.Stage = projectDto.Stage;
             // existing.DivisionId = project.DivisionId;
             // existing.DirectionId = project.DirectionId;
-            existing.AwardedBidId = project.AwardedBidId;
+            existing.AwardedBidId = projectDto.AwardedBidId;
+            try
+            {
+                var lastHistory = projectDto.History?.LastOrDefault();
+
+                if (lastHistory == null)
+                {
+                    // Log or handle the case when there's no history
+                    Console.WriteLine("No history found to save.");
+                    return;
+                }
+
+                var model = ProjectHistoryMapper.ToModel(lastHistory,projectDto.Id);
+
+                await _historyRepository.AddAsync(model);
+            }
+            catch (Exception ex)
+            {
+                // Log the exception or handle it as needed
+                Console.WriteLine($"Error while saving history: {ex.Message}");
+                // You can rethrow or handle based on your app needs
+            }
 
             await _repository.UpdateAsync(existing);
         }

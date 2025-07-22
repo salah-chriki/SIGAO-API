@@ -27,5 +27,24 @@ namespace sigao.api.Mappers
         {
             return projectHistories.Select(ToDto);
         }
+
+        public static ProjectHistory ToModel(ProjectHistoryDto dto, string? projectId = null)
+        {
+            return new ProjectHistory
+            {
+                Id = dto.Id,
+                Timestamp = dto.Timestamp,
+                UserId = dto.UserId ?? string.Empty,
+                ProjectId = projectId ?? string.Empty,
+                Action = dto.Action,
+                Stage = dto.Stage,
+                ActionDate = dto.ActionDate,
+                // Optional fields can be set as needed
+                Details = string.Empty,
+                EndDate = null
+            };
+        }
+        public static List<ProjectHistory> ToModelList(IEnumerable<ProjectHistoryDto> dtos, string? projectId = null)
+            => dtos.Select(dto => ToModel(dto, projectId)).ToList();
     }
 }

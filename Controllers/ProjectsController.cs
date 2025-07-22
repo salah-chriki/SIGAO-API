@@ -124,7 +124,7 @@ namespace sigao.api.Controllers
             
             try
             {
-                await _projectService.UpdateAsync(id,ProjectMapper.ToModel(projectDto));
+                await _projectService.UpdateAsync(id,projectDto);
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
