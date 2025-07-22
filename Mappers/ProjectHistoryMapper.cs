@@ -11,7 +11,8 @@ namespace sigao.api.Mappers
             {
                 Id = projectHistory.Id,
                 Timestamp = projectHistory.Timestamp,
-                User = projectHistory.User.FullName,
+                UserId = projectHistory.User.Id,
+                UserName = projectHistory.User.FullName,
                 Role = projectHistory.User.Role,
                 Action = projectHistory.Action,
                 Stage = projectHistory.Stage,
