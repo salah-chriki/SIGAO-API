@@ -100,11 +100,10 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(ProjectDto projectDto)
+        public async Task<IActionResult> Create(Project project)
         {
             try
             {
-                var project = Mappers.ProjectMapper.ToModel(projectDto);
                 var created = await _projectService.CreateAsync(project);
                 return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
             }
@@ -119,11 +118,10 @@ namespace sigao.api.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(string id, ProjectDto projectDto)
+        public async Task<IActionResult> Update(string id, Project project)
         {
             try
             {
-                var project = Mappers.ProjectMapper.ToModel(projectDto);
                 await _projectService.UpdateAsync(id, project);
                 return NoContent();
             }

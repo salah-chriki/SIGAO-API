@@ -81,6 +81,8 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include(p => p.ProjectMaster)
+                .Include(p => p.History)
+                .ThenInclude(i => i.User)
                 .Include(p => p.Initiator)
                 .ThenInclude(i => i.Division)
                 .ThenInclude(d => d.Direction)
@@ -91,10 +93,19 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include(p => p.ProjectMaster)
+                .Include(p => p.History)
                 .Include(p => p.Initiator)
                 .ThenInclude(i => i.Division)
                 .ThenInclude(d => d.Direction)
                 .FirstOrDefaultAsync(p => p.Id == id);
+        }
+
+        public override async Task<Project> AddAsync(Project entity)
+        {
+            await _dbSet.AddAsync(entity);
+            await _context.SaveChangesAsync();
+            var project = await _context.Projects.Include(p => p.History).ThenInclude(p => p.User).FirstOrDefaultAsync(x => x.Id == entity.Id);
+            return project;
         }
     }
 }

@@ -15,7 +15,7 @@ namespace sigao.api.DTOs
         public string DivisionId { get; set; } = string.Empty;
         public Dao Dao { get; set; } = new Dao();
         public ICollection<Bid> Bids { get; set; } = new List<Bid>();
-        public List<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
+        public IEnumerable<ProjectHistoryDto> History { get; set; } = new List<ProjectHistoryDto>();
         public Contract Contract { get; set; } = new Contract();
 
         // public Execution? Execution { get; set; }
