@@ -1,4 +1,6 @@
+using sigao.api.DTOs;
 using sigao.api.Interfaces;
+using sigao.api.Mappers;
 
 namespace sigao.api.Services
 {
@@ -21,25 +23,27 @@ namespace sigao.api.Services
             return await _repository.GetByIdAsync(id);
         }
 
-        public async Task<Notification> CreateAsync(Notification notification)
+        public async Task<NotificationDto> CreateAsync(NotificationDto notificationDto)
         {
             // Business logic validation
-            if (string.IsNullOrWhiteSpace(notification.UserId))
+            if (string.IsNullOrWhiteSpace(notificationDto.UserId))
                 throw new ArgumentException("User ID is required");
 
-            if (string.IsNullOrWhiteSpace(notification.ProjectId))
+            if (string.IsNullOrWhiteSpace(notificationDto.ProjectId))
                 throw new ArgumentException("Project ID is required");
 
-            if (string.IsNullOrWhiteSpace(notification.Message))
+            if (string.IsNullOrWhiteSpace(notificationDto.Message))
                 throw new ArgumentException("Message is required");
 
             // if (string.IsNullOrWhiteSpace(notification.ActorName))
             //     throw new ArgumentException("Actor name is required");
 
             // Set default values
-            notification.IsRead = false;
+            notificationDto.IsRead = false;
+            Notification notification = NotificationMapper.ToModel(notificationDto);
 
-            return await _repository.AddAsync(notification);
+            Notification notificationRes= await _repository.AddAsync(notification);
+            return NotificationMapper.ToDto(notificationRes);
         }
 
         public async Task UpdateAsync(string id, Notification notification)

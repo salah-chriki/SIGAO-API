@@ -93,11 +93,11 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Notification notification)
+        public async Task<IActionResult> Create(NotificationDto notificationDto)
         {
             try
             {
-                var created = await _notificationService.CreateAsync(notification);
+                var created = await _notificationService.CreateAsync(notificationDto);
                 return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
             }
             catch (ArgumentException ex)

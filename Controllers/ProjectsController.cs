@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Mappers;
 
 namespace sigao.api.Controllers
 {
@@ -117,12 +118,13 @@ namespace sigao.api.Controllers
             }
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(string id, Project project)
+        [HttpPatch("{id}")]
+        public async Task<IActionResult> Update(string id, ProjectDto projectDto)
         {
+            
             try
             {
-                await _projectService.UpdateAsync(id, project);
+                await _projectService.UpdateAsync(id,ProjectMapper.ToModel(projectDto));
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
