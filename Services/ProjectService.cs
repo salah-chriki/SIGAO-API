@@ -65,24 +65,31 @@ namespace sigao.api.Services
             existing.AwardedBidId = projectDto.AwardedBidId;
             try
             {
-                var lastHistory = projectDto.History?.LastOrDefault();
-
-                if (lastHistory == null)
+                if (projectDto.History == null || !projectDto.History.Any())
                 {
-                    // Log or handle the case when there's no history
-                    Console.WriteLine("No history found to save.");
+                    Console.WriteLine("No history entries to save.");
                     return;
                 }
 
-                var model = ProjectHistoryMapper.ToModel(lastHistory,projectDto.Id);
-
-                await _historyRepository.AddAsync(model);
+                foreach (var historyDto in projectDto.History)
+                {
+                    try
+                    {
+                        var model = ProjectHistoryMapper.ToModel(historyDto);
+                        await _historyRepository.AddAsync(model);
+                    }
+                    catch (Exception innerEx)
+                    {
+                        // Handle error for individual history item
+                        Console.WriteLine($"Failed to save history ID {historyDto.Id}: {innerEx.Message}");
+                        // Optionally continue or collect errors for reporting
+                    }
+                }
             }
             catch (Exception ex)
             {
-                // Log the exception or handle it as needed
-                Console.WriteLine($"Error while saving history: {ex.Message}");
-                // You can rethrow or handle based on your app needs
+                // Handle general error (e.g., repository failure)
+                Console.WriteLine($"Unexpected error while saving history list: {ex.Message}");
             }
 
             await _repository.UpdateAsync(existing);
