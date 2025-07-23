@@ -51,7 +51,7 @@ namespace sigao.api.Services
 
         public async Task UpdateAsync(string id, ProjectDto projectDto)
         {
-            var existing = await _repository.GetByIdAsync(id);
+            var existing = await _repository.GetWithDetailsAsync(id);
             if (existing == null)
                 throw new KeyNotFoundException($"Project with id {id} not found");
 
@@ -61,32 +61,75 @@ namespace sigao.api.Services
             existing.InitiatorId = projectDto.InitiatorId;
             existing.Stage = projectDto.Stage;
             existing.Dao = projectDto.Dao;
-            existing.Bids = projectDto.Bids;
             existing.Contract = projectDto.Contract;
-            // existing.DivisionId = project.DivisionId;
-            // existing.DirectionId = project.DirectionId;
             existing.AwardedBidId = projectDto.AwardedBidId;
+
+            // Handle Bids collection
+            if (existing.Bids == null)
+            {
+                existing.Bids = new List<Bid>();
+            }
+
+            var existingBidIds = existing.Bids.Select(b => b.Id).ToHashSet();
+            var incomingBidIds = projectDto.Bids?.Select(b => b.Id).ToHashSet() ?? new HashSet<int>();
+
+            // Add new bids and update existing ones
+            if (projectDto.Bids != null)
+            {
+                foreach (var bidDto in projectDto.Bids)
+                {
+                    if (bidDto.Id == 0 || !existingBidIds.Contains(bidDto.Id)) // New bid
+                    {
+                        existing.Bids.Add(bidDto);
+                    }
+                    else // Existing bid, update properties
+                    {
+                        var existingBid = existing.Bids.FirstOrDefault(b => b.Id == bidDto.Id);
+                        if (existingBid != null)
+                        {
+                            existingBid.CompanyName = bidDto.CompanyName;
+                            existingBid.TaxId = bidDto.TaxId;
+                            existingBid.Amount = bidDto.Amount;
+                            existingBid.ExecutionTimeframe = bidDto.ExecutionTimeframe;
+                            existingBid.SubmissionDate = bidDto.SubmissionDate;
+                            existingBid.Observations = bidDto.Observations;
+                        }
+                    }
+                }
+            }
+
+            // Remove bids that are no longer in the incoming DTO
+            var bidsToRemove = existing.Bids
+                                    .Where(b => !incomingBidIds.Contains(b.Id))
+                                    .ToList();
+            foreach (var bid in bidsToRemove)
+            {
+                existing.Bids.Remove(bid);
+            }
+
+            // Handle Project History (existing logic)
             try
             {
                 if (projectDto.History == null || !projectDto.History.Any())
                 {
                     Console.WriteLine("No history entries to save.");
-                    return;
                 }
-
-                foreach (var historyDto in projectDto.History)
+                else
                 {
-                    try
+                    foreach (var historyDto in projectDto.History)
                     {
-                        var model = ProjectHistoryMapper.ToModel(historyDto);
-                        model.ProjectId = projectDto.Id;
-                        await _historyRepository.AddAsync(model);
-                    }
-                    catch (Exception innerEx)
-                    {
-                        // Handle error for individual history item
-                        Console.WriteLine($"Failed to save history ID {historyDto.Id}: {innerEx.Message}");
-                        // Optionally continue or collect errors for reporting
+                        try
+                        {
+                            var model = ProjectHistoryMapper.ToModel(historyDto);
+                            model.ProjectId = projectDto.Id;
+                            await _historyRepository.AddAsync(model);
+                        }
+                        catch (Exception innerEx)
+                        {
+                            // Handle error for individual history item
+                            Console.WriteLine($"Failed to save history ID {historyDto.Id}: {innerEx.Message}");
+                            // Optionally continue or collect errors for reporting
+                        }
                     }
                 }
             }
