@@ -60,6 +60,9 @@ namespace sigao.api.Services
             existing.ProjectMasterId = projectDto.ProjectMasterId;
             existing.InitiatorId = projectDto.InitiatorId;
             existing.Stage = projectDto.Stage;
+            existing.Dao = projectDto.Dao;
+            existing.Bids = projectDto.Bids;
+            existing.Contract = projectDto.Contract;
             // existing.DivisionId = project.DivisionId;
             // existing.DirectionId = project.DirectionId;
             existing.AwardedBidId = projectDto.AwardedBidId;
