@@ -118,8 +118,8 @@ namespace sigao.api.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("AwardedBidId")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int?>("AwardedBidId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");

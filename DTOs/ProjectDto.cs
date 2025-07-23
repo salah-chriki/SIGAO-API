@@ -10,7 +10,7 @@ namespace sigao.api.DTOs
         public string? InitiatorId { get; set; } = string.Empty;
         public string? InitiatorName { get; set; }
         public string Stage { get; set; } = string.Empty;
-        public string? AwardedBidId { get; set; }
+        public int? AwardedBidId { get; set; }
         public string DirectionId { get; set; } = string.Empty;
         public string DivisionId { get; set; } = string.Empty;
         public Dao Dao { get; set; } = new Dao();

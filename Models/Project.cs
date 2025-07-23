@@ -6,7 +6,7 @@ public class Project : BaseEntity
     public string? InitiatorId { get; set; } = string.Empty;
     public User? Initiator { get; set; }
     public string Stage { get; set; } = string.Empty;
-    public string? AwardedBidId { get; set; }
+    public int? AwardedBidId { get; set; }
     public Dao Dao { get; set; } = new Dao();
     public List<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
