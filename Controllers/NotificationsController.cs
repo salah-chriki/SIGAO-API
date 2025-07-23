@@ -132,7 +132,7 @@ namespace sigao.api.Controllers
             }
         }
 
-        [HttpPut("{id}/mark-read")]
+        [HttpPatch("{id}/mark-read")]
         public async Task<IActionResult> MarkAsRead(string id)
         {
             try
