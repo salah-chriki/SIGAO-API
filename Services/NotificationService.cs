@@ -13,9 +13,10 @@ namespace sigao.api.Services
             _repository = repository;
         }
 
-        public async Task<IEnumerable<Notification>> GetAllAsync()
+        public async Task<IEnumerable<NotificationDto>> GetAllAsync()
         {
-            return await _repository.GetAllAsync();
+            var notifications = await _repository.GetAllAsync();
+            return NotificationMapper.ToDtos(notifications);
         }
 
         public async Task<Notification?> GetByIdAsync(string id)
@@ -73,9 +74,10 @@ namespace sigao.api.Services
             await _repository.DeleteAsync(id);
         }
 
-        public async Task<IEnumerable<Notification>> GetByUserAsync(string userId)
+        public async Task<IEnumerable<NotificationDto>> GetByUserAsync(string userId)
         {
-            return await _repository.GetByUserAsync(userId);
+            var notifications = await _repository.GetByUserAsync(userId);
+            return NotificationMapper.ToDtos(notifications);
         }
 
         public async Task<IEnumerable<Notification>> GetByProjectAsync(string projectId)

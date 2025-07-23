@@ -76,6 +76,7 @@ namespace sigao.api.Services
                     try
                     {
                         var model = ProjectHistoryMapper.ToModel(historyDto);
+                        model.ProjectId = projectDto.Id;
                         await _historyRepository.AddAsync(model);
                     }
                     catch (Exception innerEx)

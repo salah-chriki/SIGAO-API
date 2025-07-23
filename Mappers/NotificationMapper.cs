@@ -12,13 +12,18 @@ namespace sigao.api.Mappers
                 UserId = notification.UserId ?? string.Empty,
                 ActorName = notification.Actor?.FullName ?? string.Empty,
                 ActorRole = notification.Actor?.Role ?? string.Empty,
-                ActorId=notification.ActorId ?? string.Empty,
+                ActorId= notification.ActorId ?? string.Empty,
                 ProjectId = notification.ProjectId ?? string.Empty,
                 ProjectName = notification.Project?.Name ?? string.Empty,
                 Message = notification.Message,
                 IsRead = notification.IsRead,
                 CreatedAt = notification.CreatedAt
             };
+        }
+
+        public static IEnumerable<NotificationDto> ToDtos(IEnumerable<Notification> notifications)
+        {
+            return notifications.Select(ToDto);
         }
 
         public static Notification ToModel(NotificationDto dto)
