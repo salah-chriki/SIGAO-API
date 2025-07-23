@@ -54,12 +54,12 @@ namespace sigao.api.Services
                 throw new KeyNotFoundException($"Notification with id {id} not found");
 
             // Update properties
-            existing.UserId = notification.UserId;
+            // existing.UserId = notification.UserId;
             // existing.ActorName = notification.ActorName;
             // existing.ActorRole = notification.ActorRole;
-            existing.ProjectId = notification.ProjectId;
+            // existing.ProjectId = notification.ProjectId;
             // existing.ProjectName = notification.ProjectName;
-            existing.Message = notification.Message;
+            // existing.Message = notification.Message;
             existing.IsRead = notification.IsRead;
 
             await _repository.UpdateAsync(existing);
