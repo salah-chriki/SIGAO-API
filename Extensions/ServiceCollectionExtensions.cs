@@ -1,6 +1,10 @@
+
 using sigao.api.Interfaces;
 using sigao.api.Repositories;
 using sigao.api.Services;
+using sigao.api.Core.Services;
+using sigao.api.Core.Interfaces;
+using sigao.api.Core.BusinessLogic;
 
 namespace sigao.api.Extensions
 {
@@ -15,6 +19,12 @@ namespace sigao.api.Extensions
             services.AddScoped<IDivisionService, DivisionService>();
             services.AddScoped<IProjectService, ProjectService>();
             services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<IProjectPropertiesService, ProjectPropertiesService>();
+            //core services
+            services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
+            services.AddScoped<IBidManager, BidManager>();
+            services.AddScoped<IBidService, BidService>();
+            services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
 
             return services;
         }

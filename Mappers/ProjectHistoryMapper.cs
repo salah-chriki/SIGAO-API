@@ -1,5 +1,7 @@
 using sigao.api.DTOs;
-
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace sigao.api.Mappers
 {
@@ -11,9 +13,9 @@ namespace sigao.api.Mappers
             {
                 Id = projectHistory.Id,
                 Timestamp = projectHistory.Timestamp,
-                UserId = projectHistory.User.Id,
-                UserName = projectHistory.User.FullName,
-                Role = projectHistory.User.Role,
+                UserId = projectHistory.User?.Id ?? string.Empty,
+                UserName = projectHistory.User?.FullName ?? string.Empty,
+                Role = projectHistory.User?.Role ?? string.Empty,
                 Action = projectHistory.Action,
                 Stage = projectHistory.Stage,
                 Details = projectHistory.Details,

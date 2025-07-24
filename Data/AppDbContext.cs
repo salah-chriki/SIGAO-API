@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using sigao.api.Models;
 
 namespace sigao.api.Data
 {

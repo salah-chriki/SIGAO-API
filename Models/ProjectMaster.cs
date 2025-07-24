@@ -1,3 +1,5 @@
+using sigao.api.Models;
+
 public class ProjectMaster : BaseEntity
 {
     public string Identifier { get; set; } = string.Empty;

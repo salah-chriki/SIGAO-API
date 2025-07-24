@@ -1,3 +1,5 @@
+using sigao.api.Models;
+
 public class ProjectHistory : BaseEntity
 {
     public DateTime Timestamp { get; set; }
