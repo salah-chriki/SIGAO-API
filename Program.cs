@@ -3,60 +3,52 @@ using sigao.api.Extensions;
 using sigao.api.Data;
 using Serilog;
 using Serilog.Events;
-using Serilog.Sinks.MSSqlServer;
-using System.Collections.ObjectModel;
-using SIGAO_API.Extensions.SerilogEnrichers;
+using Serilog.Context;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure Serilog
-var columnOptions = new ColumnOptions();
-columnOptions.AdditionalColumns = new Collection<SqlColumn>
+// Ensure logs directory exists
+var logsDirectory = Path.Combine(Directory.GetCurrentDirectory(), "logs");
+if (!Directory.Exists(logsDirectory))
 {
-    new SqlColumn { ColumnName = "UserId", DataType = System.Data.SqlDbType.NVarChar, DataLength = 128 },
-    new SqlColumn { ColumnName = "RequestId", DataType = System.Data.SqlDbType.NVarChar, DataLength = 128 }
-};
+    Directory.CreateDirectory(logsDirectory);
+}
 
+// Configure structured logging
 Log.Logger = new LoggerConfiguration()
+    // Set base logging level
     .MinimumLevel.Information()
+    
+    // Configure specific namespace levels
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("System", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+    .MinimumLevel.Override("sigao.api", LogEventLevel.Debug)
+    
+    // Enrich with context
     .Enrich.FromLogContext()
     .Enrich.WithEnvironmentName()
-    .Enrich.WithMachineName()
-    // .Enrich.WithProcessId()
     .Enrich.WithThreadId()
-    .Enrich.With(new UserEnricher(new HttpContextAccessor()))
+    .Enrich.WithMachineName()
+    
+    // Always write to console for development feedback
     .WriteTo.Console(
-        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}")
-    .WriteTo.MSSqlServer(
-        connectionString: builder.Configuration.GetConnectionString("DefaultConnection"),
-        sinkOptions: new MSSqlServerSinkOptions
-        {
-            TableName = "Logs",
-            AutoCreateSqlTable = true
-        },
-        columnOptions: columnOptions)
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+    
+    // Development vs Production configuration
     .WriteTo.File(
-        path: "Logs/sigao-api-.log",
+        Path.Combine(logsDirectory, "sigao-api-.log"),
         rollingInterval: RollingInterval.Day,
-        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}",
-        retainedFileCountLimit: 30)
+        retainedFileCountLimit: 7,
+        fileSizeLimitBytes: 10 * 1024 * 1024, // 10MB
+        buffered: false,
+        flushToDiskInterval: TimeSpan.FromSeconds(1),
+        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}")
     .CreateLogger();
 
-builder.Host.UseSerilog((context, services, configuration) => configuration
-    .ReadFrom.Configuration(context.Configuration)
-    .ReadFrom.Services(services)
-    .Enrich.FromLogContext()
-    .WriteTo.Console()
-    .WriteTo.MSSqlServer(
-        connectionString: builder.Configuration.GetConnectionString("DefaultConnection"),
-        sinkOptions: new MSSqlServerSinkOptions
-        {
-            TableName = "Logs",
-            AutoCreateSqlTable = true
-        },
-        columnOptions: columnOptions));
+// Configure Serilog for ASP.NET Core
+builder.Host.UseSerilog();
 
 // Add services to the container.
 builder.Services.AddControllers()
@@ -114,14 +106,21 @@ app.MapControllers();
 
 try
 {
-    Log.Information("Starting SIGAO API at {Time}", DateTime.UtcNow);
+    Log.Information("=================================================================");
+    Log.Information("SIGAO API Starting");
     Log.Information("Environment: {Environment}", app.Environment.EnvironmentName);
-    Log.Information("Database Connection: {ConnectionString}", builder.Configuration.GetConnectionString("DefaultConnection"));
+    Log.Information("Log Directory: {LogDirectory}", logsDirectory);
+    Log.Information("Date: {Date}", DateTimeOffset.Now);
+    Log.Information("=================================================================");
+    
     app.Run();
+    
+    Log.Information("SIGAO API stopped cleanly");
 }
 catch (Exception ex)
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    Log.Fatal(ex, "SIGAO API terminated unexpectedly");
+    throw;
 }
 finally
 {
