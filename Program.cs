@@ -2,53 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using sigao.api.Extensions;
 using sigao.api.Data;
 using Serilog;
-using Serilog.Events;
-using Serilog.Context;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Ensure logs directory exists
-var logsDirectory = Path.Combine(Directory.GetCurrentDirectory(), "logs");
-if (!Directory.Exists(logsDirectory))
-{
-    Directory.CreateDirectory(logsDirectory);
-}
-
-// Configure structured logging
-Log.Logger = new LoggerConfiguration()
-    // Set base logging level
-    .MinimumLevel.Information()
-    
-    // Configure specific namespace levels
-    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
-    .MinimumLevel.Override("System", LogEventLevel.Warning)
-    .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
-    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
-    .MinimumLevel.Override("sigao.api", LogEventLevel.Debug)
-    
-    // Enrich with context
-    .Enrich.FromLogContext()
-    .Enrich.WithEnvironmentName()
-    .Enrich.WithThreadId()
-    .Enrich.WithMachineName()
-    
-    // Always write to console for development feedback
-    .WriteTo.Console(
-        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
-    
-    // Development vs Production configuration
-    .WriteTo.File(
-        Path.Combine(logsDirectory, "sigao-api-.log"),
-        rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: 7,
-        fileSizeLimitBytes: 10 * 1024 * 1024, // 10MB
-        buffered: false,
-        flushToDiskInterval: TimeSpan.FromSeconds(1),
-        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}")
-    .CreateLogger();
-
 // Configure Serilog for ASP.NET Core
-builder.Host.UseSerilog();
+builder.Host.UseSerilog((context, configuration) =>
+    configuration.ReadFrom.Configuration(context.Configuration));
 
 // Add services to the container.
 builder.Services.AddControllers()
@@ -104,25 +63,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+// Simple startup log
+app.Logger.LogInformation("SIGAO API starting in {Environment}", app.Environment.EnvironmentName);
+
 try
 {
-    Log.Information("=================================================================");
-    Log.Information("SIGAO API Starting");
-    Log.Information("Environment: {Environment}", app.Environment.EnvironmentName);
-    Log.Information("Log Directory: {LogDirectory}", logsDirectory);
-    Log.Information("Date: {Date}", DateTimeOffset.Now);
-    Log.Information("=================================================================");
-    
     app.Run();
-    
-    Log.Information("SIGAO API stopped cleanly");
 }
 catch (Exception ex)
 {
-    Log.Fatal(ex, "SIGAO API terminated unexpectedly");
+    app.Logger.LogCritical(ex, "Application terminated unexpectedly");
     throw;
-}
-finally
-{
-    Log.CloseAndFlush();
 }
