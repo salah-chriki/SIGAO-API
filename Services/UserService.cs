@@ -1,34 +1,32 @@
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.DTOs;
-using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace sigao.api.Services
 {
     public class UserService : IUserService
     {
         private readonly IUserRepository _repository;
-        private readonly ILogger<UserService> _logger;
 
-        public UserService(IUserRepository repository, ILogger<UserService> logger)
+        public UserService(IUserRepository repository)
         {
             _repository = repository;
-            _logger = logger;
         }
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            _logger.LogInformation("Retrieving all users");
+            Log.Information("Retrieving all users");
             try
             {
                 var users = await _repository.GetAllAsync();
                 var userDtos = UserMapper.ToDtos(users);
-                _logger.LogInformation("Successfully retrieved {UserCount} users", userDtos.Count());
+                Log.Information("Successfully retrieved {UserCount} users", userDtos.Count());
                 return userDtos;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred while retrieving users");
+                Log.Error(ex, "Error occurred while retrieving users");
                 throw;
             }
         }

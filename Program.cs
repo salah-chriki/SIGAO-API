@@ -20,8 +20,7 @@ builder.Services.AddControllers()
 
 // Database
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
-    .EnableSensitiveDataLogging());
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Authentication & Authorization
 builder.Services.AddAuthentication();
@@ -58,7 +57,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("AllowLocal3000");
-
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
