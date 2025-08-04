@@ -13,19 +13,21 @@ namespace sigao.api.Core.Services
     public class ProjectHistoryService : IProjectHistoryService
     {
         private readonly IProjectHistoryRepository _historyRepository;
+        private readonly ILogger<ProjectHistoryService> _logger;
 
         public ProjectHistoryService(
             IProjectHistoryRepository historyRepository,
             ILogger<ProjectHistoryService> logger)
         {
             _historyRepository = historyRepository;
+            _logger = logger;
         }
 
         public async Task UpdateProjectHistory(ProjectDto projectDto)
         {
             if (projectDto.History == null || !projectDto.History.Any())
             {
-                Log.Information("No history entries to update for project {ProjectId}", projectDto.Id);
+                _logger.LogInformation("No history entries to update for project {ProjectId}", projectDto.Id);
                 return;
             }
 

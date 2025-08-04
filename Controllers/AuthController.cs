@@ -43,7 +43,6 @@ namespace sigao.api.Controllers
             {
                 if (!ModelState.IsValid)
                 {
-                    Log.Information("Login attempt with invalid model state for email: {Email}", request?.Email);
                     _logger.LogWarning("Login attempt with invalid model state for email: {Email}", request?.Email);
                     return BadRequest(ModelState);
                 }
@@ -277,7 +276,7 @@ namespace sigao.api.Controllers
                     return BadRequest(new { message = "Invalid token" });
                 }
 
-                // Get current user details
+                // Get current user details with division information
                 var userDto = await _userService.GetByIdWithDetailsAsync(userId);
                 if (userDto == null)
                 {

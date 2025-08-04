@@ -15,6 +15,14 @@ namespace sigao.api.Repositories
             return await _dbSet.FirstOrDefaultAsync(u => u.Email == email);
         }
 
+        public async Task<User?> GetByEmailWithDetailsAsync(string email)
+        {
+            return await _dbSet
+                .Include(u => u.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
+                .FirstOrDefaultAsync(u => u.Email == email);
+        }
+
         public async Task<IEnumerable<User>> GetByDirectionAsync(string directionId)
         {
             return await _dbSet.ToListAsync();

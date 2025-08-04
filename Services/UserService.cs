@@ -21,17 +21,17 @@ namespace sigao.api.Services
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            Log.Information("Retrieving all users");
+            _logger.LogInformation("Retrieving all users");
             try
             {
                 var users = await _repository.GetAllAsync();
                 var userDtos = UserMapper.ToDtos(users);
-                Log.Information("Successfully retrieved {UserCount} users", userDtos.Count());
+                _logger.LogInformation("Successfully retrieved {UserCount} users", userDtos.Count());
                 return userDtos;
             }
             catch (Exception ex)
             {
-                Log.Error(ex, "Error occurred while retrieving users");
+                _logger.LogError(ex, "Error occurred while retrieving users");
                 throw;
             }
         }
@@ -51,7 +51,7 @@ namespace sigao.api.Services
             if (string.IsNullOrWhiteSpace(createUserRequest.FullName))
                 throw new ArgumentException("Full name is required");
 
-            // Check if email already exists
+            // Check if email already exists (no need for details here, just checking existence)
             var existing = await _repository.GetByEmailAsync(createUserRequest.Email);
             if (existing != null)
                 throw new InvalidOperationException("User with this email already exists");
@@ -87,6 +87,33 @@ namespace sigao.api.Services
             await _repository.UpdateAsync(existing);
         }
 
+        public async Task UpdateAsync(string id, UpdateUserRequest updateUserRequest)
+        {
+            _logger.LogInformation("Updating user with ID: {UserId}", id);
+            
+            var existing = await _repository.GetByIdAsync(id);
+            if (existing == null)
+                throw new KeyNotFoundException($"User with id {id} not found");
+
+            // Check if email is being changed and if it already exists (no need for details here, just checking existence)
+            if (existing.Email != updateUserRequest.Email)
+            {
+                var emailExists = await _repository.GetByEmailAsync(updateUserRequest.Email);
+                if (emailExists != null)
+                    throw new InvalidOperationException("User with this email already exists");
+            }
+
+            // Update properties
+            existing.FullName = updateUserRequest.FullName;
+            existing.Email = updateUserRequest.Email;
+            existing.Role = updateUserRequest.Role;
+            existing.IsActive = updateUserRequest.IsActive;
+            existing.DivisionId = updateUserRequest.DivisionId;
+
+            await _repository.UpdateAsync(existing);
+            _logger.LogInformation("Successfully updated user {UserId}", id);
+        }
+
         public async Task DeleteAsync(string id)
         {
             var exists = await _repository.ExistsAsync(id);
@@ -98,7 +125,7 @@ namespace sigao.api.Services
 
         public async Task<UserDto?> GetByEmailAsync(string email)
         {
-            var user = await _repository.GetByEmailAsync(email);
+            var user = await _repository.GetByEmailWithDetailsAsync(email);
             return user == null ? null : UserMapper.ToDto(user);
         }
 

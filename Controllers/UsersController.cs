@@ -170,7 +170,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPatch("{id}")]
-        public async Task<IActionResult> Update(string id, User user)
+        public async Task<IActionResult> Update(string id, UpdateUserRequest updateUserRequest)
         {
             try
             {
@@ -183,7 +183,7 @@ namespace sigao.api.Controllers
                     return Forbid("You can only update your own profile unless you are an administrator");
                 }
 
-                await _userService.UpdateAsync(id, user);
+                await _userService.UpdateAsync(id, updateUserRequest);
                 var userDto = await _userService.GetByIdWithDetailsAsync(id);
                 if (userDto != null)
                 {
@@ -194,6 +194,10 @@ namespace sigao.api.Controllers
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ex.Message);
             }
             catch (ArgumentException ex)
             {

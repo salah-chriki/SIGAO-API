@@ -42,8 +42,8 @@ namespace sigao.api.Services
 
             try
             {
-                // Get user by email
-                var user = await _userRepository.GetByEmailAsync(request.Email);
+                // Get user by email with division details to populate DirectionId
+                var user = await _userRepository.GetByEmailWithDetailsAsync(request.Email);
                 if (user == null)
                 {
                     _logger.LogWarning("Authentication failed: User not found for email {Email}", request.Email);
@@ -233,7 +233,7 @@ namespace sigao.api.Services
 
             try
             {
-                // Check if user with email already exists
+                // Check if user with email already exists (no need for details here, just checking existence)
                 var existingUser = await _userRepository.GetByEmailAsync(request.Email);
                 if (existingUser != null)
                 {

@@ -7,11 +7,16 @@ namespace sigao.api.Core.Services
    
     public class ProjectPropertiesService : IProjectPropertiesService
     {
-        public ProjectPropertiesService() {}
+        private readonly ILogger<ProjectPropertiesService> _logger;
+
+        public ProjectPropertiesService(ILogger<ProjectPropertiesService> logger)
+        {
+            _logger = logger;
+        }
 
         public void UpdateProjectProperties(Project project, ProjectDto projectDto)
         {
-            Log.Information("Updating properties for project {ProjectId}", project.Id);
+            _logger.LogInformation("Updating properties for project {ProjectId}", project.Id);
 
             project.Name = projectDto.Name;
             project.ProjectMasterId = projectDto.ProjectMasterId;
@@ -21,7 +26,7 @@ namespace sigao.api.Core.Services
             project.Contract = projectDto.Contract;
             project.AwardedBidId = projectDto.AwardedBidId;
 
-            Log.Information("Successfully updated properties for project {ProjectId}", project.Id);
+            _logger.LogInformation("Successfully updated properties for project {ProjectId}", project.Id);
         }
     }
 }
