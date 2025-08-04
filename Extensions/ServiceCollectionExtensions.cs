@@ -20,11 +20,22 @@ namespace sigao.api.Extensions
             services.AddScoped<IProjectService, ProjectService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IProjectPropertiesService, ProjectPropertiesService>();
+            services.AddScoped<IAuthenticationService, AuthenticationService>();
             //core services
             services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
             services.AddScoped<IBidManager, BidManager>();
             services.AddScoped<IBidService, BidService>();
             services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
+
+            return services;
+        }
+
+        public static IServiceCollection AddAuthenticationServices(this IServiceCollection services)
+        {
+            // Register Authentication Services
+            services.AddScoped<IPasswordService, PasswordService>();
+            services.AddScoped<IJwtService, JwtService>();
+            services.AddScoped<IAuthenticationService, AuthenticationService>();
 
             return services;
         }

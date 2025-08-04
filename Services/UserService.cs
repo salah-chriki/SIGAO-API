@@ -1,5 +1,6 @@
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
+using sigao.api.Models;
 using sigao.api.DTOs;
 using Microsoft.Extensions.Logging;
 
@@ -8,11 +9,13 @@ namespace sigao.api.Services
     public class UserService : IUserService
     {
         private readonly IUserRepository _repository;
+        private readonly IPasswordService _passwordService;
         private readonly ILogger<UserService> _logger;
 
-        public UserService(IUserRepository repository, ILogger<UserService> logger)
+        public UserService(IUserRepository repository, IPasswordService passwordService, ILogger<UserService> logger)
         {
             _repository = repository;
+            _passwordService = passwordService;
             _logger = logger;
         }
 
@@ -39,19 +42,29 @@ namespace sigao.api.Services
             return user == null ? null : UserMapper.ToDto(user);
         }
 
-        public async Task<UserDto> CreateAsync(User user)
+        public async Task<UserDto> CreateAsync(CreateUserRequest createUserRequest)
         {
             // Add business logic validation here
-            if (string.IsNullOrWhiteSpace(user.Email))
+            if (string.IsNullOrWhiteSpace(createUserRequest.Email))
                 throw new ArgumentException("Email is required");
 
-            if (string.IsNullOrWhiteSpace(user.FullName))
+            if (string.IsNullOrWhiteSpace(createUserRequest.FullName))
                 throw new ArgumentException("Full name is required");
 
             // Check if email already exists
-            var existing = await _repository.GetByEmailAsync(user.Email);
+            var existing = await _repository.GetByEmailAsync(createUserRequest.Email);
             if (existing != null)
                 throw new InvalidOperationException("User with this email already exists");
+
+            var user = new User
+            {
+                FullName = createUserRequest.FullName,
+                Email = createUserRequest.Email,
+                PasswordHash = _passwordService.HashPassword(createUserRequest.Password),
+                Role = createUserRequest.Role,
+                DivisionId = createUserRequest.DivisionId,
+                IsActive = true
+            };
 
             var created = await _repository.AddAsync(user);
             return UserMapper.ToDto(created);

@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Models;
+using sigao.api.Attributes;
 
 namespace sigao.api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class NotificationsController : ControllerBase
     {
         private readonly INotificationService _notificationService;
@@ -50,11 +55,60 @@ namespace sigao.api.Controllers
             }
         }
 
+        [HttpGet("my-notifications")]
+        public async Task<IActionResult> GetMyNotifications()
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                {
+                    return BadRequest("Invalid user token");
+                }
+
+                var notifications = await _notificationService.GetByUserAsync(currentUserId);
+                return Ok(notifications);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("my-notifications/unread")]
+        public async Task<IActionResult> GetMyUnreadNotifications()
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                {
+                    return BadRequest("Invalid user token");
+                }
+
+                var notifications = await _notificationService.GetUnreadByUserAsync(currentUserId);
+                return Ok(notifications);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpGet("user/{userId}")]
         public async Task<IActionResult> GetByUser(string userId)
         {
             try
             {
+                // Allow users to access their own notifications, or require admin role for others
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                
+                if (currentUserId != userId && currentUserRole != "Admin")
+                {
+                    return Forbid("You can only access your own notifications unless you are an administrator");
+                }
+
                 var notifications = await _notificationService.GetByUserAsync(userId);
                 return Ok(notifications);
             }
@@ -69,6 +123,15 @@ namespace sigao.api.Controllers
         {
             try
             {
+                // Allow users to access their own notifications, or require admin role for others
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                
+                if (currentUserId != userId && currentUserRole != "Admin")
+                {
+                    return Forbid("You can only access your own notifications unless you are an administrator");
+                }
+
                 var notifications = await _notificationService.GetUnreadByUserAsync(userId);
                 return Ok(notifications);
             }
@@ -150,11 +213,40 @@ namespace sigao.api.Controllers
             }
         }
 
+        [HttpPut("my-notifications/mark-all-read")]
+        public async Task<IActionResult> MarkAllMyNotificationsAsRead()
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                {
+                    return BadRequest("Invalid user token");
+                }
+
+                await _notificationService.MarkAllAsReadByUserAsync(currentUserId);
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpPut("user/{userId}/mark-all-read")]
         public async Task<IActionResult> MarkAllAsReadByUser(string userId)
         {
             try
             {
+                // Allow users to mark their own notifications as read, or require admin role for others
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                
+                if (currentUserId != userId && currentUserRole != "Admin")
+                {
+                    return Forbid("You can only mark your own notifications as read unless you are an administrator");
+                }
+
                 await _notificationService.MarkAllAsReadByUserAsync(userId);
                 return NoContent();
             }

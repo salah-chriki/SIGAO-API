@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Mappers;
-
+using sigao.api.Models;
+using sigao.api.Attributes;
 
 namespace sigao.api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class ProjectMastersController : ControllerBase
     {
         private readonly IProjectMasterService _projectMasterService;
@@ -77,6 +80,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Create(ProjectMaster projectMaster)
         {
             try
@@ -99,6 +103,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPatch("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Update(string id, ProjectMaster projectMaster)
         {
             try
@@ -126,6 +131,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Delete(string id)
         {
             try

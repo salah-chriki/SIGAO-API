@@ -1,3 +1,4 @@
+
 using sigao.api.DTOs;
 
 namespace sigao.api.Interfaces
@@ -6,7 +7,7 @@ namespace sigao.api.Interfaces
     {
         Task<IEnumerable<UserDto>> GetAllAsync();
         Task<UserDto?> GetByIdAsync(string id);
-        Task<UserDto> CreateAsync(User user);
+        Task<UserDto> CreateAsync(CreateUserRequest createUserRequest);
         Task UpdateAsync(string id, User user);
         Task DeleteAsync(string id);
         Task<UserDto?> GetByEmailAsync(string email);

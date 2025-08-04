@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using sigao.api.Interfaces;
-
+using sigao.api.Models;
+using sigao.api.Attributes;
+using sigao.api.DTOs;
 
 namespace sigao.api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class UsersController : ControllerBase
     {
         private readonly IUserService _userService;
@@ -16,6 +21,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet]
+        [RequireRole("Admin")]
         public async Task<IActionResult> GetAll()
         {
             try
@@ -30,6 +36,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Get(string id)
         {
             try
@@ -46,6 +53,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet("email/{email}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> GetByEmail(string email)
         {
             try
@@ -62,6 +70,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet("active")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> GetActiveUsers()
         {
             try
@@ -76,6 +85,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet("details")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> GetAllWithDetails()
         {
             try
@@ -89,11 +99,42 @@ namespace sigao.api.Controllers
             }
         }
 
+        [HttpGet("profile")]
+        public async Task<IActionResult> GetMyProfile()
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                {
+                    return BadRequest("Invalid user token");
+                }
+
+                var userDto = await _userService.GetByIdWithDetailsAsync(currentUserId);
+                if (userDto == null)
+                    return NotFound();
+                return Ok(userDto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpGet("{id}/details")]
         public async Task<IActionResult> GetWithDetails(string id)
         {
             try
             {
+                // Allow users to access their own details, or require admin role for others
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                
+                if (currentUserId != id && currentUserRole != "Admin")
+                {
+                    return Forbid("You can only access your own user details unless you are an administrator");
+                }
+
                 var userDto = await _userService.GetByIdWithDetailsAsync(id);
                 if (userDto == null)
                     return NotFound();
@@ -106,11 +147,12 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(User user)
+        [RequireRole("Admin")]
+        public async Task<IActionResult> Create(CreateUserRequest createUserRequest)
         {
             try
             {
-                var userDto = await _userService.CreateAsync(user);
+                var userDto = await _userService.CreateAsync(createUserRequest);
                 return CreatedAtAction(nameof(Get), new { id = userDto.Id }, userDto);
             }
             catch (ArgumentException ex)
@@ -132,6 +174,15 @@ namespace sigao.api.Controllers
         {
             try
             {
+                // Allow users to update their own profile, or require admin role for others
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                
+                if (currentUserId != id && currentUserRole != "Admin")
+                {
+                    return Forbid("You can only update your own profile unless you are an administrator");
+                }
+
                 await _userService.UpdateAsync(id, user);
                 var userDto = await _userService.GetByIdWithDetailsAsync(id);
                 if (userDto != null)
@@ -155,6 +206,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Delete(string id)
         {
             try

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
 
@@ -6,6 +7,7 @@ namespace sigao.api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class DataController : ControllerBase
     {
         private readonly IDirectionService _directionService;

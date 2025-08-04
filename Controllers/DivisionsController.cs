@@ -1,11 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Models;
+using sigao.api.Attributes;
 
 namespace sigao.api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class DivisionsController : ControllerBase
     {
         private readonly IDivisionService _divisionService;
@@ -86,6 +90,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Create(Division division)
         {
             try
@@ -108,6 +113,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPut("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Update(string id, Division division)
         {
             try
@@ -130,6 +136,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Delete(string id)
         {
             try
