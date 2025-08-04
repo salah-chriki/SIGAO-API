@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+using Serilog;
 using sigao.api.Core.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Models;
@@ -7,16 +7,11 @@ namespace sigao.api.Core.BusinessLogic
 {
     public class BidManager : IBidManager
     {
-        private readonly ILogger<BidManager> _logger;
-
-        public BidManager(ILogger<BidManager> logger)
-        {
-            _logger = logger;
-        }
+        public BidManager() {}
 
         public void UpdateProjectBids(Project project, ProjectDto projectDto)
         {
-            _logger.LogInformation("Starting bid update for project {ProjectId}", project.Id);
+            Log.Information("Starting bid update for project {ProjectId}", project.Id);
 
             InitializeBidsCollection(project);
             var (existingBidIds, incomingBidIds) = GetBidIdSets(project, projectDto);
@@ -28,12 +23,12 @@ namespace sigao.api.Core.BusinessLogic
 
             RemoveDeletedBids(project, incomingBidIds);
 
-            _logger.LogInformation("Completed bid update for project {ProjectId}", project.Id);
+            Log.Information("Completed bid update for project {ProjectId}", project.Id);
         }
 
         public void UpdateBidProperties(Bid existingBid, Bid updatedBid)
         {
-            _logger.LogInformation("Updating properties for bid {BidId}", existingBid.Id);
+            Log.Information("Updating properties for bid {BidId}", existingBid.Id);
 
             existingBid.CompanyName = updatedBid.CompanyName;
             existingBid.TaxId = updatedBid.TaxId;
@@ -42,7 +37,7 @@ namespace sigao.api.Core.BusinessLogic
             existingBid.SubmissionDate = updatedBid.SubmissionDate;
             existingBid.Observations = updatedBid.Observations;
 
-            _logger.LogInformation("Completed updating properties for bid {BidId}", existingBid.Id);
+            Log.Information("Completed updating properties for bid {BidId}", existingBid.Id);
         }
 
         private void InitializeBidsCollection(Project project)
@@ -50,7 +45,7 @@ namespace sigao.api.Core.BusinessLogic
             if (project.Bids == null)
             {
                 project.Bids = new List<Bid>();
-                _logger.LogDebug("Initialized new bids collection for project {ProjectId}", project.Id);
+                Log.Debug("Initialized new bids collection for project {ProjectId}", project.Id);
             }
         }
 
@@ -78,7 +73,7 @@ namespace sigao.api.Core.BusinessLogic
 
         private void AddNewBid(Project project, Bid newBid)
         {
-            _logger.LogInformation("Adding new bid for project {ProjectId}", project.Id);
+            Log.Information("Adding new bid for project {ProjectId}", project.Id);
             project.Bids.Add(newBid);
         }
 
@@ -87,7 +82,7 @@ namespace sigao.api.Core.BusinessLogic
             var existingBid = project.Bids.FirstOrDefault(b => b.Id == updatedBid.Id);
             if (existingBid != null)
             {
-                _logger.LogInformation("Updating existing bid {BidId} for project {ProjectId}", updatedBid.Id, project.Id);
+                Log.Information("Updating existing bid {BidId} for project {ProjectId}", updatedBid.Id, project.Id);
                 UpdateBidProperties(existingBid, updatedBid);
             }
         }
@@ -100,7 +95,7 @@ namespace sigao.api.Core.BusinessLogic
 
             foreach (var bid in bidsToRemove)
             {
-                _logger.LogInformation("Removing bid {BidId} from project {ProjectId}", bid.Id, project.Id);
+                Log.Information("Removing bid {BidId} from project {ProjectId}", bid.Id, project.Id);
                 project.Bids.Remove(bid);
             }
         }

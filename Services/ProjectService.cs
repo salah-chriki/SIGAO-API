@@ -4,6 +4,7 @@ using sigao.api.Mappers;
 using sigao.api.Core.Services;
 using sigao.api.Models;
 using sigao.api.Core.Interfaces;
+using Serilog;
 
 namespace sigao.api.Services
 {
@@ -13,20 +14,17 @@ namespace sigao.api.Services
         private readonly IProjectPropertiesService _propertiesService;
         private readonly IProjectHistoryService _historyService;
         private readonly IBidService _bidService;
-        private readonly ILogger<ProjectService> _logger;
 
         public ProjectService(
             IProjectRepository repository,
             IProjectPropertiesService propertiesService,
             IProjectHistoryService historyService,
-            IBidService bidService,
-            ILogger<ProjectService> logger)
+            IBidService bidService)
         {
             _repository = repository;
             _propertiesService = propertiesService;
             _historyService = historyService;
             _bidService = bidService;
-            _logger = logger;
         }
 
         public async Task<IEnumerable<ProjectDto>> GetAllAsync()
@@ -38,7 +36,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to retrieve all projects");
+                Log.Error(ex, "Failed to retrieve all projects");
                 throw;
             }
         }
@@ -50,14 +48,14 @@ namespace sigao.api.Services
                 var project = await _repository.GetByIdAsync(id);
                 if (project == null)
                 {
-                    _logger.LogWarning("Project {ProjectId} not found", id);
+                    Log.Warning("Project {ProjectId} not found", id);
                     return null;
                 }
                 return ProjectMapper.ToDto(project);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get project {ProjectId}", id);
+                Log.Error(ex, "Failed to get project {ProjectId}", id);
                 throw;
             }
         }
@@ -69,18 +67,18 @@ namespace sigao.api.Services
                 // Business logic validation
                 if (string.IsNullOrWhiteSpace(project.Name))
                 {
-                    _logger.LogWarning("Attempt to create project with empty name");
+                    Log.Warning("Attempt to create project with empty name");
                     throw new ArgumentException("Project name is required");
                 }
 
                 if (string.IsNullOrWhiteSpace(project.ProjectMasterId))
                 {
-                    _logger.LogWarning("Attempt to create project with empty ProjectMasterId");
+                    Log.Warning("Attempt to create project with empty ProjectMasterId");
                     throw new ArgumentException("Project Master ID is required");
                 }
                 if (string.IsNullOrWhiteSpace(project.InitiatorId))
                 {
-                    _logger.LogWarning("Attempt to create project with empty InitiatorId");
+                    Log.Warning("Attempt to create project with empty InitiatorId");
                     throw new ArgumentException("Initiator ID is required");
                 }
 
@@ -89,7 +87,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to create project {ProjectName}", project.Name);
+                Log.Error(ex, "Failed to create project {ProjectName}", project.Name);
                 throw;
             }
         }
@@ -101,7 +99,7 @@ namespace sigao.api.Services
                 var existing = await _repository.GetWithDetailsAsync(id);
                 if (existing == null)
                 {
-                    _logger.LogWarning("Project {ProjectId} not found for update", id);
+                    Log.Warning("Project {ProjectId} not found for update", id);
                     throw new KeyNotFoundException($"Project with id {id} not found");
                 }
 
@@ -112,7 +110,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex) when (ex is not KeyNotFoundException)
             {
-                _logger.LogError(ex, "Failed to update project {ProjectId}", id);
+                Log.Error(ex, "Failed to update project {ProjectId}", id);
                 throw;
             }
         }
@@ -125,7 +123,7 @@ namespace sigao.api.Services
                 var exists = await _repository.ExistsAsync(id);
                 if (!exists)
                 {
-                    _logger.LogWarning("Project {ProjectId} not found for deletion", id);
+                    Log.Warning("Project {ProjectId} not found for deletion", id);
                     throw new KeyNotFoundException($"Project with id {id} not found");
                 }
 
@@ -133,7 +131,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex) when (ex is not KeyNotFoundException)
             {
-                _logger.LogError(ex, "Failed to delete project {ProjectId}", id);
+                Log.Error(ex, "Failed to delete project {ProjectId}", id);
                 throw;
             }
         }
@@ -147,7 +145,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get projects for ProjectMaster {ProjectMasterId}", projectMasterId);
+                Log.Error(ex, "Failed to get projects for ProjectMaster {ProjectMasterId}", projectMasterId);
                 throw;
             }
         }
@@ -161,7 +159,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get projects for Initiator {InitiatorId}", initiatorId);
+                Log.Error(ex, "Failed to get projects for Initiator {InitiatorId}", initiatorId);
                 throw;
             }
         }
@@ -175,7 +173,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get projects for Stage {Stage}", stage);
+                Log.Error(ex, "Failed to get projects for Stage {Stage}", stage);
                 throw;
             }
         }
@@ -187,14 +185,14 @@ namespace sigao.api.Services
                 var project = await _repository.GetWithDetailsAsync(id);
                 if (project == null)
                 {
-                    _logger.LogWarning("Project {ProjectId} not found with details", id);
+                    Log.Warning("Project {ProjectId} not found with details", id);
                     return null;
                 }
                 return ProjectMapper.ToDto(project);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get project details for {ProjectId}", id);
+                Log.Error(ex, "Failed to get project details for {ProjectId}", id);
                 throw;
             }
         }

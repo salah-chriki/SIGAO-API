@@ -1,7 +1,7 @@
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
-using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace sigao.api.Core.Services
 {
@@ -13,21 +13,19 @@ namespace sigao.api.Core.Services
     public class ProjectHistoryService : IProjectHistoryService
     {
         private readonly IProjectHistoryRepository _historyRepository;
-        private readonly ILogger<ProjectHistoryService> _logger;
 
         public ProjectHistoryService(
             IProjectHistoryRepository historyRepository,
             ILogger<ProjectHistoryService> logger)
         {
             _historyRepository = historyRepository;
-            _logger = logger;
         }
 
         public async Task UpdateProjectHistory(ProjectDto projectDto)
         {
             if (projectDto.History == null || !projectDto.History.Any())
             {
-                _logger.LogInformation("No history entries to update for project {ProjectId}", projectDto.Id);
+                Log.Information("No history entries to update for project {ProjectId}", projectDto.Id);
                 return;
             }
 
@@ -38,12 +36,12 @@ namespace sigao.api.Core.Services
                     var model = ProjectHistoryMapper.ToModel(historyDto);
                     model.ProjectId = projectDto.Id;
                     await _historyRepository.AddAsync(model);
-                    _logger.LogInformation("Successfully added history entry {HistoryId} for project {ProjectId}", 
+                    Log.Information("Successfully added history entry {HistoryId} for project {ProjectId}", 
                         historyDto.Id, projectDto.Id);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Failed to save history ID {HistoryId} for project {ProjectId}", 
+                    Log.Error(ex, "Failed to save history ID {HistoryId} for project {ProjectId}", 
                         historyDto.Id, projectDto.Id);
                 }
             }

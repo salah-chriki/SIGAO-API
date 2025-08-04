@@ -24,8 +24,7 @@ builder.Services.AddControllers()
 
 // Database
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
-    .EnableSensitiveDataLogging());
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Configure Authentication Options
 builder.Services.Configure<sigao.api.Services.AuthenticationOptions>(
@@ -136,7 +135,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("AllowLocal3000");
-
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

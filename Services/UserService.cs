@@ -2,7 +2,7 @@ using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.Models;
 using sigao.api.DTOs;
-using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace sigao.api.Services
 {
@@ -21,17 +21,17 @@ namespace sigao.api.Services
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            _logger.LogInformation("Retrieving all users");
+            Log.Information("Retrieving all users");
             try
             {
                 var users = await _repository.GetAllAsync();
                 var userDtos = UserMapper.ToDtos(users);
-                _logger.LogInformation("Successfully retrieved {UserCount} users", userDtos.Count());
+                Log.Information("Successfully retrieved {UserCount} users", userDtos.Count());
                 return userDtos;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred while retrieving users");
+                Log.Error(ex, "Error occurred while retrieving users");
                 throw;
             }
         }

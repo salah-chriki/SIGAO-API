@@ -21,17 +21,10 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get([FromQuery] string? userId)
+        public async Task<IActionResult> GetAll([FromQuery] string? userId)
         {
             try
             {
-                if (!string.IsNullOrEmpty(userId))
-                {
-                    var notifications = await _notificationService.GetByUserAsync(userId);
-                    return Ok(notifications);
-                }
-                
-                // If no userId is provided, return all notifications
                 var allNotifications = await _notificationService.GetAllAsync();
                 return Ok(allNotifications);
             }
