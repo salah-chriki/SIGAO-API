@@ -13,7 +13,7 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<Notification>> GetByUserAsync(string userId)
         {
             return await _dbSet
-                .Include(n => n.User)
+                .Include(n => n.Actor)
                 .Include(n => n.Project)
                 .Where(n => n.UserId == userId)
                 .OrderByDescending(n => n.CreatedAt)
@@ -67,7 +67,7 @@ namespace sigao.api.Repositories
         public override async Task<IEnumerable<Notification>> GetAllAsync()
         {
             return await _dbSet
-                .Include(n => n.User)
+                .Include(n => n.Actor)            
                 .Include(n => n.Project)
                 .OrderByDescending(n => n.CreatedAt)
                 .ToListAsync();

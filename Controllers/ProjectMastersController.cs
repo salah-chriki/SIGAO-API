@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Mappers;
+using sigao.api.Models;
+using sigao.api.Attributes;
 
 namespace sigao.api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class ProjectMastersController : ControllerBase
     {
         private readonly IProjectMasterService _projectMasterService;
@@ -14,14 +19,43 @@ namespace sigao.api.Controllers
         {
             _projectMasterService = projectMasterService;
         }
+        
+        // Helper method to map ProjectMaster to ProjectMasterDto with DirectionId
+        // private ProjectMasterDto MapToProjectMasterDto(ProjectMaster projectMaster)
+        // {
+        //     var projectMasterDto = new ProjectMasterDto
+        //     {
+        //         Id = projectMaster.Id,
+        //         Identifier = projectMaster.Identifier,
+        //         Title = projectMaster.Title,
+        //         Description = projectMaster.Description,
+        //         DivisionId = projectMaster.DivisionId,
+        //         Priority = projectMaster.Priority,
+        //         StartDate = projectMaster.StartDate,
+        //         Nature = projectMaster.Nature,
+        //         PassationMode = projectMaster.PassationMode,
+        //         IsPpm = projectMaster.IsPpm,
+        //         CreatedAt = projectMaster.CreatedAt,
+        //         UpdatedAt = projectMaster.UpdatedAt,
+        //         DirectionId = projectMaster.Division?.DirectionId
+        //     };
+            
+        //     return projectMasterDto;
+        // }
+        
+        // Helper method to map a collection of ProjectMasters to ProjectMasterDtos
+        // private IEnumerable<ProjectMasterDto> MapToProjectMasterDtos(IEnumerable<ProjectMaster> projectMasters)
+        // {
+        //     return projectMasters.Select(MapToProjectMasterDto);
+        // }
 
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
             try
             {
-                var projectMasters = await _projectMasterService.GetAllAsync();
-                return Ok(projectMasters);
+                var projectMasterDtos = await _projectMasterService.GetAllAsync();
+                return Ok(projectMasterDtos);
             }
             catch (Exception ex)
             {
@@ -34,8 +68,10 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var projectMaster = await _projectMasterService.GetByIdAsync(id);
-                return projectMaster == null ? NotFound() : Ok(projectMaster);
+                var projectMasterDto = await _projectMasterService.GetByIdAsync(id);
+                if (projectMasterDto == null)
+                    return NotFound();
+                return Ok(projectMasterDto);
             }
             catch (Exception ex)
             {
@@ -44,12 +80,13 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Create(ProjectMaster projectMaster)
         {
             try
             {
-                var created = await _projectMasterService.CreateAsync(projectMaster);
-                return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+                var projectMasterDto = await _projectMasterService.CreateAsync(projectMaster);
+                return CreatedAtAction(nameof(Get), new { id = projectMasterDto.Id }, projectMasterDto);
             }
             catch (ArgumentException ex)
             {
@@ -66,11 +103,17 @@ namespace sigao.api.Controllers
         }
 
         [HttpPatch("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Update(string id, ProjectMaster projectMaster)
         {
             try
             {
                 await _projectMasterService.UpdateAsync(id, projectMaster);
+                var projectMasterDto = await _projectMasterService.GetByIdAsync(id);
+                if (projectMasterDto != null)
+                {
+                    return Ok(projectMasterDto);
+                }
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
@@ -88,6 +131,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Delete(string id)
         {
             try
@@ -110,8 +154,8 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var projectMasters = await _projectMasterService.GetByDirectionAsync(directionId);
-                return Ok(projectMasters);
+                var projectMasterDtos = await _projectMasterService.GetByDirectionAsync(directionId);
+                return Ok(projectMasterDtos);
             }
             catch (Exception ex)
             {
@@ -124,8 +168,8 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var projectMasters = await _projectMasterService.GetByDivisionAsync(divisionId);
-                return Ok(projectMasters);
+                var projectMasterDtos = await _projectMasterService.GetByDivisionAsync(divisionId);
+                return Ok(projectMasterDtos);
             }
             catch (Exception ex)
             {

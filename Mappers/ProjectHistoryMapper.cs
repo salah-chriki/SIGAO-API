@@ -1,0 +1,53 @@
+using sigao.api.DTOs;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace sigao.api.Mappers
+{
+    public static class ProjectHistoryMapper
+    {
+        public static ProjectHistoryDto ToDto(ProjectHistory projectHistory)
+        {
+            var projectHistoryDto = new ProjectHistoryDto
+            {
+                Id = projectHistory.Id,
+                Timestamp = projectHistory.Timestamp,
+                UserId = projectHistory.User?.Id ?? string.Empty,
+                UserName = projectHistory.User?.FullName ?? string.Empty,
+                Role = projectHistory.User?.Role ?? string.Empty,
+                Action = projectHistory.Action,
+                Stage = projectHistory.Stage,
+                Details = projectHistory.Details,
+                ActionDate = projectHistory.ActionDate,
+                EndDate = projectHistory.EndDate != null ? projectHistory.EndDate : null
+            };
+
+            return projectHistoryDto;
+        }
+
+        public static IEnumerable<ProjectHistoryDto> ToDtos(IEnumerable<ProjectHistory> projectHistories)
+        {
+            return projectHistories.Select(ToDto);
+        }
+
+        public static ProjectHistory ToModel(ProjectHistoryDto dto, string? projectId = null)
+        {
+            return new ProjectHistory
+            {
+                Id = dto.Id,
+                Timestamp = dto.Timestamp,
+                UserId = dto.UserId ?? string.Empty,
+                ProjectId = projectId ?? string.Empty,
+                Action = dto.Action,
+                Stage = dto.Stage,
+                ActionDate = dto.ActionDate,
+                // Optional fields can be set as needed
+                Details = string.Empty,
+                EndDate = null
+            };
+        }
+        public static List<ProjectHistory> ToModelList(IEnumerable<ProjectHistoryDto> dtos, string? projectId = null)
+            => dtos.Select(dto => ToModel(dto, projectId)).ToList();
+    }
+}

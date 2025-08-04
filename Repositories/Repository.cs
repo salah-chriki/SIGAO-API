@@ -1,7 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using sigao.api.Interfaces;
 using sigao.api.Data;
+using sigao.api.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Linq.Expressions;
+using System.Threading.Tasks;
 
 namespace sigao.api.Repositories
 {

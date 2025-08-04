@@ -22,50 +22,6 @@ namespace sigao.api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Bid", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<string>("CompanyName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ExecutionTimeframe")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Observations")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ProjectId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTime>("SubmissionDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TaxId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProjectId");
-
-                    b.ToTable("Bids");
-                });
-
             modelBuilder.Entity("Direction", b =>
                 {
                     b.Property<string>("Id")
@@ -103,7 +59,6 @@ namespace sigao.api.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("DirectionId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Name")
@@ -125,13 +80,8 @@ namespace sigao.api.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("ActorName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ActorRole")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<string>("ActorId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -144,74 +94,23 @@ namespace sigao.api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ProjectId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("ProjectName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("UserId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
 
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("UserId");
 
                     b.ToTable("Notifications");
-                });
-
-            modelBuilder.Entity("Project", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("AwardedBidId")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("DirectionId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("DivisionId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("InitiatorId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ProjectMasterId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("Stage")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("InitiatorId");
-
-                    b.HasIndex("ProjectMasterId");
-
-                    b.ToTable("Projects");
                 });
 
             modelBuilder.Entity("ProjectHistory", b =>
@@ -229,16 +128,15 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("ProjectId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Stage")
                         .IsRequired()
@@ -250,13 +148,14 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("User")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("ProjectHistories");
                 });
@@ -273,13 +172,8 @@ namespace sigao.api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("DirectionId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("DivisionId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Identifier")
                         .IsRequired()
@@ -312,6 +206,8 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DivisionId");
+
                     b.ToTable("ProjectMasters");
                 });
 
@@ -323,10 +219,6 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("DirectionId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<string>("DivisionId")
                         .HasColumnType("nvarchar(450)");
 
@@ -334,12 +226,25 @@ namespace sigao.api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("FailedLoginAttempts")
+                        .HasColumnType("int");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -350,67 +255,161 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DirectionId");
-
                     b.HasIndex("DivisionId");
 
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("Bid", b =>
+            modelBuilder.Entity("sigao.api.Models.Project", b =>
                 {
-                    b.HasOne("Project", "Project")
-                        .WithMany("Bids")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
 
-                    b.Navigation("Project");
+                    b.Property<int?>("AwardedBidId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InitiatorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProjectMasterId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InitiatorId");
+
+                    b.HasIndex("ProjectMasterId");
+
+                    b.ToTable("Projects");
                 });
 
             modelBuilder.Entity("Division", b =>
                 {
                     b.HasOne("Direction", "Direction")
                         .WithMany("Divisions")
-                        .HasForeignKey("DirectionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("DirectionId");
 
                     b.Navigation("Direction");
                 });
 
             modelBuilder.Entity("Notification", b =>
                 {
-                    b.HasOne("Project", "Project")
+                    b.HasOne("User", "Actor")
                         .WithMany()
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ActorId");
+
+                    b.HasOne("sigao.api.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId");
 
                     b.HasOne("User", "User")
                         .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("Actor");
 
                     b.Navigation("Project");
 
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Project", b =>
+            modelBuilder.Entity("ProjectHistory", b =>
+                {
+                    b.HasOne("sigao.api.Models.Project", "Project")
+                        .WithMany("History")
+                        .HasForeignKey("ProjectId");
+
+                    b.HasOne("User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ProjectMaster", b =>
+                {
+                    b.HasOne("Division", "Division")
+                        .WithMany()
+                        .HasForeignKey("DivisionId");
+
+                    b.Navigation("Division");
+                });
+
+            modelBuilder.Entity("User", b =>
+                {
+                    b.HasOne("Division", "Division")
+                        .WithMany("Users")
+                        .HasForeignKey("DivisionId");
+
+                    b.Navigation("Division");
+                });
+
+            modelBuilder.Entity("sigao.api.Models.Project", b =>
                 {
                     b.HasOne("User", "Initiator")
                         .WithMany()
-                        .HasForeignKey("InitiatorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("InitiatorId");
 
                     b.HasOne("ProjectMaster", "ProjectMaster")
                         .WithMany("Projects")
-                        .HasForeignKey("ProjectMasterId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ProjectMasterId");
+
+                    b.OwnsMany("Bid", "Bids", b1 =>
+                        {
+                            b1.Property<string>("ProjectId")
+                                .HasColumnType("nvarchar(450)");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("decimal(18,4)");
+
+                            b1.Property<string>("CompanyName")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<string>("ExecutionTimeframe")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<string>("Observations")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.Property<DateTime>("SubmissionDate")
+                                .HasColumnType("datetime2");
+
+                            b1.Property<string>("TaxId")
+                                .IsRequired()
+                                .HasColumnType("nvarchar(max)");
+
+                            b1.HasKey("ProjectId", "Id");
+
+                            b1.ToTable("ProjectBids", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProjectId");
+                        });
 
                     b.OwnsOne("Contract", "Contract", b1 =>
                         {
@@ -447,22 +446,16 @@ namespace sigao.api.Migrations
 
                             b1.HasKey("ProjectId");
 
-                            b1.ToTable("Projects");
+                            b1.ToTable("ProjectContracts", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProjectId");
                         });
 
-                    b.OwnsMany("Dao", "Daos", b1 =>
+                    b.OwnsOne("Dao", "Dao", b1 =>
                         {
                             b1.Property<string>("ProjectId")
                                 .HasColumnType("nvarchar(450)");
-
-                            b1.Property<int>("Id")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
-
-                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
 
                             b1.Property<bool?>("CommissionTransmission")
                                 .HasColumnType("bit");
@@ -480,6 +473,9 @@ namespace sigao.api.Migrations
                             b1.Property<DateTime>("ExpectedLaunchDate")
                                 .HasColumnType("datetime2");
 
+                            b1.Property<bool?>("IsPublished")
+                                .HasColumnType("bit");
+
                             b1.Property<string>("Reference")
                                 .HasColumnType("nvarchar(max)");
 
@@ -487,20 +483,17 @@ namespace sigao.api.Migrations
                                 .IsRequired()
                                 .HasColumnType("nvarchar(max)");
 
-                            b1.HasKey("ProjectId", "Id");
+                            b1.HasKey("ProjectId");
 
-                            b1.ToTable("Dao");
+                            b1.ToTable("ProjectDaos", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("ProjectId");
 
-                            b1.OwnsMany("DaoDocument", "Documents", b2 =>
+                            b1.OwnsMany("Revision", "Revisions", b2 =>
                                 {
                                     b2.Property<string>("DaoProjectId")
                                         .HasColumnType("nvarchar(450)");
-
-                                    b2.Property<int>("DaoId")
-                                        .HasColumnType("int");
 
                                     b2.Property<int>("Id")
                                         .ValueGeneratedOnAdd()
@@ -508,194 +501,41 @@ namespace sigao.api.Migrations
 
                                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b2.Property<int>("Id"));
 
-                                    b2.Property<string>("Category")
+                                    b2.Property<string>("Comment")
                                         .IsRequired()
                                         .HasColumnType("nvarchar(max)");
 
-                                    b2.Property<string>("Name")
+                                    b2.Property<string>("UserId")
                                         .IsRequired()
                                         .HasColumnType("nvarchar(max)");
 
-                                    b2.Property<long>("Size")
-                                        .HasColumnType("bigint");
+                                    b2.HasKey("DaoProjectId", "Id");
 
-                                    b2.Property<string>("Url")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.HasKey("DaoProjectId", "DaoId", "Id");
-
-                                    b2.ToTable("DaoDocument");
+                                    b2.ToTable("DaoRevisions", (string)null);
 
                                     b2.WithOwner()
-                                        .HasForeignKey("DaoProjectId", "DaoId");
+                                        .HasForeignKey("DaoProjectId");
                                 });
 
-                            b1.Navigation("Documents");
+                            b1.Navigation("Revisions");
                         });
 
-                    b.OwnsOne("Execution", "Execution", b1 =>
-                        {
-                            b1.Property<string>("ProjectId")
-                                .HasColumnType("nvarchar(450)");
+                    b.Navigation("Bids");
 
-                            b1.Property<DateTime?>("FinalReceptionDate")
-                                .HasColumnType("datetime2");
+                    b.Navigation("Contract")
+                        .IsRequired();
 
-                            b1.Property<string>("Status")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.HasKey("ProjectId");
-
-                            b1.ToTable("Projects");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ProjectId");
-
-                            b1.OwnsOne("Invoice", "Invoice", b2 =>
-                                {
-                                    b2.Property<string>("ExecutionProjectId")
-                                        .HasColumnType("nvarchar(450)");
-
-                                    b2.Property<DateTime>("Date")
-                                        .HasColumnType("datetime2");
-
-                                    b2.Property<bool>("IsCertified")
-                                        .HasColumnType("bit");
-
-                                    b2.Property<string>("Url")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.HasKey("ExecutionProjectId");
-
-                                    b2.ToTable("Projects");
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("ExecutionProjectId");
-                                });
-
-                            b1.OwnsOne("ReceptionCommission", "ReceptionCommission", b2 =>
-                                {
-                                    b2.Property<string>("ExecutionProjectId")
-                                        .HasColumnType("nvarchar(450)");
-
-                                    b2.Property<DateTime>("Date")
-                                        .HasColumnType("datetime2");
-
-                                    b2.PrimitiveCollection<string>("Members")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.HasKey("ExecutionProjectId");
-
-                                    b2.ToTable("Projects");
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("ExecutionProjectId");
-                                });
-
-                            b1.OwnsOne("ReceptionReport", "ReceptionReport", b2 =>
-                                {
-                                    b2.Property<string>("ExecutionProjectId")
-                                        .HasColumnType("nvarchar(450)");
-
-                                    b2.Property<DateTime>("Date")
-                                        .HasColumnType("datetime2");
-
-                                    b2.Property<string>("Remarks")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.Property<string>("Status")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.HasKey("ExecutionProjectId");
-
-                                    b2.ToTable("Projects");
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("ExecutionProjectId");
-                                });
-
-                            b1.Navigation("Invoice");
-
-                            b1.Navigation("ReceptionCommission");
-
-                            b1.Navigation("ReceptionReport");
-                        });
-
-                    b.OwnsOne("Payment", "Payment", b1 =>
-                        {
-                            b1.Property<string>("ProjectId")
-                                .HasColumnType("nvarchar(450)");
-
-                            b1.Property<string>("PaymentFileUrl")
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<string>("PaymentOrderUrl")
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<string>("Status")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.HasKey("ProjectId");
-
-                            b1.ToTable("Projects");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ProjectId");
-                        });
-
-                    b.Navigation("Contract");
-
-                    b.Navigation("Daos");
-
-                    b.Navigation("Execution");
+                    b.Navigation("Dao")
+                        .IsRequired();
 
                     b.Navigation("Initiator");
 
-                    b.Navigation("Payment");
-
                     b.Navigation("ProjectMaster");
-                });
-
-            modelBuilder.Entity("ProjectHistory", b =>
-                {
-                    b.HasOne("Project", "Project")
-                        .WithMany("History")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Project");
-                });
-
-            modelBuilder.Entity("User", b =>
-                {
-                    b.HasOne("Direction", "Direction")
-                        .WithMany("Users")
-                        .HasForeignKey("DirectionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Division", "Division")
-                        .WithMany("Users")
-                        .HasForeignKey("DivisionId");
-
-                    b.Navigation("Direction");
-
-                    b.Navigation("Division");
                 });
 
             modelBuilder.Entity("Direction", b =>
                 {
                     b.Navigation("Divisions");
-
-                    b.Navigation("Users");
                 });
 
             modelBuilder.Entity("Division", b =>
@@ -703,16 +543,14 @@ namespace sigao.api.Migrations
                     b.Navigation("Users");
                 });
 
-            modelBuilder.Entity("Project", b =>
-                {
-                    b.Navigation("Bids");
-
-                    b.Navigation("History");
-                });
-
             modelBuilder.Entity("ProjectMaster", b =>
                 {
                     b.Navigation("Projects");
+                });
+
+            modelBuilder.Entity("sigao.api.Models.Project", b =>
+                {
+                    b.Navigation("History");
                 });
 #pragma warning restore 612, 618
         }

@@ -13,13 +13,17 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<ProjectMaster>> GetByDirectionAsync(string directionId)
         {
             return await _dbSet
-                .Where(pm => pm.DirectionId == directionId)
+                .Include(pm => pm.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
+                .Where(pm => pm.Division != null && pm.Division.DirectionId == directionId)
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<ProjectMaster>> GetByDivisionAsync(string divisionId)
         {
             return await _dbSet
+                .Include(pm => pm.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
                 .Where(pm => pm.DivisionId == divisionId)
                 .ToListAsync();
         }
@@ -27,7 +31,25 @@ namespace sigao.api.Repositories
         public async Task<ProjectMaster?> GetByIdentifierAsync(string identifier)
         {
             return await _dbSet
+                .Include(pm => pm.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
                 .FirstOrDefaultAsync(pm => pm.Identifier == identifier);
+        }
+        
+        public override async Task<IEnumerable<ProjectMaster>> GetAllAsync()
+        {
+            return await _dbSet
+                .Include(pm => pm.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
+                .ToListAsync();
+        }
+
+        public override async Task<ProjectMaster?> GetByIdAsync(string id)
+        {
+            return await _dbSet
+                .Include(pm => pm.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
+                .FirstOrDefaultAsync(pm => pm.Id == id);
         }
     }
 }

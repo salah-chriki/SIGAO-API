@@ -1,15 +1,18 @@
+
+using sigao.api.DTOs;
+
 namespace sigao.api.Interfaces
 {
     public interface IUserService
     {
-        Task<IEnumerable<User>> GetAllAsync();
-        Task<User?> GetByIdAsync(string id);
-        Task<User> CreateAsync(User user);
+        Task<IEnumerable<UserDto>> GetAllAsync();
+        Task<UserDto?> GetByIdAsync(string id);
+        Task<UserDto> CreateAsync(CreateUserRequest createUserRequest);
         Task UpdateAsync(string id, User user);
         Task DeleteAsync(string id);
-        Task<User?> GetByEmailAsync(string email);
-        Task<IEnumerable<User>> GetActiveUsersAsync();
-        Task<User?> GetByIdWithDetailsAsync(string id);
-        Task<IEnumerable<User>> GetAllWithDetailsAsync();
+        Task<UserDto?> GetByEmailAsync(string email);
+        Task<IEnumerable<UserDto>> GetActiveUsersAsync();
+        Task<UserDto?> GetByIdWithDetailsAsync(string id);
+        Task<IEnumerable<UserDto>> GetAllWithDetailsAsync();
     }
 }

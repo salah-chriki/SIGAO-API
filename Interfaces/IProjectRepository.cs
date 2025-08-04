@@ -1,3 +1,5 @@
+using sigao.api.Models;
+
 namespace sigao.api.Interfaces
 {
     public interface IProjectRepository : IRepository<Project>

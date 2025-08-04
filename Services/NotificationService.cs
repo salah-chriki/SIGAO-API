@@ -1,4 +1,6 @@
+using sigao.api.DTOs;
 using sigao.api.Interfaces;
+using sigao.api.Mappers;
 
 namespace sigao.api.Services
 {
@@ -11,9 +13,10 @@ namespace sigao.api.Services
             _repository = repository;
         }
 
-        public async Task<IEnumerable<Notification>> GetAllAsync()
+        public async Task<IEnumerable<NotificationDto>> GetAllAsync()
         {
-            return await _repository.GetAllAsync();
+            var notifications = await _repository.GetAllAsync();
+            return NotificationMapper.ToDtos(notifications);
         }
 
         public async Task<Notification?> GetByIdAsync(string id)
@@ -21,25 +24,27 @@ namespace sigao.api.Services
             return await _repository.GetByIdAsync(id);
         }
 
-        public async Task<Notification> CreateAsync(Notification notification)
+        public async Task<NotificationDto> CreateAsync(NotificationDto notificationDto)
         {
             // Business logic validation
-            if (string.IsNullOrWhiteSpace(notification.UserId))
+            if (string.IsNullOrWhiteSpace(notificationDto.UserId))
                 throw new ArgumentException("User ID is required");
 
-            if (string.IsNullOrWhiteSpace(notification.ProjectId))
+            if (string.IsNullOrWhiteSpace(notificationDto.ProjectId))
                 throw new ArgumentException("Project ID is required");
 
-            if (string.IsNullOrWhiteSpace(notification.Message))
+            if (string.IsNullOrWhiteSpace(notificationDto.Message))
                 throw new ArgumentException("Message is required");
 
-            if (string.IsNullOrWhiteSpace(notification.ActorName))
-                throw new ArgumentException("Actor name is required");
+            // if (string.IsNullOrWhiteSpace(notification.ActorName))
+            //     throw new ArgumentException("Actor name is required");
 
             // Set default values
-            notification.IsRead = false;
+            notificationDto.IsRead = false;
+            Notification notification = NotificationMapper.ToModel(notificationDto);
 
-            return await _repository.AddAsync(notification);
+            Notification notificationRes= await _repository.AddAsync(notification);
+            return NotificationMapper.ToDto(notificationRes);
         }
 
         public async Task UpdateAsync(string id, Notification notification)
@@ -49,12 +54,12 @@ namespace sigao.api.Services
                 throw new KeyNotFoundException($"Notification with id {id} not found");
 
             // Update properties
-            existing.UserId = notification.UserId;
-            existing.ActorName = notification.ActorName;
-            existing.ActorRole = notification.ActorRole;
-            existing.ProjectId = notification.ProjectId;
-            existing.ProjectName = notification.ProjectName;
-            existing.Message = notification.Message;
+            // existing.UserId = notification.UserId;
+            // existing.ActorName = notification.ActorName;
+            // existing.ActorRole = notification.ActorRole;
+            // existing.ProjectId = notification.ProjectId;
+            // existing.ProjectName = notification.ProjectName;
+            // existing.Message = notification.Message;
             existing.IsRead = notification.IsRead;
 
             await _repository.UpdateAsync(existing);
@@ -69,9 +74,10 @@ namespace sigao.api.Services
             await _repository.DeleteAsync(id);
         }
 
-        public async Task<IEnumerable<Notification>> GetByUserAsync(string userId)
+        public async Task<IEnumerable<NotificationDto>> GetByUserAsync(string userId)
         {
-            return await _repository.GetByUserAsync(userId);
+            var notifications = await _repository.GetByUserAsync(userId);
+            return NotificationMapper.ToDtos(notifications);
         }
 
         public async Task<IEnumerable<Notification>> GetByProjectAsync(string projectId)

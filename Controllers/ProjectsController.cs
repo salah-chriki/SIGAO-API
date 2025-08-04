@@ -1,11 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Models;
+using sigao.api.Attributes;
 
 namespace sigao.api.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class ProjectsController : ControllerBase
     {
         private readonly IProjectService _projectService;
@@ -20,11 +25,14 @@ namespace sigao.api.Controllers
         {
             try
             {
+                Log.Information("Retrieving all projects");
                 var projects = await _projectService.GetAllAsync();
+                Log.Information("Retrieved {ProjectCount} projects", projects.Count());
                 return Ok(projects);
             }
             catch (Exception ex)
             {
+                Log.Error(ex, "Error retrieving all projects");
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -34,11 +42,21 @@ namespace sigao.api.Controllers
         {
             try
             {
+                Log.Information("Retrieving project with ID: {ProjectId}", id);
                 var project = await _projectService.GetByIdAsync(id);
-                return project == null ? NotFound() : Ok(project);
+                
+                if (project == null)
+                {
+                    Log.Warning("Project with ID: {ProjectId} not found", id);
+                    return NotFound();
+                }
+                
+                Log.Information("Successfully retrieved project {ProjectId}", id);
+                return Ok(project);
             }
             catch (Exception ex)
             {
+                Log.Error(ex, "Error retrieving project with ID: {ProjectId}", id);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -63,6 +81,26 @@ namespace sigao.api.Controllers
             try
             {
                 var projects = await _projectService.GetByProjectMasterAsync(projectMasterId);
+                return Ok(projects);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("my-projects")]
+        public async Task<IActionResult> GetMyProjects()
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                {
+                    return BadRequest("Invalid user token");
+                }
+
+                var projects = await _projectService.GetByInitiatorAsync(currentUserId);
                 return Ok(projects);
             }
             catch (Exception ex)
@@ -117,12 +155,13 @@ namespace sigao.api.Controllers
             }
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(string id, Project project)
+        [HttpPatch("{id}")]
+        public async Task<IActionResult> Update(string id, ProjectDto projectDto)
         {
+            
             try
             {
-                await _projectService.UpdateAsync(id, project);
+                await _projectService.UpdateAsync(id,projectDto);
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
@@ -140,6 +179,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Delete(string id)
         {
             try
@@ -157,4 +197,4 @@ namespace sigao.api.Controllers
             }
         }
     }
-} 
+}

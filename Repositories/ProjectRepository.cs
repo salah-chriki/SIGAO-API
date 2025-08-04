@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using sigao.api.Interfaces;
 using sigao.api.Data;
+using sigao.api.Models;
+using System.Linq.Expressions;
 
 namespace sigao.api.Repositories
 {
@@ -10,11 +12,61 @@ namespace sigao.api.Repositories
         {
         }
 
+        public override async Task<IEnumerable<Project>> GetAllAsync()
+        {
+            return await _dbSet
+                .Include("ProjectMaster")
+                .Include("History")
+                .Include("History.User")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
+                .ToListAsync();
+        }
+
+        public override async Task<Project?> GetByIdAsync(string id)
+        {
+            return await _dbSet.AsNoTracking()
+                .Include("ProjectMaster")
+                .Include("History")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
+                .FirstOrDefaultAsync(p => p.Id == id);
+        }
+
+        public override async Task<IEnumerable<Project>> FindAsync(Expression<Func<Project, bool>> predicate)
+        {
+            return await _dbSet
+                .Where(predicate)
+                .ToListAsync();
+        }
+
+        public override async Task<Project> AddAsync(Project entity)
+        {
+            await _dbSet.AddAsync(entity);
+            await _context.SaveChangesAsync();
+            
+            return await _context.Projects
+                .Include("History")
+                .Include("History.User")
+                .FirstOrDefaultAsync(x => x.Id == entity.Id) ?? entity;
+        }
+
+        public override async Task<Project> UpdateAsync(Project entity)
+        {
+            _dbSet.Update(entity);
+            await _context.SaveChangesAsync();
+            return entity;
+        }
+
         public async Task<IEnumerable<Project>> GetByProjectMasterAsync(string projectMasterId)
         {
             return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
                 .Where(p => p.ProjectMasterId == projectMasterId)
                 .ToListAsync();
         }
@@ -22,8 +74,10 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<Project>> GetByInitiatorAsync(string initiatorId)
         {
             return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
                 .Where(p => p.InitiatorId == initiatorId)
                 .ToListAsync();
         }
@@ -31,26 +85,34 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<Project>> GetByDivisionAsync(string divisionId)
         {
             return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
-                .Where(p => p.DivisionId == divisionId)
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
+                .Where(p => p.Initiator != null && p.Initiator.DivisionId == divisionId)
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<Project>> GetByDirectionAsync(string directionId)
         {
             return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
-                .Where(p => p.DirectionId == directionId)
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
+                .Where(p => p.Initiator != null && 
+                           p.Initiator.Division != null && 
+                           p.Initiator.Division.DirectionId == directionId)
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<Project>> GetByStageAsync(string stage)
         {
             return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
                 .Where(p => p.Stage == stage)
                 .ToListAsync();
         }
@@ -58,26 +120,12 @@ namespace sigao.api.Repositories
         public async Task<Project?> GetWithDetailsAsync(string id)
         {
             return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
-                .Include(p => p.Bids)
-                .Include(p => p.History)
-                .FirstOrDefaultAsync(p => p.Id == id);
-        }
-
-        public override async Task<IEnumerable<Project>> GetAllAsync()
-        {
-            return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
-                .ToListAsync();
-        }
-
-        public override async Task<Project?> GetByIdAsync(string id)
-        {
-            return await _dbSet
-                .Include(p => p.ProjectMaster)
-                .Include(p => p.Initiator)
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
+                .Include("Bids")
+                .Include("History")
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
     }

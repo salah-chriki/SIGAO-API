@@ -1,0 +1,154 @@
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using sigao.api.DTOs;
+using sigao.api.Interfaces;
+
+namespace sigao.api.Services
+{
+    public class JwtService : IJwtService
+    {
+        private readonly IConfiguration _configuration;
+        private readonly ILogger<JwtService> _logger;
+        private readonly string _secretKey;
+        private readonly string _issuer;
+        private readonly string _audience;
+        private readonly int _expirationMinutes;
+
+        public JwtService(IConfiguration configuration, ILogger<JwtService> logger)
+        {
+            _configuration = configuration;
+            _logger = logger;
+            
+            _secretKey = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey not configured");
+            _issuer = _configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer not configured");
+            _audience = _configuration["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience not configured");
+            _expirationMinutes = _configuration.GetValue<int>("Jwt:ExpirationMinutes", 30);
+
+            if (_secretKey.Length < 32)
+            {
+                throw new InvalidOperationException("JWT SecretKey must be at least 256 bits (32 characters) long");
+            }
+        }
+
+        public string GenerateToken(UserDto user)
+        {
+            try
+            {
+                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
+                var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+                var claims = new List<Claim>
+                {
+                    new(ClaimTypes.NameIdentifier, user.Id),
+                    new(ClaimTypes.Email, user.Email),
+                    new(ClaimTypes.Name, user.FullName),
+                    new(ClaimTypes.Role, user.Role),
+                    new("IsActive", user.IsActive.ToString())
+                };
+
+                // Add division claim if user has a division
+                if (!string.IsNullOrEmpty(user.DivisionId))
+                {
+                    claims.Add(new Claim("DivisionId", user.DivisionId));
+                }
+
+                // Add direction claim if user has a direction
+                if (!string.IsNullOrEmpty(user.DirectionId))
+                {
+                    claims.Add(new Claim("DirectionId", user.DirectionId));
+                }
+
+                var token = new JwtSecurityToken(
+                    issuer: _issuer,
+                    audience: _audience,
+                    claims: claims,
+                    expires: DateTime.UtcNow.AddMinutes(_expirationMinutes),
+                    signingCredentials: credentials
+                );
+
+                var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+                
+                _logger.LogInformation("JWT token generated for user {UserId}", user.Id);
+                return tokenString;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating JWT token for user {UserId}", user.Id);
+                throw;
+            }
+        }
+
+        public ClaimsPrincipal? ValidateToken(string token)
+        {
+            try
+            {
+                var tokenHandler = new JwtSecurityTokenHandler();
+                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
+
+                var validationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = key,
+                    ValidateIssuer = true,
+                    ValidIssuer = _issuer,
+                    ValidateAudience = true,
+                    ValidAudience = _audience,
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.Zero // No tolerance for expiration
+                };
+
+                var principal = tokenHandler.ValidateToken(token, validationParameters, out SecurityToken validatedToken);
+                
+                // Ensure the token is a JWT token
+                if (validatedToken is not JwtSecurityToken jwtToken || 
+                    !jwtToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
+                {
+                    _logger.LogWarning("Invalid JWT token format or algorithm");
+                    return null;
+                }
+
+                return principal;
+            }
+            catch (SecurityTokenExpiredException)
+            {
+                _logger.LogWarning("JWT token has expired");
+                return null;
+            }
+            catch (SecurityTokenException ex)
+            {
+                _logger.LogWarning(ex, "JWT token validation failed");
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error validating JWT token");
+                return null;
+            }
+        }
+
+        public bool IsTokenExpired(string token)
+        {
+            try
+            {
+                var tokenHandler = new JwtSecurityTokenHandler();
+                
+                if (!tokenHandler.CanReadToken(token))
+                {
+                    return true;
+                }
+
+                var jwtToken = tokenHandler.ReadJwtToken(token);
+                var expiration = jwtToken.ValidTo;
+
+                return expiration <= DateTime.UtcNow;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error checking token expiration, treating as expired");
+                return true;
+            }
+        }
+    }
+}

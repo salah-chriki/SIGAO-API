@@ -42,3 +42,4 @@ appsettings.*.json
 _ReSharper*/
 
 docker-compose.yml
+SIGAO-API.sln
