@@ -1,4 +1,6 @@
-﻿namespace sigao.api.tests;
+﻿using Xunit;
+
+namespace sigao.api.tests;
 
 public class UnitTest1
 {
