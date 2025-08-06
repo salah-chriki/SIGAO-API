@@ -292,44 +292,44 @@ namespace sigao.api.Controllers
             }
         }
 
-        /// <summary>
-        /// Validates the current user's token
-        /// </summary>
-        /// <returns>Token validation result</returns>
-        [HttpGet("validate")]
-        [Authorize]
-        public async Task<IActionResult> ValidateToken()
-        {
-            try
-            {
-                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                var email = User.FindFirst(ClaimTypes.Email)?.Value;
-                var role = User.FindFirst(ClaimTypes.Role)?.Value;
+        // /// <summary>
+        // /// Validates the current user's token
+        // /// </summary>
+        // /// <returns>Token validation result</returns>
+        // [HttpGet("validate")]
+        // [Authorize]
+        // public async Task<IActionResult> ValidateToken()
+        // {
+        //     try
+        //     {
+        //         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        //         var email = User.FindFirst(ClaimTypes.Email)?.Value;
+        //         var role = User.FindFirst(ClaimTypes.Role)?.Value;
 
-                if (string.IsNullOrEmpty(userId))
-                {
-                    return BadRequest(new { message = "Invalid token" });
-                }
+        //         if (string.IsNullOrEmpty(userId))
+        //         {
+        //             return BadRequest(new { message = "Invalid token" });
+        //         }
 
-                // Get current user details with division information
-                var userDto = await _userService.GetByIdWithDetailsAsync(userId);
-                if (userDto == null)
-                {
-                    return Unauthorized(new { message = "User not found" });
-                }
+        //         // Get current user details with division information
+        //         var userDto = await _userService.GetByIdWithDetailsAsync(userId);
+        //         if (userDto == null)
+        //         {
+        //             return Unauthorized(new { message = "User not found" });
+        //         }
 
-                return Ok(new 
-                { 
-                    valid = true,
-                    user = userDto
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error during token validation");
-                return StatusCode(500, new { message = "An error occurred during token validation" });
-            }
-        }
+        //         return Ok(new 
+        //         { 
+        //             valid = true,
+        //             user = userDto
+        //         });
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         _logger.LogError(ex, "Error during token validation");
+        //         return StatusCode(500, new { message = "An error occurred during token validation" });
+        //     }
+        // }
 
         /// <summary>
         /// Debug endpoint to check user data and password hash
