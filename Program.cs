@@ -52,7 +52,7 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
         ClockSkew = TimeSpan.Zero
     };
-    
+
     options.Events = new JwtBearerEvents
     {
         OnAuthenticationFailed = context =>
@@ -66,7 +66,7 @@ builder.Services.AddAuthentication(options =>
         {
             context.HttpContext.RequestServices
                 .GetRequiredService<ILogger<Program>>()
-                .LogDebug("JWT Token validated for user: {UserId}", 
+                .LogDebug("JWT Token validated for user: {UserId}",
                     context.Principal?.FindFirst("sub")?.Value);
             return Task.CompletedTask;
         }
@@ -113,17 +113,6 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// CORS
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowLocal3000", policy =>
-    {
-        policy.WithOrigins("http://localhost:3000")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
-    });
-});
-
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -134,7 +123,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseCors("AllowLocal3000");
+app.UseCors(policy =>
+    policy.AllowAnyOrigin()
+          .AllowAnyMethod()
+          .AllowAnyHeader()
+);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
@@ -145,7 +138,7 @@ app.Logger.LogInformation("SIGAO API starting in {Environment}", app.Environment
 try
 {
     app.Run();
-    
+
 }
 catch (Exception ex)
 {
