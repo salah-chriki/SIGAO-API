@@ -258,6 +258,41 @@ namespace sigao.api.Controllers
         }
 
         /// <summary>
+        /// Gets the current authenticated user's information
+        /// </summary>
+        /// <returns>Current user details without password</returns>
+        [HttpGet("/users/me")]
+        [Authorize]
+        public async Task<IActionResult> GetCurrentUser()
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                 var email = User.FindFirst(ClaimTypes.Email)?.Value;
+                var role = User.FindFirst(ClaimTypes.Role)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                {
+                    return Unauthorized(new { message = "Invalid token" });
+                }
+
+                // Get current user details with division information
+                var userDto = await _userService.GetByIdWithDetailsAsync(userId);
+                if (userDto == null)
+                {
+                    return NotFound(new { message = "User not found" });
+                }
+
+                _logger.LogInformation("Current user information retrieved for user {UserId}", userId);
+                return Ok(userDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving current user information");
+                return StatusCode(500, new { message = "An error occurred while retrieving user information" });
+            }
+        }
+
+        /// <summary>
         /// Validates the current user's token
         /// </summary>
         /// <returns>Token validation result</returns>
