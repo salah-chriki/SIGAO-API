@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Routing;
 using Moq;
 using sigao.api.Attributes;
 using System.Security.Claims;
+using Xunit;
 
 namespace sigao.api.tests
 {
