@@ -261,7 +261,7 @@ namespace sigao.api.Controllers
         /// Gets the current authenticated user's information
         /// </summary>
         /// <returns>Current user details without password</returns>
-        [HttpGet("/users/me")]
+        [HttpGet("users/me")]
         [Authorize]
         public async Task<IActionResult> GetCurrentUser()
         {
