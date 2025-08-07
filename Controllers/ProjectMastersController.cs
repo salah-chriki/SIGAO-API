@@ -80,7 +80,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
-        [RequireRole("Admin")]
+        [RequireRole("Admin", "ST")]
         public async Task<IActionResult> Create(ProjectMaster projectMaster)
         {
             try
@@ -103,7 +103,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPatch("{id}")]
-        [RequireRole("Admin")]
+        [RequireRole("Admin", "ST")]
         public async Task<IActionResult> Update(string id, ProjectMaster projectMaster)
         {
             try

@@ -16,7 +16,7 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include("ProjectMaster")
-                .Include("History")
+                .Include(p => p.History.OrderByDescending(h => h.Timestamp)) // Sort History by Date descending
                 .Include("History.User")
                 .Include("Initiator")
                 .Include("Initiator.Division")
