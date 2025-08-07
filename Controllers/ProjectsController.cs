@@ -182,7 +182,6 @@ namespace sigao.api.Controllers
         }
 
         [HttpDelete("{id}")]
-        [RequireRole("Admin")]
         public async Task<IActionResult> Delete(string id)
         {
             try
