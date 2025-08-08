@@ -51,5 +51,46 @@ namespace sigao.api.Mappers
             project.UpdatedAt = dto.UpdatedAt;
             return project;
         }
+
+        public static ProjectAdminSummaryDto ToAdminSummaryDto(Project project)
+        {
+            if (project == null) throw new ArgumentNullException(nameof(project));
+            
+            var awardedBid = project.AwardedBidId.HasValue 
+                ? project.Bids.FirstOrDefault(b => b.Id == project.AwardedBidId.Value)
+                : null;
+
+            return new ProjectAdminSummaryDto
+            {
+                Id = project.Id,
+                Name = project.Name,
+                InitiatorId = project.InitiatorId ?? string.Empty,
+                InitiatorName = project.Initiator?.FullName ?? string.Empty,
+                DivisionId = project.ProjectMaster?.DivisionId ?? string.Empty,
+                DirectionId = project.ProjectMaster?.Division?.DirectionId ?? string.Empty,
+                Stage = project.Stage,
+                CreatedAt = project.CreatedAt,
+                UpdatedAt = project.UpdatedAt,
+                ProjectMasterId = project.ProjectMasterId,
+                Dao = new DaoSummaryDto
+                {
+                    Reference = project.Dao.Reference,
+                    EstimatedBudget = project.Dao.EstimatedBudget,
+                    ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
+                    DocumentsCount = project.Dao.Revisions?.Count ?? 0
+                },
+                AwardedBid = awardedBid != null ? new AwardedBidDto
+                {
+                    Id = awardedBid.Id.ToString(),
+                    CompanyName = awardedBid.CompanyName
+                } : null,
+                Execution = null // TODO: Add execution status when Execution model is implemented
+            };
+        }
+
+        public static IEnumerable<ProjectAdminSummaryDto> ToAdminSummaryDtos(IEnumerable<Project> projects)
+        {
+            return projects.Select(ToAdminSummaryDto);
+        }
     }
 }

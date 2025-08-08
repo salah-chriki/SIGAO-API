@@ -199,6 +199,20 @@ namespace sigao.api.Services
                 throw;
             }
         }
+
+        public async Task<IEnumerable<ProjectAdminSummaryDto>> GetAdminSummaryAsync()
+        {
+            try
+            {
+                var projects = await _repository.GetAllAsync();
+                return ProjectMapper.ToAdminSummaryDtos(projects);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to retrieve admin summary for projects");
+                throw;
+            }
+        }
     }
 }
 

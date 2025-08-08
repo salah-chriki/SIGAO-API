@@ -1,11 +1,11 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
-using sigao.api.Interfaces;
-using sigao.api.DTOs;
-using sigao.api.Models;
-using sigao.api.Attributes;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Serilog;
+using sigao.api.Attributes;
+using sigao.api.DTOs;
+using sigao.api.Interfaces;
+using sigao.api.Models;
 
 namespace sigao.api.Controllers
 {
@@ -17,7 +17,10 @@ namespace sigao.api.Controllers
         private readonly IProjectService _projectService;
         private readonly ILogger<ProjectsController> _logger;
 
-        public ProjectsController(IProjectService projectService, ILogger<ProjectsController> logger)
+        public ProjectsController(
+            IProjectService projectService,
+            ILogger<ProjectsController> logger
+        )
         {
             _projectService = projectService;
             _logger = logger;
@@ -47,13 +50,13 @@ namespace sigao.api.Controllers
             {
                 _logger.LogInformation("Retrieving project with ID: {ProjectId}", id);
                 var project = await _projectService.GetByIdAsync(id);
-                
+
                 if (project == null)
                 {
                     _logger.LogWarning("Project with ID: {ProjectId} not found", id);
                     return NotFound();
                 }
-                
+
                 _logger.LogInformation("Successfully retrieved project {ProjectId}", id);
                 return Ok(project);
             }
@@ -140,6 +143,27 @@ namespace sigao.api.Controllers
             }
         }
 
+        [HttpGet("admin-summary")]
+        [RequireRole("Admin")]
+        public async Task<IActionResult> GetAdminSummary()
+        {
+            try
+            {
+                _logger.LogInformation("Retrieving admin summary for all projects");
+                var adminSummary = await _projectService.GetAdminSummaryAsync();
+                _logger.LogInformation(
+                    "Retrieved admin summary for {ProjectCount} projects",
+                    adminSummary.Count()
+                );
+                return Ok(adminSummary);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving admin summary for projects");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpPost]
         public async Task<IActionResult> Create(Project project)
         {
@@ -161,10 +185,9 @@ namespace sigao.api.Controllers
         [HttpPatch("{id}")]
         public async Task<IActionResult> Update(string id, ProjectDto projectDto)
         {
-            
             try
             {
-                await _projectService.UpdateAsync(id,projectDto);
+                await _projectService.UpdateAsync(id, projectDto);
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
