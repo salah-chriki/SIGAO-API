@@ -22,6 +22,14 @@ namespace sigao.api.Repositories
                 .ToListAsync();
         }
 
-        
+        public async Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit)
+        {
+            return await _dbSet
+                .Include(n => n.User)
+                .Include(n => n.Project)
+                .OrderByDescending(n => n.CreatedAt)
+                .Take(limit)
+                .ToListAsync();
+        }
     }
 }

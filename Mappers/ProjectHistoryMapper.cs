@@ -1,7 +1,4 @@
 using sigao.api.DTOs;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace sigao.api.Mappers
 {
@@ -13,6 +10,8 @@ namespace sigao.api.Mappers
             {
                 Id = projectHistory.Id,
                 Timestamp = projectHistory.Timestamp,
+                ProjectId = projectHistory.ProjectId ?? string.Empty,
+                ProjectName = projectHistory.Project?.Name ?? string.Empty,
                 UserId = projectHistory.User?.Id ?? string.Empty,
                 UserName = projectHistory.User?.FullName ?? string.Empty,
                 Role = projectHistory.User?.Role ?? string.Empty,

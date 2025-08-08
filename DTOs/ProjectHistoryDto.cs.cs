@@ -12,5 +12,7 @@ namespace sigao.api.DTOs
         public string Details { get; set; } = string.Empty;
         public DateTime ActionDate { get; set; }
         public DateTime? EndDate { get; set; }
+        public string ProjectId { get; set; } = string.Empty;
+        public string ProjectName { get; set; } = string.Empty;
     }
 }
