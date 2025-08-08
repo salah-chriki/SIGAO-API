@@ -16,5 +16,6 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<ProjectDto>> GetByStageAsync(string stage);
         Task<ProjectDto?> GetWithDetailsAsync(string id);
         Task<IEnumerable<ProjectAdminSummaryDto>> GetAdminSummaryAsync();
+        Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5);
     }
 }

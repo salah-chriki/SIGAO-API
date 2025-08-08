@@ -8,6 +8,7 @@ namespace sigao.api.Core.Services
     public interface IProjectHistoryService
     {
         Task UpdateProjectHistory(ProjectDto projectDto);
+        Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit);
     }
 
     public class ProjectHistoryService : IProjectHistoryService
@@ -47,6 +48,11 @@ namespace sigao.api.Core.Services
                         historyDto.Id, projectDto.Id);
                 }
             }
+        }
+
+        public async Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit)
+        {
+            return await _historyRepository.GetRecentHistory(limit);
         }
     }
 }

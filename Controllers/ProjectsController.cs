@@ -238,5 +238,21 @@ namespace sigao.api.Controllers
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
+
+        [HttpGet("recent-history")]
+        public async Task<IActionResult> GetRecentHistory([FromQuery] int limit = 5)
+        {
+            try
+            {
+                _logger.LogInformation("Retrieving recent history");
+                var history = await _projectService.GetRecentHistory(limit);
+                _logger.LogInformation("Retrieved {HistoryCount} history records", history.Count());
+                return Ok(history);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
     }
 }
