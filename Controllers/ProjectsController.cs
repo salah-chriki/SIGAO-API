@@ -43,6 +43,24 @@ namespace sigao.api.Controllers
             }
         }
 
+        [HttpGet("kpis")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetProjectsForKpis()
+        {
+            try
+            {
+                _logger.LogInformation("Retrieving all projects for KPIs");
+                var projectsForKpis = await _projectService.GetProjectsForKpis();
+                _logger.LogInformation("Retrieved {ProjectCount} projects for KPIs", projectsForKpis.Count());
+                return Ok(projectsForKpis);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving all projects for KPIs");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(string id)
         {

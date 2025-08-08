@@ -3,6 +3,7 @@ using sigao.api.Interfaces;
 using sigao.api.Data;
 using sigao.api.Models;
 using System.Linq.Expressions;
+using sigao.api.DTOs;
 
 namespace sigao.api.Repositories
 {
@@ -21,6 +22,20 @@ namespace sigao.api.Repositories
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis()
+        {
+            return await _dbSet
+                .Select(p => new ProjectKpiDto
+                {
+                    Id = p.Id,
+                    DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null ? p.ProjectMaster.Division.DirectionId : null,
+                    Stage = p.Stage,
+                    EstimatedBudget = p.Dao.EstimatedBudget,
+                    RevisionsCount = p.Dao.Revisions.Count
+                })
                 .ToListAsync();
         }
 

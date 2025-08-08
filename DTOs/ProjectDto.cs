@@ -23,4 +23,13 @@ namespace sigao.api.DTOs
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
     }
+
+    public class ProjectKpiDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? DirectionId { get; set; }
+        public string Stage { get; set; } = string.Empty;
+        public decimal? EstimatedBudget { get; set; }
+        public int RevisionsCount { get; set; } = 0;
+    }
 }

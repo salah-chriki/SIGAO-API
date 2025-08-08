@@ -44,6 +44,20 @@ namespace sigao.api.Services
             }
         }
 
+        public async Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis()
+        {
+            try
+            {
+                var projects = await _repository.GetProjectsForKpis();
+                return projects;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to retrieve all projects");
+                throw;
+            }
+        }
+
         public async Task<ProjectDto?> GetByIdAsync(string id)
         {
             try

@@ -6,6 +6,7 @@ namespace sigao.api.Interfaces
     public interface IProjectService
     {
         Task<IEnumerable<ProjectDto>> GetAllAsync();
+        Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis();
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
         Task UpdateAsync(string id, ProjectDto projectDto);

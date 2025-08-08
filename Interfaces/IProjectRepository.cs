@@ -1,9 +1,11 @@
+using sigao.api.DTOs;
 using sigao.api.Models;
 
 namespace sigao.api.Interfaces
 {
     public interface IProjectRepository : IRepository<Project>
     {
+        Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis();
         Task<IEnumerable<Project>> GetByProjectMasterAsync(string projectMasterId);
         Task<IEnumerable<Project>> GetByInitiatorAsync(string initiatorId);
         Task<IEnumerable<Project>> GetByDivisionAsync(string divisionId);
