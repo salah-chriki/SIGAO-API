@@ -44,7 +44,6 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet("kpis")]
-        [AllowAnonymous]
         public async Task<IActionResult> GetProjectsForKpis()
         {
             try
