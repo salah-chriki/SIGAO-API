@@ -29,5 +29,29 @@ namespace sigao.api.Mappers
         {
             return projectMasters.Select(ToDto);
         }
+
+        public static ProjectMasterSummaryDto ToSummaryDto(ProjectMaster projectMaster)
+        {
+            return new ProjectMasterSummaryDto
+            {
+                Id = projectMaster.Id,
+                Identifier = projectMaster.Identifier,
+                Title = projectMaster.Title,
+                DirectionId = projectMaster.Division?.DirectionId ?? string.Empty,
+                DivisionId = projectMaster.DivisionId ?? string.Empty,
+                Priority = projectMaster.Priority,
+                StartDate = projectMaster.StartDate,
+                Nature = projectMaster.Nature,
+                PassationMode = projectMaster.PassationMode,
+                IsPpm = projectMaster.IsPpm,
+                ProjectsCount = projectMaster.Projects?.Count ?? 0,
+                CreatedAt = projectMaster.CreatedAt
+            };
+        }
+
+        public static IEnumerable<ProjectMasterSummaryDto> ToSummaryDtos(IEnumerable<ProjectMaster> projectMasters)
+        {
+            return projectMasters.Select(ToSummaryDto);
+        }
     }
 } 

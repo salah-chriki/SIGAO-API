@@ -11,5 +11,6 @@ namespace sigao.api.Interfaces
         Task DeleteAsync(string id);
         Task<IEnumerable<ProjectMasterDto>> GetByDirectionAsync(string directionId);
         Task<IEnumerable<ProjectMasterDto>> GetByDivisionAsync(string divisionId);
+        Task<IEnumerable<ProjectMasterSummaryDto>> GetProjectMasterSummaryAsync();
     }
 }

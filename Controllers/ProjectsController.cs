@@ -164,6 +164,105 @@ namespace sigao.api.Controllers
             }
         }
 
+        [HttpGet("direction/{directionId}/dao-summary")]
+        public async Task<IActionResult> GetDirectionDaoSummary(string directionId)
+        {
+            try
+            {
+                _logger.LogInformation(
+                    "Retrieving DAO summary for direction: {DirectionId}",
+                    directionId
+                );
+                var daoSummary = await _projectService.GetDirectionDaoSummaryAsync(directionId);
+                _logger.LogInformation(
+                    "Retrieved DAO summary for {ProjectCount} projects in direction {DirectionId}",
+                    daoSummary.Count(),
+                    directionId
+                );
+                return Ok(daoSummary);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error retrieving DAO summary for direction {DirectionId}",
+                    directionId
+                );
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("{id}/dao-detail")]
+        public async Task<IActionResult> GetDaoDetailSummary(string id)
+        {
+            try
+            {
+                _logger.LogInformation(
+                    "Retrieving DAO detail summary for project: {ProjectId}",
+                    id
+                );
+                var daoDetail = await _projectService.GetDaoDetailSummaryAsync(id);
+
+                if (daoDetail == null)
+                {
+                    _logger.LogWarning("Project with ID: {ProjectId} not found for DAO detail", id);
+                    return NotFound();
+                }
+
+                _logger.LogInformation(
+                    "Successfully retrieved DAO detail for project {ProjectId}",
+                    id
+                );
+                return Ok(daoDetail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving DAO detail for project {ProjectId}", id);
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("process-overview")]
+        public async Task<IActionResult> GetProcessOverview(
+            [FromQuery] string directionId,
+            [FromQuery] string divisionId
+        )
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(directionId) || string.IsNullOrEmpty(divisionId))
+                {
+                    return BadRequest("DirectionId and DivisionId are required");
+                }
+
+                _logger.LogInformation(
+                    "Retrieving process overview for direction: {DirectionId}, division: {DivisionId}",
+                    directionId,
+                    divisionId
+                );
+                var processOverview = await _projectService.GetProcessOverviewSummaryAsync(
+                    directionId,
+                    divisionId
+                );
+                _logger.LogInformation(
+                    "Successfully retrieved process overview for direction {DirectionId}, division {DivisionId}",
+                    directionId,
+                    divisionId
+                );
+                return Ok(processOverview);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error retrieving process overview for direction {DirectionId}, division {DivisionId}",
+                    directionId,
+                    divisionId
+                );
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpPost]
         public async Task<IActionResult> Create(Project project)
         {

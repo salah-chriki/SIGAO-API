@@ -1,8 +1,8 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Configuration;
 
 namespace sigao.api.Services
 {
@@ -23,7 +23,8 @@ namespace sigao.api.Services
             IPasswordService passwordService,
             IJwtService jwtService,
             ILogger<AuthenticationService> logger,
-            IConfiguration configuration)
+            IConfiguration configuration
+        )
         {
             _userRepository = userRepository;
             _passwordService = passwordService;
@@ -32,8 +33,14 @@ namespace sigao.api.Services
             _configuration = configuration;
 
             // Load configuration values with defaults
-            _maxFailedAttempts = _configuration.GetValue<int>("Authentication:MaxFailedAttempts", 5);
-            _lockoutDurationMinutes = _configuration.GetValue<int>("Authentication:LockoutDurationMinutes", 15);
+            _maxFailedAttempts = _configuration.GetValue<int>(
+                "Authentication:MaxFailedAttempts",
+                5
+            );
+            _lockoutDurationMinutes = _configuration.GetValue<int>(
+                "Authentication:LockoutDurationMinutes",
+                15
+            );
         }
 
         public async Task<AuthenticationResponse> AuthenticateAsync(AuthenticationRequest request)
@@ -46,32 +53,46 @@ namespace sigao.api.Services
                 var user = await _userRepository.GetByEmailWithDetailsAsync(request.Email);
                 if (user == null)
                 {
-                    _logger.LogWarning("Authentication failed: User not found for email {Email}", request.Email);
+                    _logger.LogWarning(
+                        "Authentication failed: User not found for email {Email}",
+                        request.Email
+                    );
                     throw new UnauthorizedAccessException("Invalid email or password");
                 }
 
                 // Check if user is active
                 if (!user.IsActive)
                 {
-                    _logger.LogWarning("Authentication failed: User account is inactive for email {Email}", request.Email);
+                    _logger.LogWarning(
+                        "Authentication failed: User account is inactive for email {Email}",
+                        request.Email
+                    );
                     throw new UnauthorizedAccessException("User account is inactive");
                 }
 
                 // Check if account is locked
                 if (IsAccountLocked(user))
                 {
-                    _logger.LogWarning("Authentication failed: Account is locked for email {Email}", request.Email);
-                    throw new UnauthorizedAccessException("Account is temporarily locked due to multiple failed login attempts");
+                    _logger.LogWarning(
+                        "Authentication failed: Account is locked for email {Email}",
+                        request.Email
+                    );
+                    throw new UnauthorizedAccessException(
+                        "Account is temporarily locked due to multiple failed login attempts"
+                    );
                 }
 
                 // Verify password
                 if (!_passwordService.VerifyPassword(request.Password, user.PasswordHash))
                 {
-                    _logger.LogWarning("Authentication failed: Invalid password for email {Email}", request.Email);
-                    
+                    _logger.LogWarning(
+                        "Authentication failed: Invalid password for email {Email}",
+                        request.Email
+                    );
+
                     // Increment failed login attempts
                     await IncrementFailedLoginAttemptsAsync(user);
-                    
+
                     throw new UnauthorizedAccessException("Invalid email or password");
                 }
 
@@ -90,13 +111,16 @@ namespace sigao.api.Services
                 var expirationMinutes = _configuration.GetValue<int>("Jwt:ExpirationMinutes", 30);
                 var expiresAt = DateTime.UtcNow.AddMinutes(expirationMinutes);
 
-                _logger.LogInformation("Authentication successful for email: {Email}", request.Email);
+                _logger.LogInformation(
+                    "Authentication successful for email: {Email}",
+                    request.Email
+                );
 
                 return new AuthenticationResponse
                 {
                     Token = token,
                     User = userDto,
-                    ExpiresAt = expiresAt
+                    ExpiresAt = expiresAt,
                 };
             }
             catch (UnauthorizedAccessException)
@@ -105,7 +129,11 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred during authentication for email: {Email}", request.Email);
+                _logger.LogError(
+                    ex,
+                    "Error occurred during authentication for email: {Email}",
+                    request.Email
+                );
                 throw new InvalidOperationException("An error occurred during authentication");
             }
         }
@@ -154,7 +182,7 @@ namespace sigao.api.Services
                 // In a JWT-based system, logout is typically handled client-side
                 // by discarding the token. However, we can log the logout event
                 // and potentially implement token blacklisting in the future.
-                
+
                 var user = await _userRepository.GetByIdAsync(userId);
                 if (user != null)
                 {
@@ -193,15 +221,23 @@ namespace sigao.api.Services
                 // Verify current password
                 if (!_passwordService.VerifyPassword(request.CurrentPassword, user.PasswordHash))
                 {
-                    _logger.LogWarning("Password change failed: Invalid current password for user {UserId}", userId);
+                    _logger.LogWarning(
+                        "Password change failed: Invalid current password for user {UserId}",
+                        userId
+                    );
                     return false;
                 }
 
                 // Validate new password complexity
                 if (!_passwordService.ValidatePasswordComplexity(request.NewPassword))
                 {
-                    _logger.LogWarning("Password change failed: New password does not meet complexity requirements for user {UserId}", userId);
-                    throw new ArgumentException("New password does not meet complexity requirements");
+                    _logger.LogWarning(
+                        "Password change failed: New password does not meet complexity requirements for user {UserId}",
+                        userId
+                    );
+                    throw new ArgumentException(
+                        "New password does not meet complexity requirements"
+                    );
                 }
 
                 // Hash new password
@@ -210,7 +246,7 @@ namespace sigao.api.Services
                 // Update user password
                 user.PasswordHash = newPasswordHash;
                 user.UpdatedAt = DateTime.UtcNow;
-                
+
                 await _userRepository.UpdateAsync(user);
 
                 _logger.LogInformation("Password changed successfully for user: {UserId}", userId);
@@ -222,7 +258,11 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred during password change for user: {UserId}", userId);
+                _logger.LogError(
+                    ex,
+                    "Error occurred during password change for user: {UserId}",
+                    userId
+                );
                 throw new InvalidOperationException("An error occurred during password change");
             }
         }
@@ -237,14 +277,20 @@ namespace sigao.api.Services
                 var existingUser = await _userRepository.GetByEmailAsync(request.Email);
                 if (existingUser != null)
                 {
-                    _logger.LogWarning("User creation failed: Email already exists {Email}", request.Email);
+                    _logger.LogWarning(
+                        "User creation failed: Email already exists {Email}",
+                        request.Email
+                    );
                     throw new InvalidOperationException("User with this email already exists");
                 }
 
                 // Validate password complexity
                 if (!_passwordService.ValidatePasswordComplexity(request.Password))
                 {
-                    _logger.LogWarning("User creation failed: Password does not meet complexity requirements for email {Email}", request.Email);
+                    _logger.LogWarning(
+                        "User creation failed: Password does not meet complexity requirements for email {Email}",
+                        request.Email
+                    );
                     throw new ArgumentException("Password does not meet complexity requirements");
                 }
 
@@ -263,13 +309,17 @@ namespace sigao.api.Services
                     IsActive = true,
                     FailedLoginAttempts = 0,
                     CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow
+                    UpdatedAt = DateTime.UtcNow,
                 };
 
                 // Save user
                 var createdUser = await _userRepository.AddAsync(user);
 
-                _logger.LogInformation("User created successfully with ID: {UserId} for email: {Email}", createdUser.Id, request.Email);
+                _logger.LogInformation(
+                    "User created successfully with ID: {UserId} for email: {Email}",
+                    createdUser.Id,
+                    request.Email
+                );
                 return createdUser.Id;
             }
             catch (InvalidOperationException)
@@ -282,7 +332,11 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred during user creation for email: {Email}", request.Email);
+                _logger.LogError(
+                    ex,
+                    "Error occurred during user creation for email: {Email}",
+                    request.Email
+                );
                 throw new InvalidOperationException("An error occurred during user creation");
             }
         }
@@ -304,8 +358,13 @@ namespace sigao.api.Services
                 // Validate new password complexity
                 if (!_passwordService.ValidatePasswordComplexity(newPassword))
                 {
-                    _logger.LogWarning("Password reset failed: New password does not meet complexity requirements for user {UserId}", userId);
-                    throw new ArgumentException("New password does not meet complexity requirements");
+                    _logger.LogWarning(
+                        "Password reset failed: New password does not meet complexity requirements for user {UserId}",
+                        userId
+                    );
+                    throw new ArgumentException(
+                        "New password does not meet complexity requirements"
+                    );
                 }
 
                 // Hash new password
@@ -316,7 +375,7 @@ namespace sigao.api.Services
                 user.FailedLoginAttempts = 0;
                 user.LockedUntil = null;
                 user.UpdatedAt = DateTime.UtcNow;
-                
+
                 await _userRepository.UpdateAsync(user);
 
                 _logger.LogInformation("Password reset successfully for user: {UserId}", userId);
@@ -328,7 +387,11 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred during password reset for user: {UserId}", userId);
+                _logger.LogError(
+                    ex,
+                    "Error occurred during password reset for user: {UserId}",
+                    userId
+                );
                 throw new InvalidOperationException("An error occurred during password reset");
             }
         }
@@ -353,13 +416,16 @@ namespace sigao.api.Services
         private async Task IncrementFailedLoginAttemptsAsync(User user)
         {
             user.FailedLoginAttempts++;
-            
+
             // Lock account if max attempts reached
             if (user.FailedLoginAttempts >= _maxFailedAttempts)
             {
                 user.LockedUntil = DateTime.UtcNow.AddMinutes(_lockoutDurationMinutes);
-                _logger.LogWarning("Account locked for user {UserId} due to {FailedAttempts} failed login attempts", 
-                    user.Id, user.FailedLoginAttempts);
+                _logger.LogWarning(
+                    "Account locked for user {UserId} due to {FailedAttempts} failed login attempts",
+                    user.Id,
+                    user.FailedLoginAttempts
+                );
             }
 
             user.UpdatedAt = DateTime.UtcNow;

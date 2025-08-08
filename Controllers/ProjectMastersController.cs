@@ -20,35 +20,7 @@ namespace sigao.api.Controllers
             _projectMasterService = projectMasterService;
         }
         
-        // Helper method to map ProjectMaster to ProjectMasterDto with DirectionId
-        // private ProjectMasterDto MapToProjectMasterDto(ProjectMaster projectMaster)
-        // {
-        //     var projectMasterDto = new ProjectMasterDto
-        //     {
-        //         Id = projectMaster.Id,
-        //         Identifier = projectMaster.Identifier,
-        //         Title = projectMaster.Title,
-        //         Description = projectMaster.Description,
-        //         DivisionId = projectMaster.DivisionId,
-        //         Priority = projectMaster.Priority,
-        //         StartDate = projectMaster.StartDate,
-        //         Nature = projectMaster.Nature,
-        //         PassationMode = projectMaster.PassationMode,
-        //         IsPpm = projectMaster.IsPpm,
-        //         CreatedAt = projectMaster.CreatedAt,
-        //         UpdatedAt = projectMaster.UpdatedAt,
-        //         DirectionId = projectMaster.Division?.DirectionId
-        //     };
-            
-        //     return projectMasterDto;
-        // }
         
-        // Helper method to map a collection of ProjectMasters to ProjectMasterDtos
-        // private IEnumerable<ProjectMasterDto> MapToProjectMasterDtos(IEnumerable<ProjectMaster> projectMasters)
-        // {
-        //     return projectMasters.Select(MapToProjectMasterDto);
-        // }
-
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -169,6 +141,21 @@ namespace sigao.api.Controllers
             {
                 var projectMasterDtos = await _projectMasterService.GetByDivisionAsync(divisionId);
                 return Ok(projectMasterDtos);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("summary")]
+        [RequireRole("Admin")]
+        public async Task<IActionResult> GetProjectMasterSummary()
+        {
+            try
+            {
+                var projectMasterSummary = await _projectMasterService.GetProjectMasterSummaryAsync();
+                return Ok(projectMasterSummary);
             }
             catch (Exception ex)
             {

@@ -51,5 +51,14 @@ namespace sigao.api.Repositories
                     .ThenInclude(d => d != null ? d.Direction : null)
                 .FirstOrDefaultAsync(pm => pm.Id == id);
         }
+
+        public async Task<IEnumerable<ProjectMaster>> GetAllWithProjectsAsync()
+        {
+            return await _dbSet
+                .Include(pm => pm.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
+                .Include(pm => pm.Projects)
+                .ToListAsync();
+        }
     }
 }

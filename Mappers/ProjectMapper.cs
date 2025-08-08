@@ -92,5 +92,59 @@ namespace sigao.api.Mappers
         {
             return projects.Select(ToAdminSummaryDto);
         }
+
+        public static DirectionDaoSummaryDto ToDirectionDaoSummaryDto(Project project)
+        {
+            if (project == null) throw new ArgumentNullException(nameof(project));
+
+            return new DirectionDaoSummaryDto
+            {
+                Id = project.Id,
+                Name = project.Name,
+                Stage = project.Stage,
+                InitiatorName = project.Initiator?.FullName ?? string.Empty,
+                CreatedAt = project.CreatedAt,
+                ProjectMasterId = project.ProjectMasterId,
+                Dao = new DaoInfoDto
+                {
+                    Reference = project.Dao.Reference,
+                    EstimatedBudget = project.Dao.EstimatedBudget,
+                    ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
+                    DocumentsCount = project.Dao.Revisions?.Count ?? 0
+                },
+                Execution = null // TODO: Add execution status when Execution model is implemented
+            };
+        }
+
+        public static IEnumerable<DirectionDaoSummaryDto> ToDirectionDaoSummaryDtos(IEnumerable<Project> projects)
+        {
+            return projects.Select(ToDirectionDaoSummaryDto);
+        }
+
+        public static DaoDetailSummaryDto ToDaoDetailSummaryDto(Project project)
+        {
+            if (project == null) throw new ArgumentNullException(nameof(project));
+
+            return new DaoDetailSummaryDto
+            {
+                Id = project.Id,
+                Name = project.Name,
+                InitiatorId = project.InitiatorId ?? string.Empty,
+                InitiatorName = project.Initiator?.FullName ?? string.Empty,
+                DivisionId = project.ProjectMaster?.DivisionId ?? string.Empty,
+                DirectionId = project.ProjectMaster?.Division?.DirectionId ?? string.Empty,
+                Stage = project.Stage,
+                Dao = project.Dao,
+                Bids = project.Bids,
+                AwardedBidId = project.AwardedBidId?.ToString(),
+                Contract = project.Contract,
+                Execution = null, // TODO: Add when Execution model is implemented
+                Payment = null, // TODO: Add when Payment model is implemented
+                History = project.History,
+                CreatedAt = project.CreatedAt,
+                UpdatedAt = project.UpdatedAt,
+                ProjectMasterId = project.ProjectMasterId
+            };
+        }
     }
 }

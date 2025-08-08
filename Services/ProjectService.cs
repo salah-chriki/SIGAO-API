@@ -1,10 +1,10 @@
-using sigao.api.Interfaces;
-using sigao.api.DTOs;
-using sigao.api.Mappers;
-using sigao.api.Core.Services;
-using sigao.api.Models;
-using sigao.api.Core.Interfaces;
 using Serilog;
+using sigao.api.Core.Interfaces;
+using sigao.api.Core.Services;
+using sigao.api.DTOs;
+using sigao.api.Interfaces;
+using sigao.api.Mappers;
+using sigao.api.Models;
 
 namespace sigao.api.Services
 {
@@ -21,7 +21,8 @@ namespace sigao.api.Services
             IProjectPropertiesService propertiesService,
             IProjectHistoryService historyService,
             IBidService bidService,
-            ILogger<ProjectService> logger)
+            ILogger<ProjectService> logger
+        )
         {
             _repository = repository;
             _propertiesService = propertiesService;
@@ -118,7 +119,6 @@ namespace sigao.api.Services
             }
         }
 
-
         public async Task DeleteAsync(string id)
         {
             try
@@ -148,7 +148,11 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get projects for ProjectMaster {ProjectMasterId}", projectMasterId);
+                _logger.LogError(
+                    ex,
+                    "Failed to get projects for ProjectMaster {ProjectMasterId}",
+                    projectMasterId
+                );
                 throw;
             }
         }
@@ -162,7 +166,11 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to get projects for Initiator {InitiatorId}", initiatorId);
+                _logger.LogError(
+                    ex,
+                    "Failed to get projects for Initiator {InitiatorId}",
+                    initiatorId
+                );
                 throw;
             }
         }
@@ -213,6 +221,100 @@ namespace sigao.api.Services
                 throw;
             }
         }
+
+        public async Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(
+            string directionId
+        )
+        {
+            try
+            {
+                var projects = await _repository.GetByDirectionAsync(directionId);
+                return ProjectMapper.ToDirectionDaoSummaryDtos(projects);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to retrieve direction DAO summary for direction {DirectionId}",
+                    directionId
+                );
+                throw;
+            }
+        }
+
+        public async Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id)
+        {
+            try
+            {
+                var project = await _repository.GetWithDetailsAsync(id);
+                if (project == null)
+                {
+                    _logger.LogWarning("Project {ProjectId} not found for DAO detail summary", id);
+                    return null;
+                }
+                return ProjectMapper.ToDaoDetailSummaryDto(project);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to get DAO detail summary for project {ProjectId}",
+                    id
+                );
+                throw;
+            }
+        }
+
+        public async Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(
+            string directionId,
+            string divisionId
+        )
+        {
+            try
+            {
+                var projects = await _repository.GetByDirectionAndDivisionAsync(
+                    directionId,
+                    divisionId
+                );
+
+                var stageCounts = projects
+                    .GroupBy(p => p.Stage)
+                    .ToDictionary(g => g.Key, g => g.Count());
+
+                var totalBudget = projects.Sum(p => p.Dao.EstimatedBudget);
+
+                // Calculate average processing time (simplified - you may need more complex logic)
+                var completedProjects = projects.Where(p => p.Stage == "Completed").ToList();
+                var averageProcessingTime = completedProjects.Any()
+                    ? completedProjects.Average(p => (p.UpdatedAt - p.CreatedAt).TotalDays)
+                    : 0;
+
+                // Calculate delayed projects (simplified - projects older than 30 days in non-final stages)
+                var delayedProjects = projects.Count(p =>
+                    p.Stage != "Completed" && (DateTime.UtcNow - p.CreatedAt).TotalDays > 30
+                );
+
+                return new ProcessOverviewSummaryDto
+                {
+                    DirectionId = directionId,
+                    DivisionId = divisionId,
+                    StageCounts = stageCounts,
+                    TotalProjects = projects.Count(),
+                    TotalBudget = totalBudget,
+                    AverageProcessingTime = averageProcessingTime,
+                    DelayedProjects = delayedProjects,
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Failed to get process overview summary for direction {DirectionId} and division {DivisionId}",
+                    directionId,
+                    divisionId
+                );
+                throw;
+            }
+        }
     }
 }
-

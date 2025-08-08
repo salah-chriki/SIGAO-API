@@ -128,5 +128,19 @@ namespace sigao.api.Repositories
                 .Include("History")
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
+
+        public async Task<IEnumerable<Project>> GetByDirectionAndDivisionAsync(string directionId, string divisionId)
+        {
+            return await _dbSet
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
+                .Where(p => p.Initiator != null && 
+                           p.Initiator.Division != null && 
+                           p.Initiator.Division.DirectionId == directionId &&
+                           p.Initiator.DivisionId == divisionId)
+                .ToListAsync();
+        }
     }
 }

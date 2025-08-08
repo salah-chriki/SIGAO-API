@@ -10,5 +10,6 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<Project>> GetByDirectionAsync(string directionId);
         Task<IEnumerable<Project>> GetByStageAsync(string stage);
         Task<Project?> GetWithDetailsAsync(string id);
+        Task<IEnumerable<Project>> GetByDirectionAndDivisionAsync(string directionId, string divisionId);
     }
 }
