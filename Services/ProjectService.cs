@@ -329,6 +329,7 @@ namespace sigao.api.Services
                 );
                 throw;
             }
+        }
         public async Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5)
         {
             var history = await _historyService.GetRecentHistory(limit);

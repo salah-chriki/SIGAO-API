@@ -161,7 +161,6 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet("admin-summary")]
-        [RequireRole("Admin")]
         public async Task<IActionResult> GetAdminSummary()
         {
             try
