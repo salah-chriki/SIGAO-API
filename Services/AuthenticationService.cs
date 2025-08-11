@@ -108,8 +108,8 @@ namespace sigao.api.Services
                 var token = _jwtService.GenerateToken(userDto);
 
                 // Calculate token expiration
-                var expirationMinutes = _configuration.GetValue<int>("Jwt:ExpirationMinutes", 30);
-                var expiresAt = DateTime.UtcNow.AddMinutes(expirationMinutes);
+                var ExpirationHours = _configuration.GetValue<int>("Jwt:ExpirationHours", 24);
+                var expiresAt = DateTime.UtcNow.AddHours(ExpirationHours);
 
                 _logger.LogInformation(
                     "Authentication successful for email: {Email}",

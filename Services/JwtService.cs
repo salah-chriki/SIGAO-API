@@ -14,7 +14,7 @@ namespace sigao.api.Services
         private readonly string _secretKey;
         private readonly string _issuer;
         private readonly string _audience;
-        private readonly int _expirationMinutes;
+        private readonly int _expirationHours;
 
         public JwtService(IConfiguration configuration, ILogger<JwtService> logger)
         {
@@ -24,7 +24,7 @@ namespace sigao.api.Services
             _secretKey = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey not configured");
             _issuer = _configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer not configured");
             _audience = _configuration["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience not configured");
-            _expirationMinutes = _configuration.GetValue<int>("Jwt:ExpirationMinutes", 30);
+            _expirationHours = _configuration.GetValue<int>("Jwt:ExpirationHours", 24);
 
             if (_secretKey.Length < 32)
             {
@@ -64,7 +64,7 @@ namespace sigao.api.Services
                     issuer: _issuer,
                     audience: _audience,
                     claims: claims,
-                    expires: DateTime.UtcNow.AddMinutes(_expirationMinutes),
+                    expires: DateTime.UtcNow.AddHours(_expirationHours),
                     signingCredentials: credentials
                 );
 

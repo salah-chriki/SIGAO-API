@@ -21,7 +21,6 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet]
-        [RequireRole("Admin")]
         public async Task<IActionResult> GetAll()
         {
             try

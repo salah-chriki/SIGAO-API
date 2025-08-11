@@ -41,6 +41,7 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(pm => pm.Division)
                     .ThenInclude(d => d != null ? d.Direction : null)
+                .OrderByDescending(pm => pm.CreatedAt)
                 .ToListAsync();
         }
 
