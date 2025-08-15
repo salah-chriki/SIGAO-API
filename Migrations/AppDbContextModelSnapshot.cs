@@ -219,6 +219,9 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DirectionId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("DivisionId")
                         .HasColumnType("nvarchar(450)");
 
@@ -254,6 +257,8 @@ namespace sigao.api.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DirectionId");
 
                     b.HasIndex("DivisionId");
 
@@ -353,9 +358,15 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("User", b =>
                 {
+                    b.HasOne("Direction", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId");
+
                     b.HasOne("Division", "Division")
                         .WithMany("Users")
                         .HasForeignKey("DivisionId");
+
+                    b.Navigation("Direction");
 
                     b.Navigation("Division");
                 });

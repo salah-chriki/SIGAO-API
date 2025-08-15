@@ -14,6 +14,7 @@ namespace sigao.api.Mappers
                 Email = user.Email,
                 Role = user.Role,
                 IsActive = user.IsActive,
+                DirectionId = user.DirectionId,
                 DivisionId = user.DivisionId,
                 CreatedAt = user.CreatedAt,
                 UpdatedAt = user.UpdatedAt
@@ -43,6 +44,7 @@ namespace sigao.api.Mappers
                 Email = dto.Email,
                 Role = dto.Role,
                 IsActive = dto.IsActive,
+                DirectionId = dto.DirectionId,
                 DivisionId = dto.DivisionId,
                 CreatedAt = dto.CreatedAt,
                 UpdatedAt = dto.UpdatedAt

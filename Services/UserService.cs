@@ -62,6 +62,7 @@ namespace sigao.api.Services
                 Email = createUserRequest.Email,
                 PasswordHash = _passwordService.HashPassword(createUserRequest.Password),
                 Role = createUserRequest.Role,
+                DirectionId = createUserRequest.DirectionId,
                 DivisionId = createUserRequest.DivisionId,
                 IsActive = true
             };
@@ -81,7 +82,7 @@ namespace sigao.api.Services
             existing.Email = user.Email;
             existing.Role = user.Role;
             existing.IsActive = user.IsActive;
-            // existing.DirectionId = user.DirectionId;
+            existing.DirectionId = user.DirectionId;
             existing.DivisionId = user.DivisionId;
 
             await _repository.UpdateAsync(existing);
@@ -90,7 +91,7 @@ namespace sigao.api.Services
         public async Task UpdateAsync(string id, UpdateUserRequest updateUserRequest)
         {
             _logger.LogInformation("Updating user with ID: {UserId}", id);
-            
+
             var existing = await _repository.GetByIdAsync(id);
             if (existing == null)
                 throw new KeyNotFoundException($"User with id {id} not found");
@@ -108,6 +109,7 @@ namespace sigao.api.Services
             existing.Email = updateUserRequest.Email;
             existing.Role = updateUserRequest.Role;
             existing.IsActive = updateUserRequest.IsActive;
+            existing.DirectionId = updateUserRequest.DirectionId;
             existing.DivisionId = updateUserRequest.DivisionId;
 
             await _repository.UpdateAsync(existing);

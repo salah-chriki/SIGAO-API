@@ -16,7 +16,7 @@ namespace sigao.api.DTOs
         public string Role { get; set; } = string.Empty;
 
         public bool IsActive { get; set; } = true;
-
+        public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
     }
 }

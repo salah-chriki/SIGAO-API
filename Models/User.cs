@@ -5,6 +5,8 @@ public class User : BaseEntity
     public string PasswordHash { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public bool IsActive { get; set; }
+    public string? DirectionId { get; set; }
+    public Direction? Direction { get; set; }
     public string? DivisionId { get; set; }
     public Division? Division { get; set; }
     public DateTime? LastLoginAt { get; set; }
