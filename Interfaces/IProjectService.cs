@@ -20,5 +20,6 @@ namespace sigao.api.Interfaces
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
         Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId);
         Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5);
+        Task FixDirectionAndDivisionIdAsync();
     }
 }

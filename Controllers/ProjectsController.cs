@@ -352,5 +352,20 @@ namespace sigao.api.Controllers
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
+
+        [AllowAnonymous]
+        [HttpGet("fix-direction-and-division-id")]
+        public async Task<IActionResult> FixDirectionAndDivisionId()
+        {
+            try
+            {
+                await _projectService.FixDirectionAndDivisionIdAsync();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
     }
 }

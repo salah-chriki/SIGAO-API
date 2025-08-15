@@ -335,5 +335,30 @@ namespace sigao.api.Services
             var history = await _historyService.GetRecentHistory(limit);
             return ProjectHistoryMapper.ToDtos(history);
         }
+
+        public async Task FixDirectionAndDivisionIdAsync()
+        {
+            try
+            {
+                var projects = await _repository.GetAllAsync();
+                foreach (var project in projects)
+                {
+                    if (string.IsNullOrWhiteSpace(project.DirectionId))
+                    {
+                        project.DirectionId = project.Initiator?.Division?.DirectionId;
+                    }
+                    if (string.IsNullOrWhiteSpace(project.DivisionId))
+                    {
+                        project.DivisionId = project.Initiator?.DivisionId;
+                    }
+                    await _repository.UpdateAsync(project);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to fix Direction and Division IDs for projects");
+                throw;
+            }
+        }
     }
 }
