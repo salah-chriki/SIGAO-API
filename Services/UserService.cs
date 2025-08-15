@@ -148,5 +148,12 @@ namespace sigao.api.Services
             var users = await _repository.GetAllWithDetailsAsync();
             return UserMapper.ToDtos(users);
         }
+
+        public async Task FillDirectionIdInUsersAsync()
+        {
+            _logger.LogInformation("Filling DirectionId for users");
+            await _repository.FillDirectionIdInUsersAsync();
+            _logger.LogInformation("Finished filling DirectionId for users");
+        }
     }
 }

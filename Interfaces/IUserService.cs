@@ -15,5 +15,6 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<UserDto>> GetActiveUsersAsync();
         Task<UserDto?> GetByIdWithDetailsAsync(string id);
         Task<IEnumerable<UserDto>> GetAllWithDetailsAsync();
+        Task FillDirectionIdInUsersAsync();
     }
 }

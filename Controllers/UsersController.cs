@@ -128,7 +128,7 @@ namespace sigao.api.Controllers
                 // Allow users to access their own details, or require admin role for others
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
-                
+
                 if (currentUserId != id && currentUserRole != "Admin")
                 {
                     return Forbid("You can only access your own user details unless you are an administrator");
@@ -176,7 +176,7 @@ namespace sigao.api.Controllers
                 // Allow users to update their own profile, or require admin role for others
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
-                
+
                 if (currentUserId != id && currentUserRole != "Admin")
                 {
                     return Forbid("You can only update your own profile unless you are an administrator");
@@ -220,6 +220,21 @@ namespace sigao.api.Controllers
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("fill-direction-id-in-users")]
+        [AllowAnonymous]
+        public async Task<IActionResult> FillDirectionIdInUsers()
+        {
+            try
+            {
+                await _userService.FillDirectionIdInUsersAsync();
+                return NoContent();
             }
             catch (Exception ex)
             {
