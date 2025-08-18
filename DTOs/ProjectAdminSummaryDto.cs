@@ -2,7 +2,7 @@ using sigao.api.Models;
 
 namespace sigao.api.DTOs
 {
-    public class ProjectAdminSummaryDto
+    public class ProjectSummaryDto
     {
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;

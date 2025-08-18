@@ -1,8 +1,6 @@
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
-using sigao.api.Models;
 using sigao.api.DTOs;
-using Serilog;
 
 namespace sigao.api.Services
 {
@@ -10,12 +8,14 @@ namespace sigao.api.Services
     {
         private readonly IUserRepository _repository;
         private readonly IPasswordService _passwordService;
+        private readonly IUserProjectAccessService _userProjectAccessService;
         private readonly ILogger<UserService> _logger;
 
-        public UserService(IUserRepository repository, IPasswordService passwordService, ILogger<UserService> logger)
+        public UserService(IUserRepository repository, IPasswordService passwordService, IUserProjectAccessService userProjectAccessService, ILogger<UserService> logger)
         {
             _repository = repository;
             _passwordService = passwordService;
+            _userProjectAccessService = userProjectAccessService;
             _logger = logger;
         }
 
@@ -68,6 +68,13 @@ namespace sigao.api.Services
             };
 
             var created = await _repository.AddAsync(user);
+
+            // Sync user project access if provided
+            if (createUserRequest.ProjectAccesses.Any())
+            {
+                await _userProjectAccessService.SyncUserProjectAccessAsync(created.Id, createUserRequest.ProjectAccesses);
+            }
+
             return UserMapper.ToDto(created);
         }
 
@@ -113,6 +120,13 @@ namespace sigao.api.Services
             existing.DivisionId = updateUserRequest.DivisionId;
 
             await _repository.UpdateAsync(existing);
+
+            // Sync user project access if provided
+            if (updateUserRequest.ProjectAccesses.Any())
+            {
+                await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
+            }
+
             _logger.LogInformation("Successfully updated user {UserId}", id);
         }
 

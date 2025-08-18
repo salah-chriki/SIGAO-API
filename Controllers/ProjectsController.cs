@@ -1,8 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Serilog;
-using sigao.api.Attributes;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Models;
@@ -160,22 +158,38 @@ namespace sigao.api.Controllers
             }
         }
 
-        [HttpGet("admin-summary")]
-        public async Task<IActionResult> GetAdminSummary()
+        [HttpGet("summary")]
+        public async Task<IActionResult> GetProjectsSummary()
         {
             try
             {
-                _logger.LogInformation("Retrieving admin summary for all projects");
-                var adminSummary = await _projectService.GetAdminSummaryAsync();
+                _logger.LogInformation("Retrieving projects summary");
+                
+                // Get current user role to determine access level
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                
+                IEnumerable<ProjectSummaryDto> projectsSummary;
+                
+                // If user is admin, get all projects; otherwise, get projects based on access
+                if (currentUserRole == "Admin")
+                {
+                    projectsSummary = await _projectService.GetProjectsSummaryAsync();
+                }
+                else
+                {
+                    projectsSummary = await _projectService.GetProjectsSummaryForUserAsync(currentUserId ?? "");
+                }
+                
                 _logger.LogInformation(
-                    "Retrieved admin summary for {ProjectCount} projects",
-                    adminSummary.Count()
+                    "Retrieved projects summary for {ProjectCount} projects",
+                    projectsSummary.Count()
                 );
-                return Ok(adminSummary);
+                return Ok(projectsSummary);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving admin summary for projects");
+                _logger.LogError(ex, "Error retrieving projects summary");
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }

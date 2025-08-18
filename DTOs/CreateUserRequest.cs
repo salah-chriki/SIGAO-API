@@ -21,5 +21,6 @@ namespace sigao.api.DTOs
 
         public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
+        public IEnumerable<UserProjectAccessDto> ProjectAccesses { get; set; } = new List<UserProjectAccessDto>();
     }
 }

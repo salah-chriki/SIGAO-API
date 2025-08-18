@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 using sigao.api.Attributes;
 using sigao.api.DTOs;
 
