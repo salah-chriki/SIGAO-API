@@ -14,6 +14,8 @@ namespace sigao.api.Data
         public DbSet<Project> Projects { get; set; }
         public DbSet<ProjectHistory> ProjectHistories { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<Document> Documents { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -22,6 +24,7 @@ namespace sigao.api.Data
             {
                 dao.ToTable("ProjectDaos");
                 dao.Property(d => d.EstimatedBudget).HasColumnType("decimal(18,4)");
+        
                 dao.OwnsMany(d => d.Revisions, rev =>
                 {
                     rev.ToTable("DaoRevisions");
@@ -40,6 +43,45 @@ namespace sigao.api.Data
             {
                 contract.ToTable("ProjectContracts");
             });
+
+            // Configure Document as standalone entity
+            modelBuilder.Entity<Document>(entity =>
+            {
+                // Configure required fields with proper constraints
+                entity.Property(d => d.Name)
+                      .IsRequired()
+                      .HasMaxLength(255);
+                
+                entity.Property(d => d.Url)
+                      .IsRequired()
+                      .HasMaxLength(2048);
+                
+                entity.Property(d => d.DocumentableId)
+                      .IsRequired()
+                      .HasMaxLength(450);
+                
+                entity.Property(d => d.DocumentableType)
+                      .IsRequired()
+                      .HasMaxLength(100);
+                
+                entity.Property(d => d.Type)
+                      .HasMaxLength(255);
+                
+                entity.Property(d => d.Size)
+                      .IsRequired();
+                
+                entity.Property(d => d.Category)
+                      .IsRequired();
+                
+                // Add composite index for performance on polymorphic queries
+                entity.HasIndex(d => new { d.DocumentableId, d.DocumentableType })
+                      .HasDatabaseName("IX_Documents_DocumentableId_DocumentableType");
+                
+                // Add individual index on DocumentableType for filtering by type
+                entity.HasIndex(d => d.DocumentableType)
+                      .HasDatabaseName("IX_Documents_DocumentableType");
+            });
+
         }
     }
 } 

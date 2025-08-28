@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Serilog;
@@ -6,6 +7,7 @@ using sigao.api.Attributes;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Models;
+using sigao.api.Utilities;
 
 namespace sigao.api.Controllers
 {
@@ -293,6 +295,103 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpPost("with-documents")]
+        public async Task<IActionResult> CreateWithDocuments([FromForm] CreateProjectWithDocumentsRequest request)
+        {
+            try
+            {
+                _logger.LogInformation("Creating project with documents. Document count: {DocumentCount}", 
+                    request.Documents?.Count ?? 0);
+
+                // Validate the request
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning("Invalid model state for project creation with documents");
+                    return BadRequest(ModelState);
+                }
+
+                // Parse project data from JSON
+                Project project;
+                try
+                {
+                    project = JsonSerializer.Deserialize<Project>(request.ProjectData, new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
+
+                    if (project == null)
+                    {
+                        _logger.LogWarning("Failed to deserialize project data");
+                        return BadRequest("Invalid project data format");
+                    }
+                }
+                catch (JsonException ex)
+                {
+                    _logger.LogWarning(ex, "Failed to parse project JSON data");
+                    return BadRequest("Invalid JSON format in project data");
+                }
+
+                // Validate document categories if provided
+                if (request.Documents != null && request.Documents.Count > 0)
+                {
+                    for (int i = 0; i < request.Documents.Count; i++)
+                    {
+                        var file = request.Documents[i];
+                        
+                        // Validate file
+                        if (file == null || file.Length == 0)
+                        {
+                            _logger.LogWarning("Empty file found at index {Index}", i);
+                            return BadRequest($"File at index {i} is empty or null");
+                        }
+
+                        // Validate category if provided
+                        if (request.DocumentCategories != null && i < request.DocumentCategories.Length)
+                        {
+                            var categoryString = request.DocumentCategories[i];
+                            
+                            // Log the exact category string for debugging
+                            _logger.LogInformation("Received category string: '{Category}' (Length: {Length}) at index {Index}", 
+                                categoryString, 
+                                categoryString?.Length ?? 0, 
+                                i);
+                            
+                            if (!DocumentCategoryValidator.TryParseCategory(categoryString, out _))
+                            {
+                                var validCategories = DocumentCategoryValidator.GetValidCategoryNames();
+                                _logger.LogWarning("Invalid document category: '{Category}' at index {Index}. Valid categories: {ValidCategories}", 
+                                    categoryString, i, string.Join(", ", validCategories));
+                                return BadRequest($"Invalid document category '{categoryString}' at index {i}. Valid categories: {string.Join(", ", validCategories)}");
+                            }
+                        }
+                    }
+                }
+
+                // Create project with documents using file storage integration
+                var createdProject = await _projectService.CreateWithDocumentsAsync(project, request.Documents ?? new FormFileCollection(), request.DocumentCategories);
+                
+                _logger.LogInformation("Successfully created project {ProjectId} with {DocumentCount} documents", 
+                    createdProject.Id, request.Documents?.Count ?? 0);
+
+                return CreatedAtAction(nameof(Get), new { id = createdProject.Id }, createdProject);
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation error creating project with documents");
+                return BadRequest(ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Invalid operation creating project with documents");
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating project with documents");
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
