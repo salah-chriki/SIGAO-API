@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Models;
+using sigao.api.Mappers;
 
 namespace sigao.api.Controllers
 {
@@ -435,11 +436,12 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("User {UserId} requesting documents for DAO {DaoId}", currentUserId, daoId);
 
                 var documents = await _documentService.GetByDaoIdAsync(daoId);
+                var dtoList = DocumentMapper.ToDtos(documents);
 
                 return Ok(new
                 {
                     success = true,
-                    data = documents,
+                    data = dtoList,
                     message = "Documents retrieved successfully"
                 });
             }

@@ -195,10 +195,10 @@ if (!string.IsNullOrEmpty(storagePath))
     app.UseStaticFiles(new StaticFileOptions
     {
         FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsPath),
-        RequestPath = "/files"
+        RequestPath = "/uploads/documents"
     });
     
-    app.Logger.LogInformation("Static file serving configured for uploads at: {UploadsPath} -> /files", uploadsPath);
+    app.Logger.LogInformation("Static file serving configured for uploads at: {UploadsPath} -> /uploads/documents", uploadsPath);
 }
 
 app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());

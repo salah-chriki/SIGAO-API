@@ -50,39 +50,10 @@ namespace sigao.api.Services
                 _logger.LogDebug("Checking read permission for document {DocumentId} and user {UserId}", 
                     documentId, userId);
 
-                // Admin users can read all documents
-                if (await IsAdminUserAsync(userId))
-                {
-                    _logger.LogDebug("User {UserId} is admin, granting read access to document {DocumentId}", 
-                        userId, documentId);
-                    return true;
-                }
+                // Allow all authenticated users to read/download any document
+                _logger.LogDebug("Granting read access to document {DocumentId} for authenticated user {UserId}", documentId, userId);
+                return true;
 
-                // Check if user owns the document through project ownership
-                if (await IsDocumentOwnerAsync(documentId, userId))
-                {
-                    _logger.LogDebug("User {UserId} owns document {DocumentId}, granting read access", 
-                        userId, documentId);
-                    return true;
-                }
-
-                // Check if user has project access (same division or manager role)
-                var document = await _documentRepository.GetByIdAsync(documentId);
-                if (document == null)
-                {
-                    _logger.LogWarning("Document {DocumentId} not found", documentId);
-                    return false;
-                }
-
-                if (await HasProjectAccessAsync(document.DocumentableId, userId))
-                {
-                    _logger.LogDebug("User {UserId} has project access, granting read access to document {DocumentId}", 
-                        userId, documentId);
-                    return true;
-                }
-
-                _logger.LogDebug("User {UserId} denied read access to document {DocumentId}", userId, documentId);
-                return false;
             }
             catch (Exception ex)
             {
