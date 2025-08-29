@@ -4,6 +4,7 @@ using sigao.api.Data;
 using sigao.api.Models;
 using System.Linq.Expressions;
 using sigao.api.DTOs;
+using sigao.api.Utilities;
 
 namespace sigao.api.Repositories
 {
@@ -160,26 +161,8 @@ namespace sigao.api.Repositories
         
         public async Task<IEnumerable<Project>> GetByUserAccessAsync(string userId)
         {
-            // Get all access records for the user
-            var userAccessList = await _context.UserProjectAccess
-                .Where(ua => ua.UserId == userId)
-                .ToListAsync();
-
-            if (!userAccessList.Any())
-                return new List<Project>();
-
-            // Build a list of direction and division IDs the user has access to
-            var directionIds = userAccessList
-                .Where(ua => ua.DirectionId != null && ua.DivisionId == null) // Direction-level access
-                .Select(ua => ua.DirectionId)
-                .Distinct()
-                .ToList();
-
-            var divisionIds = userAccessList
-                .Where(ua => ua.DivisionId != null) // Division-level access
-                .Select(ua => ua.DivisionId)
-                .Distinct()
-                .ToList();
+            // Get user access lists using shared helper
+            var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
 
             // Get projects based on user's access
             var query = _dbSet.AsQueryable();
@@ -188,14 +171,14 @@ namespace sigao.api.Repositories
             // Using the project's direct DirectionId field
             if (directionIds.Any())
             {
-                query = query.Where(p => directionIds.Contains(p.DirectionId));
+                query = query.Where(p => p.DirectionId != null && directionIds.Contains(p.DirectionId));
             }
 
             // Add conditions for division-level access
             // Using the project's direct DivisionId field
             if (divisionIds.Any())
             {
-                query = query.Where(p => divisionIds.Contains(p.DivisionId));
+                query = query.Where(p => p.DivisionId != null && divisionIds.Contains(p.DivisionId));
             }
 
             // If no conditions were added, user has no project access
