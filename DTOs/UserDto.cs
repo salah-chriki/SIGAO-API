@@ -9,6 +9,7 @@ namespace sigao.api.DTOs
         public bool IsActive { get; set; }
         public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
+        public List<UserProjectAccessDto> ProjectAccesses { get; set; } = new List<UserProjectAccessDto>();
 
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

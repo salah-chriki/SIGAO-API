@@ -91,6 +91,7 @@ namespace sigao.api.Services
             existing.IsActive = user.IsActive;
             existing.DirectionId = user.DirectionId;
             existing.DivisionId = user.DivisionId;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(existing);
         }
@@ -118,14 +119,11 @@ namespace sigao.api.Services
             existing.IsActive = updateUserRequest.IsActive;
             existing.DirectionId = updateUserRequest.DirectionId;
             existing.DivisionId = updateUserRequest.DivisionId;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(existing);
 
-            // Sync user project access if provided
-            if (updateUserRequest.ProjectAccesses.Any())
-            {
-                await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
-            }
+            await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
 
             _logger.LogInformation("Successfully updated user {UserId}", id);
         }

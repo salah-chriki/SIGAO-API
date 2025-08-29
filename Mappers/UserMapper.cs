@@ -26,6 +26,18 @@ namespace sigao.api.Mappers
                 userDto.DirectionId = user.Division.DirectionId;
             }
 
+            // Map ProjectAccesses
+            if (user.ProjectAccesses != null)
+            {
+                userDto.ProjectAccesses = user.ProjectAccesses.Select(pa => new UserProjectAccessDto
+                {
+                    Id = pa.Id,
+                    UserId = pa.UserId,
+                    DirectionId = pa.DirectionId,
+                    DivisionId = pa.DivisionId
+                }).ToList();
+            }
+
             return userDto;
         }
 
