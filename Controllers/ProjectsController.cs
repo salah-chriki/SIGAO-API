@@ -315,12 +315,13 @@ namespace sigao.api.Controllers
                 }
 
                 // Parse project data from JSON
-                Project project;
+                Project? project;
                 try
                 {
                     project = JsonSerializer.Deserialize<Project>(request.ProjectData, new JsonSerializerOptions
                     {
-                        PropertyNameCaseInsensitive = true
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
                     });
 
                     if (project == null)

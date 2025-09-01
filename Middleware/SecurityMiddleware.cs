@@ -91,7 +91,7 @@ namespace sigao.api.Middleware
                 "/health",
                 "/metrics",
                 "/favicon.ico",
-                "/files/",
+                "/uploads/documents",
                 "/swagger"
             };
 

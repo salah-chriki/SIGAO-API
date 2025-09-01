@@ -5,7 +5,7 @@ public class ProjectHistory : BaseEntity
     public DateTime Timestamp { get; set; }
     public string? ProjectId { get; set; } = string.Empty;
     public Project? Project { get; set;}
-    public string? UserId { get; set; } = string.Empty;
+    public string? UserId { get; set; }
     public User? User { get; set;}
     public string Action { get; set; } = string.Empty;
     public string Stage { get; set; } = string.Empty;

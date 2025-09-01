@@ -18,6 +18,7 @@ namespace sigao.api.Services
         private readonly IProjectHistoryService _historyService;
         private readonly IBidService _bidService;
         private readonly IDocumentService _documentService;
+        private readonly IDocumentManagementService _documentManagementService;
         private readonly IFileStorageService _fileStorageService;
         private readonly AppDbContext _context;
         private readonly ILogger<ProjectService> _logger;
@@ -28,6 +29,7 @@ namespace sigao.api.Services
             IProjectHistoryService historyService,
             IBidService bidService,
             IDocumentService documentService,
+            IDocumentManagementService documentManagementService,
             IFileStorageService fileStorageService,
             AppDbContext context,
             ILogger<ProjectService> logger
@@ -38,6 +40,7 @@ namespace sigao.api.Services
             _historyService = historyService;
             _bidService = bidService;
             _documentService = documentService;
+            _documentManagementService = documentManagementService;
             _fileStorageService = fileStorageService;
             _context = context;
             _logger = logger;
@@ -135,7 +138,8 @@ namespace sigao.api.Services
 
                 _propertiesService.UpdateProjectProperties(existing, projectDto);
                 _bidService.UpdateBids(existing, projectDto);
-                await _historyService.UpdateProjectHistory(projectDto);
+                await UpdateDocumentsAsync(id, projectDto);
+                await _historyService.AddProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
             }
             catch (Exception ex) when (ex is not KeyNotFoundException)
@@ -776,14 +780,21 @@ namespace sigao.api.Services
                     relativePath = normalizedFilePath.TrimStart('/');
                 }
                 
-                // The static file serving is configured to serve files from "uploads/documents" at "/files"
-                // So we need to remove the "uploads/documents" prefix from the relative path
+                // The static file serving is configured to serve files from "uploads/documents" at "/uploads/documents"
+                // If the relative path already contains the full path including "uploads/documents", use it directly
+                // Otherwise, we need to construct the proper path for the static file endpoint
+                string fileUrl;
                 if (relativePath.StartsWith("uploads/documents/", StringComparison.OrdinalIgnoreCase))
                 {
-                    relativePath = relativePath.Substring("uploads/documents/".Length);
+                    // Path already includes uploads/documents, use the relative path after removing it
+                    var pathAfterUploads = relativePath.Substring("uploads/documents/".Length);
+                    fileUrl = $"/uploads/documents/{pathAfterUploads}";
                 }
-                
-                var fileUrl = $"/files/{relativePath}";
+                else
+                {
+                    // Path doesn't include uploads/documents, assume it's just the file path within the uploads directory
+                    fileUrl = $"/uploads/documents/{relativePath}";
+                }
                 
                 _logger.LogDebug("Generated file URL: {FilePath} -> {FileUrl}", filePath, fileUrl);
                 return fileUrl;
@@ -792,8 +803,238 @@ namespace sigao.api.Services
             {
                 _logger.LogError(ex, "Error generating file URL for path: {FilePath}", filePath);
                 // Fallback to a basic URL structure using just the filename
-                return $"/files/{fileName}";
+                return $"/uploads/documents/{fileName}";
             }
+        }
+
+        /// <summary>
+        /// Updates documents associated with a project
+        /// This method handles document-related updates during project updates,
+        /// including metadata synchronization and conditional updates
+        /// </summary>
+        /// <param name="projectId">The project ID</param>
+        /// <param name="projectDto">The project DTO containing potential document updates</param>
+        private async Task UpdateDocumentsAsync(string projectId, ProjectDto projectDto)
+        {
+            try
+            {
+                _logger.LogInformation("Updating documents for project {ProjectId}", projectId);
+                
+                // Get current documents associated with the project
+                var daoDocuments = await _documentService.GetDaoDocumentsAsync(projectId);
+                var projectDocuments = await _documentService.GetProjectDocumentsAsync(projectId);
+                
+                var allDocuments = daoDocuments.Concat(projectDocuments).ToList();
+                var totalDocuments = allDocuments.Count;
+                
+                _logger.LogInformation("Found {TotalDocuments} documents for project {ProjectId} (DAO: {DaoCount}, Project: {ProjectCount})", 
+                    totalDocuments, projectId, daoDocuments.Count(), projectDocuments.Count());
+                
+                if (totalDocuments == 0)
+                {
+                    _logger.LogInformation("No documents found for project {ProjectId}, skipping document updates", projectId);
+                    return;
+                }
+                
+                // Example document update operations based on project changes
+                var documentsUpdated = 0;
+                
+                // 1. Update document categories based on project stage changes
+                if (await ShouldUpdateDocumentCategoriesForStage(projectDto.Stage))
+                {
+                    documentsUpdated += await UpdateDocumentCategoriesForStage(allDocuments, projectDto.Stage, projectId);
+                }
+                
+                // 2. Sync document metadata with project information
+                documentsUpdated += await SynchronizeDocumentMetadata(allDocuments, projectDto, projectId);
+                
+                // 3. Update document paths if needed (following memory specifications)
+                documentsUpdated += await UpdateDocumentPaths(allDocuments, projectId);
+                
+                // 4. Log summary of document updates
+                if (documentsUpdated > 0)
+                {
+                    _logger.LogInformation("Successfully updated {UpdatedCount} documents for project {ProjectId}", 
+                        documentsUpdated, projectId);
+                }
+                else
+                {
+                    _logger.LogInformation("No document updates required for project {ProjectId}", projectId);
+                }
+                
+                _logger.LogInformation("Successfully processed document updates for project {ProjectId}", projectId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to update documents for project {ProjectId}", projectId);
+                // Don't throw here to avoid breaking the entire project update
+                // Document updates are considered non-critical for project property updates
+            }
+        }
+        
+        /// <summary>
+        /// Determines if document categories should be updated based on project stage
+        /// </summary>
+        private Task<bool> ShouldUpdateDocumentCategoriesForStage(string stage)
+        {
+            // Business logic to determine if stage changes require document category updates
+            var stagesRequiringDocumentUpdates = new[] { "DAO", "Evaluation", "Contract", "Execution" };
+            return Task.FromResult(stagesRequiringDocumentUpdates.Contains(stage, StringComparer.OrdinalIgnoreCase));
+        }
+        
+        /// <summary>
+        /// Updates document categories based on project stage
+        /// </summary>
+        private async Task<int> UpdateDocumentCategoriesForStage(List<Document> documents, string stage, string projectId)
+        {
+            var updatedCount = 0;
+            
+            try
+            {
+                _logger.LogDebug("Updating document categories for project {ProjectId} stage {Stage}", projectId, stage);
+                
+                foreach (var document in documents)
+                {
+                    // Example: Update document category based on stage
+                    DocumentCategory? newCategory = stage.ToLowerInvariant() switch
+                    {
+                        "dao" when document.Category == DocumentCategory.Autre => DocumentCategory.DossierAppelOffres,
+                        "evaluation" when document.Category == DocumentCategory.Autre => DocumentCategory.SpecificationsFonctionnelles,
+                        "contract" when document.Category == DocumentCategory.Autre => DocumentCategory.Contrat,
+                        _ => null
+                    };
+                    
+                    if (newCategory.HasValue && newCategory.Value != document.Category)
+                    {
+                        var updateRequest = new UpdateDocumentRequest
+                        {
+                            Category = newCategory.Value
+                        };
+                        
+                        // For now, we'll use a system user ID - in a real scenario, this should be the actual user
+                        var systemUserId = "system";
+                        
+                        try
+                        {
+                            await _documentManagementService.UpdateDocumentMetadataAsync(document.Id, updateRequest, systemUserId);
+                            updatedCount++;
+                            _logger.LogDebug("Updated document {DocumentId} category to {NewCategory}", document.Id, newCategory.Value);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Failed to update category for document {DocumentId}", document.Id);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating document categories for project {ProjectId}", projectId);
+            }
+            
+            return updatedCount;
+        }
+        
+        /// <summary>
+        /// Synchronizes document metadata with project information
+        /// </summary>
+        private async Task<int> SynchronizeDocumentMetadata(List<Document> documents, ProjectDto projectDto, string projectId)
+        {
+            var updatedCount = 0;
+            
+            try
+            {
+                _logger.LogDebug("Synchronizing document metadata for project {ProjectId}", projectId);
+                
+                foreach (var document in documents)
+                {
+                    // Example: Update document descriptions to include project name
+                    var expectedDescription = $"Document for project: {projectDto.Name}";
+                    
+                    if (string.IsNullOrEmpty(document.Description) || 
+                        !document.Description.Contains(projectDto.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var updateRequest = new UpdateDocumentRequest
+                        {
+                            Description = expectedDescription
+                        };
+                        
+                        var systemUserId = "system";
+                        
+                        try
+                        {
+                            await _documentManagementService.UpdateDocumentMetadataAsync(document.Id, updateRequest, systemUserId);
+                            updatedCount++;
+                            _logger.LogDebug("Updated document {DocumentId} description", document.Id);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Failed to update description for document {DocumentId}", document.Id);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error synchronizing document metadata for project {ProjectId}", projectId);
+            }
+            
+            return updatedCount;
+        }
+        
+        /// <summary>
+        /// Updates document paths to ensure consistency with standardized '/uploads/documents' path
+        /// Following memory specification for document path standardization
+        /// </summary>
+        private async Task<int> UpdateDocumentPaths(List<Document> documents, string projectId)
+        {
+            var updatedCount = 0;
+            
+            try
+            {
+                _logger.LogDebug("Checking document paths for project {ProjectId}", projectId);
+                
+                foreach (var document in documents)
+                {
+                    // Check if document URL needs to be updated to follow standardized path
+                    if (!string.IsNullOrEmpty(document.Url) && !document.Url.Contains("/uploads/documents/"))
+                    {
+                        // Extract filename and reconstruct URL with standardized path
+                        var fileName = Path.GetFileName(document.Url);
+                        var standardizedUrl = $"/uploads/documents/{fileName}";
+                        
+                        if (document.Url != standardizedUrl)
+                        {
+                            try
+                            {
+                                // Update the document URL directly through DocumentService
+                                var updatedDocument = await _documentService.UpdateDocumentAsync(
+                                    document.Id,
+                                    document.Name,
+                                    standardizedUrl,
+                                    document.Size,
+                                    document.Category,
+                                    document.Type
+                                );
+                                
+                                updatedCount++;
+                                _logger.LogDebug("Updated document {DocumentId} URL from {OldUrl} to {NewUrl}", 
+                                    document.Id, document.Url, standardizedUrl);
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogWarning(ex, "Failed to update URL for document {DocumentId}", document.Id);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating document paths for project {ProjectId}", projectId);
+            }
+            
+            return updatedCount;
         }
 
         /// <summary>

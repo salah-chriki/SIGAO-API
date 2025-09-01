@@ -252,10 +252,12 @@ namespace sigao.api.Services
         {
             try
             {
+                var actualPath = ConvertUrlToFilePath(filePath);
+                
                 if (await FileExistsAsync(filePath))
                 {
-                    File.Delete(filePath);
-                    _logger.LogInformation("File deleted successfully: {FilePath}", filePath);
+                    File.Delete(actualPath);
+                    _logger.LogInformation("File deleted successfully: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
                     return true;
                 }
                 return false;
@@ -269,7 +271,27 @@ namespace sigao.api.Services
 
         public async Task<bool> FileExistsAsync(string filePath)
         {
-            return await Task.FromResult(File.Exists(filePath));
+            var actualPath = ConvertUrlToFilePath(filePath);
+            return await Task.FromResult(File.Exists(actualPath));
+        }
+
+        /// <summary>
+        /// Converts a web URL to a file system path
+        /// </summary>
+        private string ConvertUrlToFilePath(string urlOrPath)
+        {
+            // If it's already a file system path, return as-is
+            if (!urlOrPath.StartsWith("/uploads/documents", StringComparison.OrdinalIgnoreCase))
+            {
+                return urlOrPath;
+            }
+
+            // Convert URL to file system path
+            // Remove the "/uploads/documents" prefix and convert to file system path
+            var relativePath = urlOrPath.Substring("/uploads/documents".Length).TrimStart('/');
+            var filePath = Path.Combine(_options.StoragePath, relativePath);
+            
+            return filePath;
         }
 
         public string GenerateUniqueFileName(string originalFileName)
@@ -305,14 +327,16 @@ namespace sigao.api.Services
                     return null;
                 }
 
+                var actualPath = ConvertUrlToFilePath(filePath);
+                
                 if (!await FileExistsAsync(filePath))
                 {
-                    _logger.LogWarning("File not found: {FilePath}", filePath);
+                    _logger.LogWarning("File not found: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
                     return null;
                 }
 
-                _logger.LogDebug("Opening file stream for: {FilePath}", filePath);
-                return new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                _logger.LogDebug("Opening file stream for: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
+                return new FileStream(actualPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             }
             catch (Exception ex)
             {
@@ -330,12 +354,14 @@ namespace sigao.api.Services
                     return null;
                 }
 
+                var actualPath = ConvertUrlToFilePath(filePath);
+                
                 if (!await FileExistsAsync(filePath))
                 {
                     return null;
                 }
 
-                return new FileInfo(filePath);
+                return new FileInfo(actualPath);
             }
             catch (Exception ex)
             {
@@ -409,30 +435,32 @@ namespace sigao.api.Services
                     return null;
                 }
 
+                var actualPath = ConvertUrlToFilePath(filePath);
+
                 // Prevent path traversal attacks
-                if (!IsPathTraversalSafe(filePath))
+                if (!IsPathTraversalSafe(actualPath))
                 {
-                    _logger.LogWarning("Path traversal attempt detected: {FilePath}", filePath);
+                    _logger.LogWarning("Path traversal attempt detected: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
                     return null;
                 }
 
                 // Ensure file is within allowed storage directory
-                var fullPath = Path.GetFullPath(filePath);
+                var fullPath = Path.GetFullPath(actualPath);
                 var storagePath = Path.GetFullPath(_options.StoragePath);
                 if (!fullPath.StartsWith(storagePath, StringComparison.OrdinalIgnoreCase))
                 {
-                    _logger.LogWarning("File access outside storage directory attempted: {FilePath}", filePath);
+                    _logger.LogWarning("File access outside storage directory attempted: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
                     return null;
                 }
 
                 if (!await FileExistsAsync(filePath))
                 {
-                    _logger.LogWarning("Secure file access - file not found: {FilePath}", filePath);
+                    _logger.LogWarning("Secure file access - file not found: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
                     return null;
                 }
 
-                _logger.LogDebug("Opening secure file stream for: {FilePath} (User: {UserId})", filePath, userId ?? "Anonymous");
-                return new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                _logger.LogDebug("Opening secure file stream for: {FilePath} (Actual: {ActualPath}) (User: {UserId})", filePath, actualPath, userId ?? "Anonymous");
+                return new FileStream(actualPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             }
             catch (Exception ex)
             {

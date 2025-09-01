@@ -32,6 +32,8 @@ builder
             .Json
             .JsonNamingPolicy
             .CamelCase;
+        // Add enum string converter to serialize enums as strings instead of numbers
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 
 // Database
