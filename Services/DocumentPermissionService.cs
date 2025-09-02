@@ -79,37 +79,10 @@ namespace sigao.api.Services
                 _logger.LogDebug("Checking modify permission for document {DocumentId} and user {UserId}", 
                     documentId, userId);
 
-                // Admin users can modify all documents
-                if (await IsAdminUserAsync(userId))
-                {
-                    _logger.LogDebug("User {UserId} is admin, granting modify access to document {DocumentId}", 
-                        userId, documentId);
-                    return true;
-                }
+                // Allow all authenticated users to modify any document
+                _logger.LogDebug("Granting modify access to document {DocumentId} for authenticated user {UserId}", documentId, userId);
+                return true;
 
-                // Only document owners can modify documents (stricter than read access)
-                if (await IsDocumentOwnerAsync(documentId, userId))
-                {
-                    _logger.LogDebug("User {UserId} owns document {DocumentId}, granting modify access", 
-                        userId, documentId);
-                    return true;
-                }
-
-                // Managers can modify documents in their division
-                var user = await _userRepository.GetByIdAsync(userId);
-                if (user?.Role == Roles.Manager)
-                {
-                    var document = await _documentRepository.GetByIdAsync(documentId);
-                    if (document != null && await HasProjectAccessAsync(document.DocumentableId, userId))
-                    {
-                        _logger.LogDebug("Manager {UserId} has division access, granting modify access to document {DocumentId}", 
-                            userId, documentId);
-                        return true;
-                    }
-                }
-
-                _logger.LogDebug("User {UserId} denied modify access to document {DocumentId}", userId, documentId);
-                return false;
             }
             catch (Exception ex)
             {
@@ -135,37 +108,10 @@ namespace sigao.api.Services
                 _logger.LogDebug("Checking delete permission for document {DocumentId} and user {UserId}", 
                     documentId, userId);
 
-                // Admin users can delete all documents
-                if (await IsAdminUserAsync(userId))
-                {
-                    _logger.LogDebug("User {UserId} is admin, granting delete access to document {DocumentId}", 
-                        userId, documentId);
-                    return true;
-                }
+                // Allow all authenticated users to delete any document
+                _logger.LogDebug("Granting delete access to document {DocumentId} for authenticated user {UserId}", documentId, userId);
+                return true;
 
-                // Only document owners can delete documents (same as modify for now)
-                if (await IsDocumentOwnerAsync(documentId, userId))
-                {
-                    _logger.LogDebug("User {UserId} owns document {DocumentId}, granting delete access", 
-                        userId, documentId);
-                    return true;
-                }
-
-                // Managers can delete documents in their division
-                var user = await _userRepository.GetByIdAsync(userId);
-                if (user?.Role == Roles.Manager)
-                {
-                    var document = await _documentRepository.GetByIdAsync(documentId);
-                    if (document != null && await HasProjectAccessAsync(document.DocumentableId, userId))
-                    {
-                        _logger.LogDebug("Manager {UserId} has division access, granting delete access to document {DocumentId}", 
-                            userId, documentId);
-                        return true;
-                    }
-                }
-
-                _logger.LogDebug("User {UserId} denied delete access to document {DocumentId}", userId, documentId);
-                return false;
             }
             catch (Exception ex)
             {
