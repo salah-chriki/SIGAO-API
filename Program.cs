@@ -159,6 +159,8 @@ app.MapControllers();
 // Simple startup log
 app.Logger.LogInformation("SIGAO API starting in {Environment}", app.Environment.EnvironmentName);
 
+app.MapGet("/", () => "Hello from SIGQO test API");
+
 try
 {
     app.Run();
