@@ -179,12 +179,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Add security middleware
-app.UseMiddleware<sigao.api.Middleware.SecurityMiddleware>();
-
-// Add document API exception handling middleware
-app.UseMiddleware<sigao.api.Middleware.DocumentApiExceptionMiddleware>();
-
 // Configure static file serving for uploaded documents
 var documentOptions = builder.Configuration.GetSection("DocumentManagement").Get<sigao.api.Models.DocumentManagementOptions>();
 var storagePath = documentOptions?.StoragePath ?? builder.Configuration.GetSection("FileStorage")["StoragePath"];
@@ -204,8 +198,17 @@ if (!string.IsNullOrEmpty(storagePath))
 }
 
 app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+
+// Authentication and authorization must come before security middleware
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Add security middleware after authentication
+app.UseMiddleware<sigao.api.Middleware.SecurityMiddleware>();
+
+// Add document API exception handling middleware
+app.UseMiddleware<sigao.api.Middleware.DocumentApiExceptionMiddleware>();
+
 app.MapControllers();
 
 // Map SignalR hubs

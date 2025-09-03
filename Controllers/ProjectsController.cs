@@ -33,14 +33,16 @@ namespace sigao.api.Controllers
         {
             try
             {
-                _logger.LogInformation("Retrieving all projects");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving all projects", currentUserId);
                 var projects = await _projectService.GetAllAsync();
-                _logger.LogInformation("Retrieved {ProjectCount} projects", projects.Count());
+                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects", currentUserId, projects.Count());
                 return Ok(projects);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving all projects");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving all projects", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -50,14 +52,16 @@ namespace sigao.api.Controllers
         {
             try
             {
-                _logger.LogInformation("Retrieving all projects for KPIs");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving all projects for KPIs", currentUserId);
                 var projectsForKpis = await _projectService.GetProjectsForKpis();
-                _logger.LogInformation("Retrieved {ProjectCount} projects for KPIs", projectsForKpis.Count());
+                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for KPIs", currentUserId, projectsForKpis.Count());
                 return Ok(projectsForKpis);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving all projects for KPIs");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving all projects for KPIs", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -67,21 +71,23 @@ namespace sigao.api.Controllers
         {
             try
             {
-                _logger.LogInformation("Retrieving project with ID: {ProjectId}", id);
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving project with ID: {ProjectId}", currentUserId, id);
                 var project = await _projectService.GetByIdAsync(id);
 
                 if (project == null)
                 {
-                    _logger.LogWarning("Project with ID: {ProjectId} not found", id);
+                    _logger.LogWarning("[User: {UserId}] Project with ID: {ProjectId} not found", currentUserId, id);
                     return NotFound();
                 }
 
-                _logger.LogInformation("Successfully retrieved project {ProjectId}", id);
+                _logger.LogInformation("[User: {UserId}] Successfully retrieved project {ProjectId}", currentUserId, id);
                 return Ok(project);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving project with ID: {ProjectId}", id);
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving project with ID: {ProjectId}", currentUserId, id);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -91,11 +97,20 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 var project = await _projectService.GetWithDetailsAsync(id);
-                return project == null ? NotFound() : Ok(project);
+                if (project == null) 
+                {
+                    _logger.LogWarning("[User: {UserId}] Project with ID: {ProjectId} not found for details", currentUserId, id);
+                    return NotFound();
+                }
+                _logger.LogInformation("[User: {UserId}] Successfully retrieved project details for {ProjectId}", currentUserId, id);
+                return Ok(project);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving project details with ID: {ProjectId}", currentUserId, id);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -105,11 +120,16 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving projects for project master: {ProjectMasterId}", currentUserId, projectMasterId);
                 var projects = await _projectService.GetByProjectMasterAsync(projectMasterId);
+                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for project master: {ProjectMasterId}", currentUserId, projects.Count(), projectMasterId);
                 return Ok(projects);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving projects for project master: {ProjectMasterId}", currentUserId, projectMasterId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -122,14 +142,19 @@ namespace sigao.api.Controllers
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 if (string.IsNullOrEmpty(currentUserId))
                 {
+                    _logger.LogWarning("[User: anonymous] Invalid user token for my-projects endpoint");
                     return BadRequest("Invalid user token");
                 }
 
+                _logger.LogInformation("[User: {UserId}] Retrieving my projects", currentUserId);
                 var projects = await _projectService.GetByInitiatorAsync(currentUserId);
+                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} my projects", currentUserId, projects.Count());
                 return Ok(projects);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving my projects", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -139,11 +164,16 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving projects for initiator: {InitiatorId}", currentUserId, initiatorId);
                 var projects = await _projectService.GetByInitiatorAsync(initiatorId);
+                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for initiator: {InitiatorId}", currentUserId, projects.Count(), initiatorId);
                 return Ok(projects);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving projects for initiator: {InitiatorId}", currentUserId, initiatorId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -153,11 +183,16 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving projects for stage: {Stage}", currentUserId, stage);
                 var projects = await _projectService.GetByStageAsync(stage);
+                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for stage: {Stage}", currentUserId, projects.Count(), stage);
                 return Ok(projects);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving projects for stage: {Stage}", currentUserId, stage);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -167,17 +202,20 @@ namespace sigao.api.Controllers
         {
             try
             {
-                _logger.LogInformation("Retrieving admin summary for all projects");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving admin summary for all projects", currentUserId);
                 var adminSummary = await _projectService.GetAdminSummaryAsync();
                 _logger.LogInformation(
-                    "Retrieved admin summary for {ProjectCount} projects",
+                    "[User: {UserId}] Retrieved admin summary for {ProjectCount} projects",
+                    currentUserId,
                     adminSummary.Count()
                 );
                 return Ok(adminSummary);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving admin summary for projects");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving admin summary for projects", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -187,13 +225,16 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation(
-                    "Retrieving DAO summary for direction: {DirectionId}",
+                    "[User: {UserId}] Retrieving DAO summary for direction: {DirectionId}",
+                    currentUserId,
                     directionId
                 );
                 var daoSummary = await _projectService.GetDirectionDaoSummaryAsync(directionId);
                 _logger.LogInformation(
-                    "Retrieved DAO summary for {ProjectCount} projects in direction {DirectionId}",
+                    "[User: {UserId}] Retrieved DAO summary for {ProjectCount} projects in direction {DirectionId}",
+                    currentUserId,
                     daoSummary.Count(),
                     directionId
                 );
@@ -201,9 +242,11 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(
                     ex,
-                    "Error retrieving DAO summary for direction {DirectionId}",
+                    "[User: {UserId}] Error retrieving DAO summary for direction {DirectionId}",
+                    currentUserId,
                     directionId
                 );
                 return StatusCode(500, $"Internal server error: {ex.Message}");
@@ -215,27 +258,31 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation(
-                    "Retrieving DAO detail summary for project: {ProjectId}",
+                    "[User: {UserId}] Retrieving DAO detail summary for project: {ProjectId}",
+                    currentUserId,
                     id
                 );
                 var daoDetail = await _projectService.GetDaoDetailSummaryAsync(id);
 
                 if (daoDetail == null)
                 {
-                    _logger.LogWarning("Project with ID: {ProjectId} not found for DAO detail", id);
+                    _logger.LogWarning("[User: {UserId}] Project with ID: {ProjectId} not found for DAO detail", currentUserId, id);
                     return NotFound();
                 }
 
                 _logger.LogInformation(
-                    "Successfully retrieved DAO detail for project {ProjectId}",
+                    "[User: {UserId}] Successfully retrieved DAO detail for project {ProjectId}",
+                    currentUserId,
                     id
                 );
                 return Ok(daoDetail);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving DAO detail for project {ProjectId}", id);
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving DAO detail for project {ProjectId}", currentUserId, id);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -253,8 +300,10 @@ namespace sigao.api.Controllers
                     return BadRequest("DirectionId and DivisionId are required");
                 }
 
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation(
-                    "Retrieving process overview for direction: {DirectionId}, division: {DivisionId}",
+                    "[User: {UserId}] Retrieving process overview for direction: {DirectionId}, division: {DivisionId}",
+                    currentUserId,
                     directionId,
                     divisionId
                 );
@@ -263,7 +312,8 @@ namespace sigao.api.Controllers
                     divisionId
                 );
                 _logger.LogInformation(
-                    "Successfully retrieved process overview for direction {DirectionId}, division {DivisionId}",
+                    "[User: {UserId}] Successfully retrieved process overview for direction {DirectionId}, division {DivisionId}",
+                    currentUserId,
                     directionId,
                     divisionId
                 );
@@ -271,9 +321,11 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(
                     ex,
-                    "Error retrieving process overview for direction {DirectionId}, division {DivisionId}",
+                    "[User: {UserId}] Error retrieving process overview for direction {DirectionId}, division {DivisionId}",
+                    currentUserId,
                     directionId,
                     divisionId
                 );
@@ -286,15 +338,22 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Creating new project", currentUserId);
                 var created = await _projectService.CreateAsync(project);
+                _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId}", currentUserId, created.Id);
                 return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
             }
             catch (ArgumentException ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogWarning("[User: {UserId}] Validation error creating project: {ErrorMessage}", currentUserId, ex.Message);
                 return BadRequest(ex.Message);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error creating project", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -304,13 +363,14 @@ namespace sigao.api.Controllers
         {
             try
             {
-                _logger.LogInformation("Creating project with documents. Document count: {DocumentCount}", 
-                    request.Documents?.Count ?? 0);
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Creating project with documents. Document count: {DocumentCount}", 
+                    currentUserId, request.Documents?.Count ?? 0);
 
                 // Validate the request
                 if (!ModelState.IsValid)
                 {
-                    _logger.LogWarning("Invalid model state for project creation with documents");
+                    _logger.LogWarning("[User: {UserId}] Invalid model state for project creation with documents", currentUserId);
                     return BadRequest(ModelState);
                 }
 
@@ -326,13 +386,13 @@ namespace sigao.api.Controllers
 
                     if (project == null)
                     {
-                        _logger.LogWarning("Failed to deserialize project data");
+                        _logger.LogWarning("[User: {UserId}] Failed to deserialize project data", currentUserId);
                         return BadRequest("Invalid project data format");
                     }
                 }
                 catch (JsonException ex)
                 {
-                    _logger.LogWarning(ex, "Failed to parse project JSON data");
+                    _logger.LogWarning(ex, "[User: {UserId}] Failed to parse project JSON data", currentUserId);
                     return BadRequest("Invalid JSON format in project data");
                 }
 
@@ -346,7 +406,7 @@ namespace sigao.api.Controllers
                         // Validate file
                         if (file == null || file.Length == 0)
                         {
-                            _logger.LogWarning("Empty file found at index {Index}", i);
+                            _logger.LogWarning("[User: {UserId}] Empty file found at index {Index}", currentUserId, i);
                             return BadRequest($"File at index {i} is empty or null");
                         }
 
@@ -356,16 +416,16 @@ namespace sigao.api.Controllers
                             var categoryString = request.DocumentCategories[i];
                             
                             // Log the exact category string for debugging
-                            _logger.LogInformation("Received category string: '{Category}' (Length: {Length}) at index {Index}", 
-                                categoryString, 
+                            _logger.LogInformation("[User: {UserId}] Received category string: '{Category}' (Length: {Length}) at index {Index}", 
+                                currentUserId, categoryString, 
                                 categoryString?.Length ?? 0, 
                                 i);
                             
                             if (!DocumentCategoryValidator.TryParseCategory(categoryString, out _))
                             {
                                 var validCategories = DocumentCategoryValidator.GetValidCategoryNames();
-                                _logger.LogWarning("Invalid document category: '{Category}' at index {Index}. Valid categories: {ValidCategories}", 
-                                    categoryString, i, string.Join(", ", validCategories));
+                                _logger.LogWarning("[User: {UserId}] Invalid document category: '{Category}' at index {Index}. Valid categories: {ValidCategories}", 
+                                    currentUserId, categoryString, i, string.Join(", ", validCategories));
                                 return BadRequest($"Invalid document category '{categoryString}' at index {i}. Valid categories: {string.Join(", ", validCategories)}");
                             }
                         }
@@ -375,24 +435,27 @@ namespace sigao.api.Controllers
                 // Create project with documents using file storage integration
                 var createdProject = await _projectService.CreateWithDocumentsAsync(project, request.Documents ?? new FormFileCollection(), request.DocumentCategories);
                 
-                _logger.LogInformation("Successfully created project {ProjectId} with {DocumentCount} documents", 
-                    createdProject.Id, request.Documents?.Count ?? 0);
+                _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId} with {DocumentCount} documents", 
+                    currentUserId, createdProject.Id, request.Documents?.Count ?? 0);
 
                 return CreatedAtAction(nameof(Get), new { id = createdProject.Id }, createdProject);
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning(ex, "Validation error creating project with documents");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogWarning(ex, "[User: {UserId}] Validation error creating project with documents", currentUserId);
                 return BadRequest(ex.Message);
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning(ex, "Invalid operation creating project with documents");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogWarning(ex, "[User: {UserId}] Invalid operation creating project with documents", currentUserId);
                 return BadRequest(ex.Message);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating project with documents");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error creating project with documents", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -402,19 +465,28 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Updating project {ProjectId}", currentUserId, id);
                 await _projectService.UpdateAsync(id, projectDto);
+                _logger.LogInformation("[User: {UserId}] Successfully updated project {ProjectId}", currentUserId, id);
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogWarning("[User: {UserId}] Project {ProjectId} not found for update", currentUserId, id);
                 return NotFound(ex.Message);
             }
             catch (ArgumentException ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogWarning("[User: {UserId}] Validation error updating project {ProjectId}: {ErrorMessage}", currentUserId, id, ex.Message);
                 return BadRequest(ex.Message);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error updating project {ProjectId}", currentUserId, id);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -424,15 +496,22 @@ namespace sigao.api.Controllers
         {
             try
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Deleting project {ProjectId}", currentUserId, id);
                 await _projectService.DeleteAsync(id);
+                _logger.LogInformation("[User: {UserId}] Successfully deleted project {ProjectId}", currentUserId, id);
                 return NoContent();
             }
             catch (KeyNotFoundException ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogWarning("[User: {UserId}] Project {ProjectId} not found for deletion", currentUserId, id);
                 return NotFound(ex.Message);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error deleting project {ProjectId}", currentUserId, id);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -442,13 +521,16 @@ namespace sigao.api.Controllers
         {
             try
             {
-                _logger.LogInformation("Retrieving recent history");
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving recent history with limit {Limit}", currentUserId, limit);
                 var history = await _projectService.GetRecentHistory(limit);
-                _logger.LogInformation("Retrieved {HistoryCount} history records", history.Count());
+                _logger.LogInformation("[User: {UserId}] Retrieved {HistoryCount} history records", currentUserId, history.Count());
                 return Ok(history);
             }
             catch (Exception ex)
             {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving recent history", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }

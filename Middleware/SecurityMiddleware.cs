@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using sigao.api.Models;
@@ -66,16 +67,19 @@ namespace sigao.api.Middleware
                     return;
                 }
 
-                // IP-based access logging
-                if (_options.EnableAccessLogging)
-                {
-                    LogAccess(context);
-                }
-
                 // Add security headers
                 AddSecurityHeaders(context);
 
+                // Store the access log information to be logged after authentication
+                var accessLogInfo = CaptureAccessLogInfo(context);
+
                 await _next(context);
+
+                // IP-based access logging after authentication has been processed
+                if (_options.EnableAccessLogging)
+                {
+                    LogAccess(accessLogInfo, context);
+                }
             }
             catch (Exception ex)
             {
@@ -226,15 +230,51 @@ namespace sigao.api.Middleware
             response.Headers.Remove("Server");
         }
 
-        private void LogAccess(HttpContext context)
+        private (string method, string path, string clientId, string userAgent) CaptureAccessLogInfo(HttpContext context)
         {
             var clientId = GetClientIdentifier(context);
             var userAgent = context.Request.Headers["User-Agent"].FirstOrDefault() ?? "Unknown";
             var method = context.Request.Method;
             var path = context.Request.Path;
 
-            _logger.LogInformation("Access: {Method} {Path} from {ClientId} ({UserAgent})",
-                method, path, clientId, userAgent);
+            return (method, path, clientId, userAgent);
+        }
+
+        private void LogAccess((string method, string path, string clientId, string userAgent) accessLogInfo, HttpContext context)
+        {
+            var userId = GetUserIdentifier(context);
+            
+            // Changed format to avoid potential duplication with external logging configurations
+            _logger.LogInformation("User {UserId} accessed {Method} {Path} from {ClientId} ({UserAgent})",
+                userId, accessLogInfo.method, accessLogInfo.path, accessLogInfo.clientId, accessLogInfo.userAgent);
+        }
+
+        private string GetUserIdentifier(HttpContext context)
+        {
+            // Try to get the user ID from JWT claims
+            if (context.User?.Identity?.IsAuthenticated == true)
+            {
+                var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    return userId;
+                }
+
+                // Fallback to other common claim types
+                var userIdClaim = context.User.FindFirst("sub")?.Value ?? 
+                                 context.User.FindFirst("userid")?.Value ?? 
+                                 context.User.FindFirst("id")?.Value;
+                if (!string.IsNullOrEmpty(userIdClaim))
+                {
+                    return userIdClaim;
+                }
+
+                // If we have claims but no user ID, show as authenticated but unknown
+                return "authenticated-user";
+            }
+
+            // No authentication or anonymous access
+            return "anonymous";
         }
 
         private string GetClientIdentifier(HttpContext context)

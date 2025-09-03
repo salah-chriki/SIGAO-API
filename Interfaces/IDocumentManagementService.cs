@@ -47,5 +47,14 @@ namespace sigao.api.Interfaces
         /// <param name="userId">The ID of the user to check modify access for</param>
         /// <returns>True if the user can modify the document</returns>
         Task<bool> CanUserModifyDocumentAsync(string documentId, string userId);
+
+        /// <summary>
+        /// Replaces a document file while keeping existing metadata
+        /// </summary>
+        /// <param name="documentId">The ID of the document to replace</param>
+        /// <param name="newFile">The new file to replace the existing one</param>
+        /// <param name="userId">The ID of the user performing the replacement</param>
+        /// <returns>Updated document DTO</returns>
+        Task<DocumentDto> ReplaceDocumentFileAsync(string documentId, IFormFile newFile, string userId);
     }
 }

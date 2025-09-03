@@ -21,6 +21,7 @@ namespace sigao.api.Controllers
         private readonly IDocumentSearchService _documentSearchService;
         private readonly IDocumentRepository _documentRepository;
         private readonly IDocumentService _documentService;
+        private readonly IFileStorageService _fileStorageService;
         private readonly ILogger<DocumentsController> _logger;
 
         public DocumentsController(
@@ -29,6 +30,7 @@ namespace sigao.api.Controllers
             IDocumentSearchService documentSearchService,
             IDocumentRepository documentRepository,
             IDocumentService documentService,
+            IFileStorageService fileStorageService,
             ILogger<DocumentsController> logger)
         {
             _documentManagementService = documentManagementService;
@@ -36,7 +38,177 @@ namespace sigao.api.Controllers
             _documentSearchService = documentSearchService;
             _documentRepository = documentRepository;
             _documentService = documentService;
+            _fileStorageService = fileStorageService;
             _logger = logger;
+        }
+
+        /// <summary>
+        /// Uploads a new document with file validation and storage
+        /// </summary>
+        /// <param name="request">The upload request containing file and metadata</param>
+        /// <returns>Created document or error response</returns>
+        [HttpPost("upload")]
+        public async Task<IActionResult> UploadDocument([FromForm] UploadDocumentRequest request)
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                {
+                    _logger.LogWarning("Upload attempt without valid user ID");
+                    return BadRequest(new { error = new { code = "INVALID_USER_TOKEN", message = "Invalid user token" } });
+                }
+
+                // Validate the request
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning("Invalid model state for document upload by user {UserId}", currentUserId);
+                    return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "Invalid upload request", details = ModelState } });
+                }
+
+                // Validate file
+                if (request.File == null || request.File.Length == 0)
+                {
+                    _logger.LogWarning("Empty file upload attempt by user {UserId}", currentUserId);
+                    return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "File is required and cannot be empty" } });
+                }
+
+                _logger.LogInformation("User {UserId} uploading document: {DocumentName} ({FileSize} bytes) for DAO {DaoId}", 
+                    currentUserId, request.Name, request.File.Length, request.DaoId);
+
+                // Store the file using FileStorageService
+                var storageResult = await _fileStorageService.StoreFileAsync(request.File, $"documents/{request.DaoId}");
+                
+                if (!storageResult.Success)
+                {
+                    _logger.LogError("File storage failed for document {DocumentName} by user {UserId}: {ErrorMessage}", 
+                        request.Name, currentUserId, storageResult.ErrorMessage);
+                    return StatusCode(500, new { error = new { code = storageResult.ErrorCode, message = storageResult.ErrorMessage } });
+                }
+
+                // Generate accessible URL for the stored file
+                var fileUrl = GenerateFileUrl(storageResult.FilePath!, storageResult.FileName!);
+
+                // Create document record in database
+                var createDocumentRequest = new CreateDocumentRequest
+                {
+                    Name = request.Name,
+                    Url = fileUrl,
+                    Size = request.File.Length,
+                    Category = request.Category,
+                    Type = request.File.ContentType,
+                    DaoId = request.DaoId
+                };
+
+                var createdDocument = await _documentService.CreateDocumentAsync(createDocumentRequest);
+                var documentDto = DocumentMapper.ToDto(createdDocument);
+
+                _logger.LogInformation("Successfully uploaded document {DocumentId} for user {UserId}", 
+                    createdDocument.Id, currentUserId);
+
+                return CreatedAtAction(nameof(GetDocumentsByDaoId), new { daoId = request.DaoId }, new
+                {
+                    success = true,
+                    document = documentDto,
+                    message = "Document uploaded successfully"
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning("Validation error uploading document by user {UserId}: {Message}", 
+                    User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
+                return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogError(ex, "Operation error uploading document by user {UserId}", 
+                    User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+                return StatusCode(500, new { error = new { code = "OPERATION_ERROR", message = ex.Message } });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error uploading document by user {UserId}", 
+                    User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+                return StatusCode(500, new { error = new { code = "SERVER_ERROR", message = "Internal server error occurred" } });
+            }
+        }
+
+        /// <summary>
+        /// Replaces a document file while keeping existing metadata
+        /// </summary>
+        /// <param name="documentId">The ID of the document to replace</param>
+        /// <param name="request">The replacement request containing the new file</param>
+        /// <returns>Updated document or error response</returns>
+        [HttpPut("{documentId}/replace-file")]
+        public async Task<IActionResult> ReplaceDocumentFile(string documentId, [FromForm] ReplaceDocumentFileRequest request)
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(currentUserId))
+                {
+                    _logger.LogWarning("Replace file attempt without valid user ID for document {DocumentId}", documentId);
+                    return BadRequest(new { error = new { code = "INVALID_USER_TOKEN", message = "Invalid user token" } });
+                }
+
+                // Validate the request
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning("Invalid model state for document {DocumentId} file replacement by user {UserId}", documentId, currentUserId);
+                    return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "Invalid request data", details = ModelState } });
+                }
+
+                // Validate file
+                if (request.File == null || request.File.Length == 0)
+                {
+                    _logger.LogWarning("Empty file replacement attempt for document {DocumentId} by user {UserId}", documentId, currentUserId);
+                    return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "File is required and cannot be empty" } });
+                }
+
+                _logger.LogInformation("User {UserId} attempting to replace file for document {DocumentId} with {FileName} ({FileSize} bytes)", 
+                    currentUserId, documentId, request.File.FileName, request.File.Length);
+
+                var updatedDocument = await _documentManagementService.ReplaceDocumentFileAsync(documentId, request.File, currentUserId);
+
+                _logger.LogInformation("Successfully replaced file for document {DocumentId} by user {UserId}", documentId, currentUserId);
+
+                return Ok(new
+                {
+                    success = true,
+                    document = updatedDocument,
+                    message = "Document file replaced successfully"
+                });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning("Document {DocumentId} not found for file replacement by user {UserId}: {Message}", 
+                    documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
+                return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = ex.Message } });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning("Permission denied for document {DocumentId} file replacement by user {UserId}: {Message}", 
+                    documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
+                return Forbid();
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning("Validation error replacing file for document {DocumentId} by user {UserId}: {Message}", 
+                    documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
+                return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogError(ex, "Operation error replacing file for document {DocumentId} by user {UserId}", 
+                    documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+                return StatusCode(500, new { error = new { code = "OPERATION_ERROR", message = ex.Message } });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error replacing file for document {DocumentId} by user {UserId}", 
+                    documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+                return StatusCode(500, new { error = new { code = "SERVER_ERROR", message = "Internal server error occurred" } });
+            }
         }
 
         /// <summary>
@@ -454,6 +626,43 @@ namespace sigao.api.Controllers
             {
                 _logger.LogError(ex, "Error retrieving documents for DAO {DaoId}", daoId);
                 return StatusCode(500, new { error = new { code = "SERVER_ERROR", message = "Internal server error occurred" } });
+            }
+        }
+
+        /// <summary>
+        /// Generates a publicly accessible URL for a stored file
+        /// </summary>
+        /// <param name="filePath">The stored file path</param>
+        /// <param name="fileName">The file name</param>
+        /// <returns>Accessible URL for the file</returns>
+        private string GenerateFileUrl(string filePath, string fileName)
+        {
+            try
+            {
+                // Convert file path to URL path
+                var relativePath = Path.GetRelativePath(_fileStorageService.GetType().Assembly.Location, filePath)
+                    .Replace('\\', '/');
+                
+                // Check if the path already contains the uploads/documents pattern
+                if (filePath.Contains("uploads") && filePath.Contains("documents"))
+                {
+                    // Extract the part after uploads/documents
+                    var uploadsIndex = filePath.IndexOf("uploads", StringComparison.OrdinalIgnoreCase);
+                    if (uploadsIndex >= 0)
+                    {
+                        var pathFromUploads = filePath.Substring(uploadsIndex).Replace('\\', '/');
+                        return $"/{pathFromUploads}";
+                    }
+                }
+                
+                // Otherwise, construct the proper path for the static file endpoint
+                return $"/uploads/documents/{fileName}";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error generating file URL for path: {FilePath}", filePath);
+                // Fallback to a basic URL structure using just the filename
+                return $"/uploads/documents/{fileName}";
             }
         }
     }
