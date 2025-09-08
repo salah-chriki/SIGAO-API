@@ -20,6 +20,9 @@ namespace sigao.api.Services
         public int MaxFailedAttempts { get; set; } = 5;
         public int LockoutDurationMinutes { get; set; } = 15;
         public PasswordComplexityOptions PasswordComplexity { get; set; } = new();
+        // Password expiration settings
+        public int PasswordExpirationDays { get; set; } = 90; // Default to 90 days
+        public int PasswordExpirationWarningDays { get; set; } = 7; // Warn 7 days before expiration
     }
 
     public class PasswordService : IPasswordService

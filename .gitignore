@@ -43,3 +43,12 @@ _ReSharper*/
 
 docker-compose.yml
 SIGAO-API.sln
+
+# Markdown files
+*.md
+
+# Kiro files
+*.kiro
+
+# Uploads folder
+uploads/

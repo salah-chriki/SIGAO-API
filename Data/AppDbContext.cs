@@ -19,6 +19,18 @@ namespace sigao.api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Configure User entity
+            modelBuilder.Entity<User>(entity =>
+            {
+                entity.Property(e => e.PasswordLastChangedAt)
+                      .IsRequired(false)
+                      .HasColumnType("datetime2");
+                
+                entity.Property(e => e.ForcePasswordChange)
+                      .IsRequired()
+                      .HasDefaultValue(false);
+            });
+
             // Project owns Dao (one-to-one, separate table)
             modelBuilder.Entity<Project>().OwnsOne(p => p.Dao, dao =>
             {
@@ -84,4 +96,4 @@ namespace sigao.api.Data
 
         }
     }
-} 
+}

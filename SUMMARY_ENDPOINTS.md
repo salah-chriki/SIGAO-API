@@ -106,6 +106,20 @@ interface DaoDetailSummary {
 }
 ```
 
+## 6. Password Expiration Endpoints
+**Endpoint:** `GET /api/auth/password-status`
+**Role Required:** Authenticated
+**Response:** `PasswordStatusResponse`
+```typescript
+interface PasswordStatusResponse {
+  passwordLastChanged: Date;
+  daysUntilExpiration: number;
+  isExpired: boolean;
+  needsChange: boolean;
+  warning: boolean;
+}
+```
+
 ## Implementation Details
 
 ### DTOs Created:
@@ -114,6 +128,7 @@ interface DaoDetailSummary {
 - `ProcessOverviewSummaryDto.cs`
 - `DirectionDaoSummaryDto.cs`
 - `DaoDetailSummaryDto.cs`
+- `PasswordStatusResponse.cs`
 
 ### Service Methods Added:
 - `IUserService.GetUserSummaryAsync()`
@@ -138,6 +153,7 @@ interface DaoDetailSummary {
 - `ProjectsController.GetDirectionDaoSummary()` - GET /api/projects/direction/{directionId}/dao-summary
 - `ProjectsController.GetDaoDetailSummary()` - GET /api/projects/{id}/dao-detail
 - `ProjectsController.GetProcessOverview()` - GET /api/projects/process-overview
+- `AuthController.GetPasswordStatus()` - GET /api/auth/password-status
 
 ## Notes:
 1. All endpoints include proper error handling and logging
@@ -145,5 +161,6 @@ interface DaoDetailSummary {
 3. The Execution and Payment models are currently commented out, so those fields return null for now
 4. The process overview calculation includes basic logic for delayed projects (>30 days) and average processing time
 5. All endpoints follow the existing patterns in the codebase for consistency
-
-The build completed successfully with only minor warnings that don't affect functionality.
+6. Password expiration feature includes configurable expiration periods and warning periods
+7. Users with expired passwords are prevented from logging in until they change their password
+8. Admins can force password changes for users by setting the ForcePasswordChange flag
