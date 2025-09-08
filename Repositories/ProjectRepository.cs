@@ -4,6 +4,7 @@ using sigao.api.Data;
 using sigao.api.Models;
 using System.Linq.Expressions;
 using sigao.api.DTOs;
+using sigao.api.Utilities;
 
 namespace sigao.api.Repositories
 {
@@ -61,7 +62,7 @@ namespace sigao.api.Repositories
         {
             await _dbSet.AddAsync(entity);
             await _context.SaveChangesAsync();
-            
+
             return await _context.Projects
                 .Include("History")
                 .Include("History.User")
@@ -115,8 +116,8 @@ namespace sigao.api.Repositories
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")
-                .Where(p => p.Initiator != null && 
-                           p.Initiator.Division != null && 
+                .Where(p => p.Initiator != null &&
+                           p.Initiator.Division != null &&
                            p.Initiator.Division.DirectionId == directionId)
                 .ToListAsync();
         }
@@ -151,10 +152,44 @@ namespace sigao.api.Repositories
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")
-                .Where(p => p.Initiator != null && 
-                           p.Initiator.Division != null && 
+                .Where(p => p.Initiator != null &&
+                           p.Initiator.Division != null &&
                            p.Initiator.Division.DirectionId == directionId &&
                            p.Initiator.DivisionId == divisionId)
+                .ToListAsync();
+        }
+        
+        public async Task<IEnumerable<Project>> GetByUserAccessAsync(string userId)
+        {
+            // Get user access lists using shared helper
+            var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
+
+            // Get projects based on user's access
+            var query = _dbSet.AsQueryable();
+
+            // Add conditions for direction-level access
+            // Using the project's direct DirectionId field
+            if (directionIds.Any())
+            {
+                query = query.Where(p => p.DirectionId != null && directionIds.Contains(p.DirectionId));
+            }
+
+            // Add conditions for division-level access
+            // Using the project's direct DivisionId field
+            if (divisionIds.Any())
+            {
+                query = query.Where(p => p.DivisionId != null && divisionIds.Contains(p.DivisionId));
+            }
+
+            // If no conditions were added, user has no project access
+            if (!directionIds.Any() && !divisionIds.Any())
+                return new List<Project>();
+
+            return await query
+                .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Initiator.Division")
+                .Include("Initiator.Division.Direction")
                 .ToListAsync();
         }
     }

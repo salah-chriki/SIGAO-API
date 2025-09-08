@@ -58,6 +58,7 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(u => u.Division)
                     .ThenInclude(d => d != null ? d.Direction : null)
+                .Include(u => u.ProjectAccesses)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 
@@ -66,7 +67,32 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(u => u.Division)
                     .ThenInclude(d => d != null ? d.Direction : null)
+                .Include(u => u.ProjectAccesses)
+                .OrderByDescending(u => u.UpdatedAt)
                 .ToListAsync();
+        }
+
+        public async Task FillDirectionIdInUsersAsync()
+        {
+            var users = await _dbSet
+                .Include(u => u.Division)
+                .Where(u => u.DirectionId == null && u.Division != null)
+                .ToListAsync();
+                
+            bool hasChanges = false;
+            foreach (var user in users)
+            {
+                if (user.DirectionId == null && user.Division?.DirectionId != null)
+                {
+                    user.DirectionId = user.Division.DirectionId;
+                    hasChanges = true;
+                }
+            }
+            
+            if (hasChanges)
+            {
+                await _context.SaveChangesAsync();
+            }
         }
     }
 }

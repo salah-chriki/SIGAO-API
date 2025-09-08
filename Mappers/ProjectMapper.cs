@@ -52,7 +52,7 @@ namespace sigao.api.Mappers
             return project;
         }
 
-        public static ProjectAdminSummaryDto ToAdminSummaryDto(Project project)
+        public static ProjectSummaryDto ToAProjectSummaryDto(Project project)
         {
             if (project == null) throw new ArgumentNullException(nameof(project));
             
@@ -60,7 +60,7 @@ namespace sigao.api.Mappers
                 ? project.Bids.FirstOrDefault(b => b.Id == project.AwardedBidId.Value)
                 : null;
 
-            return new ProjectAdminSummaryDto
+            return new ProjectSummaryDto
             {
                 Id = project.Id,
                 Name = project.Name,
@@ -88,9 +88,9 @@ namespace sigao.api.Mappers
             };
         }
 
-        public static IEnumerable<ProjectAdminSummaryDto> ToAdminSummaryDtos(IEnumerable<Project> projects)
+        public static IEnumerable<ProjectSummaryDto> ToProjectSummaryDtos(IEnumerable<Project> projects)
         {
-            return projects.Select(ToAdminSummaryDto);
+            return projects.Select(ToAProjectSummaryDto);
         }
 
         public static DirectionDaoSummaryDto ToDirectionDaoSummaryDto(Project project)

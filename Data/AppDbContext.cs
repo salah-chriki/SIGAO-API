@@ -14,6 +14,7 @@ namespace sigao.api.Data
         public DbSet<Project> Projects { get; set; }
         public DbSet<ProjectHistory> ProjectHistories { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<UserProjectAccess> UserProjectAccess { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

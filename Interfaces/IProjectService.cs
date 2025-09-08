@@ -15,10 +15,12 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<ProjectDto>> GetByInitiatorAsync(string initiatorId);
         Task<IEnumerable<ProjectDto>> GetByStageAsync(string stage);
         Task<ProjectDto?> GetWithDetailsAsync(string id);
-        Task<IEnumerable<ProjectAdminSummaryDto>> GetAdminSummaryAsync();
+        Task<IEnumerable<ProjectSummaryDto>> GetProjectsSummaryAsync();
+        Task<IEnumerable<ProjectSummaryDto>> GetProjectsSummaryForUserAsync(string userId);
         Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(string directionId);
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
         Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId);
         Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5);
+        Task FixDirectionAndDivisionIdAsync();
     }
 }

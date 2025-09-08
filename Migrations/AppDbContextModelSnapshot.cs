@@ -219,6 +219,9 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DirectionId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("DivisionId")
                         .HasColumnType("nvarchar(450)");
 
@@ -255,6 +258,8 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DirectionId");
+
                     b.HasIndex("DivisionId");
 
                     b.ToTable("Users");
@@ -270,6 +275,12 @@ namespace sigao.api.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("DirectionId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("DivisionId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("InitiatorId")
                         .HasColumnType("nvarchar(450)");
@@ -290,11 +301,47 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DirectionId");
+
+                    b.HasIndex("DivisionId");
+
                     b.HasIndex("InitiatorId");
 
                     b.HasIndex("ProjectMasterId");
 
                     b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DirectionId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("DivisionId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DirectionId");
+
+                    b.HasIndex("DivisionId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserProjectAccess");
                 });
 
             modelBuilder.Entity("Division", b =>
@@ -353,15 +400,29 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("User", b =>
                 {
+                    b.HasOne("Direction", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId");
+
                     b.HasOne("Division", "Division")
                         .WithMany("Users")
                         .HasForeignKey("DivisionId");
+
+                    b.Navigation("Direction");
 
                     b.Navigation("Division");
                 });
 
             modelBuilder.Entity("sigao.api.Models.Project", b =>
                 {
+                    b.HasOne("Direction", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId");
+
+                    b.HasOne("Division", "Division")
+                        .WithMany()
+                        .HasForeignKey("DivisionId");
+
                     b.HasOne("User", "Initiator")
                         .WithMany()
                         .HasForeignKey("InitiatorId");
@@ -528,9 +589,36 @@ namespace sigao.api.Migrations
                     b.Navigation("Dao")
                         .IsRequired();
 
+                    b.Navigation("Direction");
+
+                    b.Navigation("Division");
+
                     b.Navigation("Initiator");
 
                     b.Navigation("ProjectMaster");
+                });
+
+            modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
+                {
+                    b.HasOne("Direction", "Direction")
+                        .WithMany()
+                        .HasForeignKey("DirectionId");
+
+                    b.HasOne("Division", "Division")
+                        .WithMany()
+                        .HasForeignKey("DivisionId");
+
+                    b.HasOne("User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Direction");
+
+                    b.Navigation("Division");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Direction", b =>

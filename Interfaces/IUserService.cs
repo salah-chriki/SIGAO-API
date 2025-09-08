@@ -1,6 +1,5 @@
 
 using sigao.api.DTOs;
-using sigao.api.Models;
 
 namespace sigao.api.Interfaces
 {
@@ -16,5 +15,6 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<UserDto>> GetActiveUsersAsync();
         Task<UserDto?> GetByIdWithDetailsAsync(string id);
         Task<IEnumerable<UserDto>> GetAllWithDetailsAsync();
+        Task FillDirectionIdInUsersAsync();
     }
 }

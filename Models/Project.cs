@@ -7,6 +7,10 @@ namespace sigao.api.Models
         public string Name { get; set; } = string.Empty;
         public string? InitiatorId { get; set; } = string.Empty;
         public User? Initiator { get; set; }
+        public string? DirectionId { get; set; } = string.Empty;
+        public Direction? Direction { get; set; }
+        public string? DivisionId { get; set; } = string.Empty;
+        public Division? Division { get; set; }
         public string Stage { get; set; } = string.Empty;
         public int? AwardedBidId { get; set; }
         public Dao Dao { get; set; } = new Dao();

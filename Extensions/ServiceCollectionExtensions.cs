@@ -15,6 +15,7 @@ namespace sigao.api.Extensions
             // Register Services
             services.AddScoped<IProjectMasterService, ProjectMasterService>();
             services.AddScoped<IUserService, UserService>();
+            services.AddScoped<IUserProjectAccessService, UserProjectAccessService>();
             services.AddScoped<IDirectionService, DirectionService>();
             services.AddScoped<IDivisionService, DivisionService>();
             services.AddScoped<IProjectService, ProjectService>();
@@ -45,6 +46,7 @@ namespace sigao.api.Extensions
             // Register Repositories
             services.AddScoped<IProjectMasterRepository, ProjectMasterRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IUserProjectAccessRepository, UserProjectAccessRepository>();
             services.AddScoped<IDirectionRepository, DirectionRepository>();
             services.AddScoped<IDivisionRepository, DivisionRepository>();
             services.AddScoped<IProjectRepository, ProjectRepository>();

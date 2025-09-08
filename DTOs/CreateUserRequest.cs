@@ -19,6 +19,8 @@ namespace sigao.api.DTOs
         [Required(ErrorMessage = "Role is required")]
         public string Role { get; set; } = string.Empty;
 
+        public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
+        public IEnumerable<UserProjectAccessDto> ProjectAccesses { get; set; } = new List<UserProjectAccessDto>();
     }
 }

@@ -1,8 +1,6 @@
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
-using sigao.api.Models;
 using sigao.api.DTOs;
-using Serilog;
 
 namespace sigao.api.Services
 {
@@ -10,12 +8,14 @@ namespace sigao.api.Services
     {
         private readonly IUserRepository _repository;
         private readonly IPasswordService _passwordService;
+        private readonly IUserProjectAccessService _userProjectAccessService;
         private readonly ILogger<UserService> _logger;
 
-        public UserService(IUserRepository repository, IPasswordService passwordService, ILogger<UserService> logger)
+        public UserService(IUserRepository repository, IPasswordService passwordService, IUserProjectAccessService userProjectAccessService, ILogger<UserService> logger)
         {
             _repository = repository;
             _passwordService = passwordService;
+            _userProjectAccessService = userProjectAccessService;
             _logger = logger;
         }
 
@@ -62,11 +62,19 @@ namespace sigao.api.Services
                 Email = createUserRequest.Email,
                 PasswordHash = _passwordService.HashPassword(createUserRequest.Password),
                 Role = createUserRequest.Role,
+                DirectionId = createUserRequest.DirectionId,
                 DivisionId = createUserRequest.DivisionId,
                 IsActive = true
             };
 
             var created = await _repository.AddAsync(user);
+
+            // Sync user project access if provided
+            if (createUserRequest.ProjectAccesses.Any())
+            {
+                await _userProjectAccessService.SyncUserProjectAccessAsync(created.Id, createUserRequest.ProjectAccesses);
+            }
+
             return UserMapper.ToDto(created);
         }
 
@@ -81,8 +89,9 @@ namespace sigao.api.Services
             existing.Email = user.Email;
             existing.Role = user.Role;
             existing.IsActive = user.IsActive;
-            // existing.DirectionId = user.DirectionId;
+            existing.DirectionId = user.DirectionId;
             existing.DivisionId = user.DivisionId;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(existing);
         }
@@ -90,7 +99,7 @@ namespace sigao.api.Services
         public async Task UpdateAsync(string id, UpdateUserRequest updateUserRequest)
         {
             _logger.LogInformation("Updating user with ID: {UserId}", id);
-            
+
             var existing = await _repository.GetByIdAsync(id);
             if (existing == null)
                 throw new KeyNotFoundException($"User with id {id} not found");
@@ -108,9 +117,14 @@ namespace sigao.api.Services
             existing.Email = updateUserRequest.Email;
             existing.Role = updateUserRequest.Role;
             existing.IsActive = updateUserRequest.IsActive;
+            existing.DirectionId = updateUserRequest.DirectionId;
             existing.DivisionId = updateUserRequest.DivisionId;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(existing);
+
+            await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
+
             _logger.LogInformation("Successfully updated user {UserId}", id);
         }
 
@@ -145,6 +159,13 @@ namespace sigao.api.Services
         {
             var users = await _repository.GetAllWithDetailsAsync();
             return UserMapper.ToDtos(users);
+        }
+
+        public async Task FillDirectionIdInUsersAsync()
+        {
+            _logger.LogInformation("Filling DirectionId for users");
+            await _repository.FillDirectionIdInUsersAsync();
+            _logger.LogInformation("Finished filling DirectionId for users");
         }
     }
 }

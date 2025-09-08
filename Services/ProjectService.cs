@@ -222,16 +222,30 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task<IEnumerable<ProjectAdminSummaryDto>> GetAdminSummaryAsync()
+        public async Task<IEnumerable<ProjectSummaryDto>> GetProjectsSummaryAsync()
         {
             try
             {
                 var projects = await _repository.GetAllAsync();
-                return ProjectMapper.ToAdminSummaryDtos(projects);
+                return ProjectMapper.ToProjectSummaryDtos(projects);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to retrieve admin summary for projects");
+                _logger.LogError(ex, "Failed to retrieve projects summary");
+                throw;
+            }
+        }
+        
+        public async Task<IEnumerable<ProjectSummaryDto>> GetProjectsSummaryForUserAsync(string userId)
+        {
+            try
+            {
+                var projects = await _repository.GetByUserAccessAsync(userId);
+                return ProjectMapper.ToProjectSummaryDtos(projects);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to retrieve projects summary for user {UserId}", userId);
                 throw;
             }
         }
@@ -334,6 +348,31 @@ namespace sigao.api.Services
         {
             var history = await _historyService.GetRecentHistory(limit);
             return ProjectHistoryMapper.ToDtos(history);
+        }
+
+        public async Task FixDirectionAndDivisionIdAsync()
+        {
+            try
+            {
+                var projects = await _repository.GetAllAsync();
+                foreach (var project in projects)
+                {
+                    if (string.IsNullOrWhiteSpace(project.DirectionId))
+                    {
+                        project.DirectionId = project.Initiator?.Division?.DirectionId;
+                    }
+                    if (string.IsNullOrWhiteSpace(project.DivisionId))
+                    {
+                        project.DivisionId = project.Initiator?.DivisionId;
+                    }
+                    await _repository.UpdateAsync(project);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to fix Direction and Division IDs for projects");
+                throw;
+            }
         }
     }
 }
