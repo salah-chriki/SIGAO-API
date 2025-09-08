@@ -138,8 +138,7 @@ namespace sigao.api.Services
 
                 _propertiesService.UpdateProjectProperties(existing, projectDto);
                 _bidService.UpdateBids(existing, projectDto);
-                await UpdateDocumentsAsync(id, projectDto);
-                await _historyService.AddProjectHistory(projectDto);
+                await _historyService.UpdateProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
             }
             catch (Exception ex) when (ex is not KeyNotFoundException)
