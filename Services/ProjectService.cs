@@ -243,28 +243,41 @@ namespace sigao.api.Services
             try
             {
                 var projects = await _repository.GetAllAsync();
-                var summaryDtos = new List<ToProjectSummaryDtos>();
+                return ProjectMapper.ToProjectSummaryDtos(projects);
+                // var summaryDtos = new List<ProjectSummaryDto>();
 
-                foreach (var project in projects)
-                {
-                    var summaryDto = ProjectMapper.ToProjectSummaryDtos(project);
+                // foreach (var project in projects)
+                // {
+                //     var summaryDto = ProjectMapper.ToProjectSummaryDto(project);
 
-                    // Get the actual documents count using the new DocumentService method
-                    try
-                    {
-                        var daoDocuments = await _documentService.GetDaoDocumentsAsync(project.Id);
-                        summaryDto.Dao.DocumentsCount = daoDocuments.Count();
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to get documents count for project {ProjectId}, using default value", project.Id);
-                        summaryDto.Dao.DocumentsCount = 0;
-                    }
+                //     // Get the actual documents count using the new DocumentService method
+                //     try
+                //     {
+                //         var daoDocuments = await _documentService.GetDaoDocumentsAsync(project.Id);
+                //         summaryDto.Dao.DocumentsCount = daoDocuments.Count();
+                //     }
+                //     catch (Exception ex)
+                //     {
+                //         _logger.LogWarning(ex, "Failed to get documents count for project {ProjectId}, using default value", project.Id);
+                //         summaryDto.Dao.DocumentsCount = 0;
+                //     }
 
-                    summaryDtos.Add(summaryDto);
-                }
+                //     summaryDtos.Add(summaryDto);
+                // }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to retrieve projects summary");
+                throw;
+            }
+        }
 
-                return summaryDtos;
+        public async Task<IEnumerable<ProjectSummaryDto>> GetProjectsSummaryForUserAsync(string userId)
+        {
+            try
+            {
+                var projects = await _repository.GetByUserAccessAsync(userId);
+                return ProjectMapper.ToProjectSummaryDtos(projects);
             }
             catch (Exception ex)
             {
