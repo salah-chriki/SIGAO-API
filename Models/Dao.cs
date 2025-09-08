@@ -12,4 +12,5 @@ public class Dao
     public bool? CommissionTransmission { get; set; }
     public bool? DaoSigned { get; set; }
     public ICollection<Revision> Revisions { get; set; } = new List<Revision>();
+
 }

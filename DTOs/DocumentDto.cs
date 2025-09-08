@@ -1,0 +1,20 @@
+namespace sigao.api.DTOs
+{
+    /// <summary>
+    /// Data transfer object for document information
+    /// </summary>
+    public class DocumentDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
+        public long Size { get; set; }
+        public DocumentCategory Category { get; set; }
+        public string? Type { get; set; }
+        public string DocumentableId { get; set; } = string.Empty;
+        public string DocumentableType { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; }
+        public string? Description { get; set; }
+    }
+}

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using sigao.api.DTOs;
 using sigao.api.Models;
 
@@ -22,5 +23,7 @@ namespace sigao.api.Interfaces
         Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId);
         Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5);
         Task FixDirectionAndDivisionIdAsync();
+        Task<ProjectDto> CreateWithDocumentsAsync(Project project, IEnumerable<CreateDocumentRequest> documentRequests);
+        Task<ProjectDto> CreateWithDocumentsAsync(Project project, IFormFileCollection files, string[]? documentCategories = null);
     }
 }
