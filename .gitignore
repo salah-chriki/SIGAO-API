@@ -49,3 +49,5 @@ SIGAO-API.sln
 
 *.md
 !README.md
+
+uploads/
