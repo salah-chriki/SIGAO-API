@@ -68,27 +68,20 @@ namespace sigao.api.Repositories
             // Get user access lists using shared helper
             var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
 
-            // Get project masters based on user's access
-            var query = _dbSet.AsQueryable();
-
-            // Add conditions for direction-level access
-            if (directionIds.Any())
-            {
-                query = query.Where(pm => pm.Division != null &&
-                                         pm.Division.DirectionId != null &&
-                                         directionIds.Contains(pm.Division.DirectionId));
-            }
-
-            // Add conditions for division-level access
-            if (divisionIds.Any())
-            {
-                query = query.Where(pm => pm.DivisionId != null &&
-                                         divisionIds.Contains(pm.DivisionId));
-            }
-
-            // If no conditions were added, user has no project master access
+            // If user has no access at all, return empty list
             if (!directionIds.Any() && !divisionIds.Any())
                 return new List<ProjectMaster>();
+
+            // Build query with OR conditions for direction-level access and division-level access
+            var query = _dbSet.AsQueryable();
+
+            // Apply OR condition: user can access projects through either directions OR divisions
+            query = query.Where(pm =>
+                (directionIds.Any() && pm.Division != null &&
+                 pm.Division.DirectionId != null &&
+                 directionIds.Contains(pm.Division.DirectionId)) ||
+                (divisionIds.Any() && pm.DivisionId != null &&
+                 divisionIds.Contains(pm.DivisionId)));
 
             return await query
                 .Include(pm => pm.Division)
