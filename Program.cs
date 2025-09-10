@@ -204,7 +204,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Add security middleware after authentication
-app.UseMiddleware<sigao.api.Middleware.SecurityMiddleware>();
+// app.UseMiddleware<sigao.api.Middleware.SecurityMiddleware>();
 
 // Add document API exception handling middleware
 app.UseMiddleware<sigao.api.Middleware.DocumentApiExceptionMiddleware>();
