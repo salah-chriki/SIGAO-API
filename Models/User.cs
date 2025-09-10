@@ -15,4 +15,7 @@ public class User : BaseEntity
     public DateTime? LastLoginAt { get; set; }
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockedUntil { get; set; }
+    // Password expiration fields
+    public DateTime? PasswordLastChangedAt { get; set; }
+    public bool ForcePasswordChange { get; set; } = false;
 }

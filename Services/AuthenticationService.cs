@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
+using System.Security.Claims;
 
 namespace sigao.api.Services
 {
@@ -17,6 +18,8 @@ namespace sigao.api.Services
         // Configuration values for rate limiting and lockout
         private readonly int _maxFailedAttempts;
         private readonly int _lockoutDurationMinutes;
+        private readonly int _passwordExpirationDays;
+        private readonly int _passwordExpirationWarningDays;
 
         public AuthenticationService(
             IUserRepository userRepository,
@@ -40,6 +43,14 @@ namespace sigao.api.Services
             _lockoutDurationMinutes = _configuration.GetValue<int>(
                 "Authentication:LockoutDurationMinutes",
                 15
+            );
+            _passwordExpirationDays = _configuration.GetValue<int>(
+                "Authentication:PasswordExpirationDays",
+                90
+            );
+            _passwordExpirationWarningDays = _configuration.GetValue<int>(
+                "Authentication:PasswordExpirationWarningDays",
+                7
             );
         }
 
@@ -96,11 +107,29 @@ namespace sigao.api.Services
                     throw new UnauthorizedAccessException("Invalid email or password");
                 }
 
+                // Check if password has expired
+                if (IsPasswordExpired(user))
+                {
+                    _logger.LogWarning(
+                        "Authentication failed: Password expired for user {Email}",
+                        request.Email
+                    );
+                    // Set force password change flag
+                    user.ForcePasswordChange = true;
+                    await _userRepository.UpdateAsync(user);
+                    throw new UnauthorizedAccessException("Password has expired. Please change your password.");
+                }
+
                 // Reset failed login attempts on successful login
                 await ResetFailedLoginAttemptsAsync(user);
 
                 // Update last login time
                 user.LastLoginAt = DateTime.UtcNow;
+                // Update password last changed time if not set
+                if (!user.PasswordLastChangedAt.HasValue)
+                {
+                    user.PasswordLastChangedAt = DateTime.UtcNow;
+                }
                 await _userRepository.UpdateAsync(user);
 
                 // Generate JWT token
@@ -163,6 +192,12 @@ namespace sigao.api.Services
                 var user = await _userRepository.GetByIdAsync(userIdClaim);
                 if (user == null || !user.IsActive)
                     return false;
+
+                // Check if password has expired
+                if (IsPasswordExpired(user))
+                {
+                    return false;
+                }
 
                 return true;
             }
@@ -240,12 +275,26 @@ namespace sigao.api.Services
                     );
                 }
 
+                // Check if new password is the same as current password
+                if (_passwordService.VerifyPassword(request.NewPassword, user.PasswordHash))
+                {
+                    _logger.LogWarning(
+                        "Password change failed: New password is the same as current password for user {UserId}",
+                        userId
+                    );
+                    throw new ArgumentException(
+                        "New password must be different from current password"
+                    );
+                }
+
                 // Hash new password
                 var newPasswordHash = _passwordService.HashPassword(request.NewPassword);
 
                 // Update user password
                 user.PasswordHash = newPasswordHash;
                 user.UpdatedAt = DateTime.UtcNow;
+                user.PasswordLastChangedAt = DateTime.UtcNow;
+                user.ForcePasswordChange = false; // Reset force password change flag
 
                 await _userRepository.UpdateAsync(user);
 
@@ -308,6 +357,7 @@ namespace sigao.api.Services
                     DivisionId = request.DivisionId,
                     IsActive = true,
                     FailedLoginAttempts = 0,
+                    PasswordLastChangedAt = DateTime.UtcNow, // Set password change time on creation
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
                 };
@@ -367,6 +417,18 @@ namespace sigao.api.Services
                     );
                 }
 
+                // Check if new password is the same as current password
+                if (_passwordService.VerifyPassword(newPassword, user.PasswordHash))
+                {
+                    _logger.LogWarning(
+                        "Password reset failed: New password is the same as current password for user {UserId}",
+                        userId
+                    );
+                    throw new ArgumentException(
+                        "New password must be different from current password"
+                    );
+                }
+
                 // Hash new password
                 var newPasswordHash = _passwordService.HashPassword(newPassword);
 
@@ -375,6 +437,8 @@ namespace sigao.api.Services
                 user.FailedLoginAttempts = 0;
                 user.LockedUntil = null;
                 user.UpdatedAt = DateTime.UtcNow;
+                user.PasswordLastChangedAt = DateTime.UtcNow; // Update password change time
+                user.ForcePasswordChange = false; // Reset force password change flag
 
                 await _userRepository.UpdateAsync(user);
 
@@ -400,47 +464,57 @@ namespace sigao.api.Services
 
         private bool IsAccountLocked(User user)
         {
-            if (user.LockedUntil == null)
-                return false;
-
-            // Check if lockout period has expired
-            if (user.LockedUntil <= DateTime.UtcNow)
+            // Check if account is locked and if the lockout period has expired
+            if (user.LockedUntil.HasValue && user.LockedUntil > DateTime.UtcNow)
             {
-                // Lockout has expired, reset the lockout
+                return true; // Still locked
+            }
+            else if (user.LockedUntil.HasValue && user.LockedUntil <= DateTime.UtcNow)
+            {
+                // Lockout period has expired, reset lockout status
+                user.LockedUntil = null;
+                user.FailedLoginAttempts = 0;
                 return false;
             }
 
-            return true;
+            return false; // Not locked
         }
 
         private async Task IncrementFailedLoginAttemptsAsync(User user)
         {
             user.FailedLoginAttempts++;
 
-            // Lock account if max attempts reached
+            // Check if we should lock the account
             if (user.FailedLoginAttempts >= _maxFailedAttempts)
             {
                 user.LockedUntil = DateTime.UtcNow.AddMinutes(_lockoutDurationMinutes);
                 _logger.LogWarning(
-                    "Account locked for user {UserId} due to {FailedAttempts} failed login attempts",
+                    "Account locked for user {UserId} after {FailedAttempts} failed attempts. Lockout until {LockedUntil}",
                     user.Id,
-                    user.FailedLoginAttempts
+                    user.FailedLoginAttempts,
+                    user.LockedUntil
                 );
             }
 
-            user.UpdatedAt = DateTime.UtcNow;
             await _userRepository.UpdateAsync(user);
         }
 
         private async Task ResetFailedLoginAttemptsAsync(User user)
         {
-            if (user.FailedLoginAttempts > 0 || user.LockedUntil != null)
-            {
-                user.FailedLoginAttempts = 0;
-                user.LockedUntil = null;
-                user.UpdatedAt = DateTime.UtcNow;
-                await _userRepository.UpdateAsync(user);
-            }
+            user.FailedLoginAttempts = 0;
+            user.LockedUntil = null;
+            await _userRepository.UpdateAsync(user);
+        }
+
+        private bool IsPasswordExpired(User user)
+        {
+            // If password last changed date is not set, consider it as never expired
+            if (!user.PasswordLastChangedAt.HasValue)
+                return false;
+
+            // Check if password has expired based on configuration
+            var passwordAge = DateTime.UtcNow - user.PasswordLastChangedAt.Value;
+            return passwordAge.TotalDays >= _passwordExpirationDays;
         }
 
         #endregion

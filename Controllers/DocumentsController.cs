@@ -77,7 +77,7 @@ namespace sigao.api.Controllers
                     currentUserId, request.Name, request.File.Length, request.DaoId);
 
                 // Store the file using FileStorageService
-                var storageResult = await _fileStorageService.StoreFileAsync(request.File, $"documents/{request.DaoId}");
+                var storageResult = await _fileStorageService.StoreFileAsync(request.File, request.DaoId);
                 
                 if (!storageResult.Success)
                 {

@@ -620,21 +620,21 @@ namespace sigao.api.Services
                     else
                     {
                         // If there's no slash after documents, it might be in the root documents folder
-                        // In this case, we'll use the documentableId to create a proper structure
-                        return $"documents/{documentableId}";
+                        // In this case, we'll use just the documentableId to create a proper structure
+                        return documentableId;
                     }
                 }
                 
                 // Fallback to using the documentable ID if we can't extract a proper path
                 // This maintains backward compatibility
                 _logger.LogWarning("Could not extract directory path from URL: {DocumentUrl}. Using DocumentableId instead.", documentUrl);
-                return $"documents/{documentableId}";
+                return documentableId;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error extracting directory path from URL: {DocumentUrl}. Using DocumentableId instead.", documentUrl);
                 // Fallback to using the documentable ID
-                return $"documents/{documentableId}";
+                return documentableId;
             }
         }
     }

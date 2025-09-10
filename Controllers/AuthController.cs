@@ -4,6 +4,7 @@ using System.Security.Claims;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using Serilog;
+using Microsoft.Extensions.Configuration;
 
 namespace sigao.api.Controllers
 {
@@ -16,19 +17,22 @@ namespace sigao.api.Controllers
         private readonly ILogger<AuthController> _logger;
         private readonly IUserRepository _userRepository;
         private readonly IPasswordService _passwordService;
+        private readonly IConfiguration _configuration;
 
         public AuthController(
             IAuthenticationService authenticationService,
             IUserService userService,
             ILogger<AuthController> logger,
             IUserRepository userRepository,
-            IPasswordService passwordService)
+            IPasswordService passwordService,
+            IConfiguration configuration)
         {
             _authenticationService = authenticationService;
             _userService = userService;
             _logger = logger;
             _userRepository = userRepository;
             _passwordService = passwordService;
+            _configuration = configuration;
         }
 
         /// <summary>
@@ -211,11 +215,10 @@ namespace sigao.api.Controllers
 
                 var adminUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var success = await _authenticationService.ResetPasswordAsync(request.UserId, request.NewPassword);
-                
                 if (!success)
                 {
-                    _logger.LogWarning("Password reset failed for user {UserId} - user not found", request.UserId);
-                    return NotFound(new { message = "User not found" });
+                    _logger.LogWarning("Password reset failed for user {UserId} by admin {AdminUserId}", request.UserId, adminUserId);
+                    return BadRequest(new { message = "Password reset failed" });
                 }
 
                 _logger.LogInformation("Password reset successfully for user {UserId} by admin {AdminUserId}", request.UserId, adminUserId);
@@ -234,26 +237,71 @@ namespace sigao.api.Controllers
         }
 
         /// <summary>
-        /// Gets user details by ID (used for CreatedAtAction)
+        /// Checks if the current user's password needs to be changed
         /// </summary>
-        /// <param name="id">User ID</param>
-        /// <returns>User details</returns>
-        [HttpGet("user/{id}")]
+        /// <returns>Password status information</returns>
+        [HttpGet("password-status")]
         [Authorize]
+        public async Task<IActionResult> GetPasswordStatus()
+        {
+            try
+            {
+                var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrEmpty(userId))
+                {
+                    _logger.LogWarning("Password status check without valid user ID in token");
+                    return BadRequest(new { message = "Invalid user token" });
+                }
+
+                var user = await _userRepository.GetByIdAsync(userId);
+                if (user == null)
+                {
+                    _logger.LogWarning("Password status check for non-existent user: {UserId}", userId);
+                    return NotFound(new { message = "User not found" });
+                }
+
+                var passwordExpirationDays = _configuration.GetValue<int>("Authentication:PasswordExpirationDays", 90);
+                var passwordExpirationWarningDays = _configuration.GetValue<int>("Authentication:PasswordExpirationWarningDays", 7);
+
+                var daysUntilExpiration = user.PasswordLastChangedAt.HasValue ? 
+                    passwordExpirationDays - (DateTime.UtcNow - user.PasswordLastChangedAt.Value).TotalDays : 
+                    passwordExpirationDays;
+
+                var response = new PasswordStatusResponse
+                {
+                    PasswordLastChanged = user.PasswordLastChangedAt,
+                    DaysUntilExpiration = Math.Max(0, Math.Ceiling(daysUntilExpiration)),
+                    IsExpired = daysUntilExpiration <= 0,
+                    NeedsChange = user.ForcePasswordChange || daysUntilExpiration <= 0,
+                    Warning = daysUntilExpiration <= passwordExpirationWarningDays
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error during password status check for user: {UserId}", 
+                    User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
+                return StatusCode(500, new { message = "An unexpected error occurred during password status check" });
+            }
+        }
+
+        // Add a helper method to get user by ID (used in CreateUser)
         private async Task<IActionResult> GetUser(string id)
         {
             try
             {
                 var userDto = await _userService.GetByIdWithDetailsAsync(id);
                 if (userDto == null)
+                {
                     return NotFound();
-                
+                }
                 return Ok(userDto);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving user {UserId}", id);
-                return StatusCode(500, new { message = "An error occurred while retrieving user details" });
+                return StatusCode(500, new { message = "An error occurred while retrieving the user" });
             }
         }
 
@@ -331,218 +379,6 @@ namespace sigao.api.Controllers
             }
         }
 
-        /// <summary>
-        /// Debug endpoint to check user data and password hash
-        /// </summary>
-        [HttpGet("debug/{email}")]
-        public async Task<IActionResult> DebugUser(string email)
-        {
-            try
-            {
-                var user = await _userRepository.GetByEmailAsync(email);
-                if (user == null)
-                {
-                    return NotFound($"User with email {email} not found");
-                }
 
-                // Test password verification
-                var testPassword = "TempPass123!";
-                var isPasswordValid = _passwordService.VerifyPassword(testPassword, user.PasswordHash);
-                
-                // Generate a fresh hash for comparison
-                var freshHash = _passwordService.HashPassword(testPassword);
-                var freshHashValid = _passwordService.VerifyPassword(testPassword, freshHash);
-
-                return Ok(new
-                {
-                    user.Id,
-                    user.Email,
-                    user.FullName,
-                    user.IsActive,
-                    user.FailedLoginAttempts,
-                    user.LastLoginAt,
-                    user.LockedUntil,
-                    PasswordHashExists = !string.IsNullOrEmpty(user.PasswordHash),
-                    PasswordHashLength = user.PasswordHash?.Length ?? 0,
-                    PasswordHashPrefix = user.PasswordHash?.Substring(0, Math.Min(10, user.PasswordHash?.Length ?? 0)),
-                    TestPasswordValid = isPasswordValid,
-                    FreshHash = freshHash,
-                    FreshHashValid = freshHashValid,
-                    SqlUpdateStatement = $"UPDATE Users SET PasswordHash = '{freshHash}', FailedLoginAttempts = 0, LockedUntil = NULL, UpdatedAt = GETUTCDATE() WHERE Email = '{email}';"
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error in debug endpoint");
-                return StatusCode(500, ex.Message);
-            }
-        }
-
-        /// <summary>
-        /// Fix admin password by properly hashing it (temporary endpoint)
-        /// </summary>
-        [HttpPost("fix-admin-password")]
-        public async Task<IActionResult> FixAdminPassword()
-        {
-            try
-            {
-                var adminEmail = "admin@onssa.gov.ma";
-                var user = await _userRepository.GetByEmailAsync(adminEmail);
-                if (user == null)
-                {
-                    return NotFound($"Admin user with email {adminEmail} not found");
-                }
-
-                // Hash the password properly
-                var password = "TempPass123!";
-                var hashedPassword = _passwordService.HashPassword(password);
-
-                // Update the user's password hash
-                user.PasswordHash = hashedPassword;
-                user.UpdatedAt = DateTime.UtcNow;
-                user.FailedLoginAttempts = 0; // Reset failed attempts
-                user.LockedUntil = null; // Remove any lockout
-
-                await _userRepository.UpdateAsync(user);
-
-                _logger.LogInformation("Admin password fixed for user: {Email}", adminEmail);
-
-                return Ok(new
-                {
-                    message = "Admin password has been fixed",
-                    email = adminEmail,
-                    passwordHashLength = hashedPassword.Length,
-                    passwordHashPrefix = hashedPassword.Substring(0, Math.Min(10, hashedPassword.Length))
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error fixing admin password");
-                return StatusCode(500, new { message = "Error fixing admin password", error = ex.Message });
-            }
-        }
-
-        /// <summary>
-        /// Generate password hashes for multiple passwords (utility endpoint)
-        /// </summary>
-        [HttpPost("generate-hashes")]
-        public IActionResult GenerateHashes([FromBody] string[] passwords)
-        {
-            try
-            {
-                var results = new List<object>();
-                
-                foreach (var password in passwords)
-                {
-                    var hash = _passwordService.HashPassword(password);
-                    var isValid = _passwordService.VerifyPassword(password, hash);
-                    
-                    results.Add(new
-                    {
-                        password = password,
-                        hash = hash,
-                        hashLength = hash.Length,
-                        verified = isValid,
-                        sqlUpdate = $"UPDATE Users SET PasswordHash = '{hash}', FailedLoginAttempts = 0, LockedUntil = NULL, UpdatedAt = GETUTCDATE() WHERE Email = '[USER_EMAIL]';"
-                    });
-                }
-
-                return Ok(new
-                {
-                    message = "Password hashes generated successfully",
-                    results = results
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error generating password hashes");
-                return StatusCode(500, new { message = "Error generating password hashes", error = ex.Message });
-            }
-        }
-
-        /// <summary>
-        /// Fix all users with corrupted password hashes
-        /// </summary>
-        [HttpPost("fix-all-users")]
-        public async Task<IActionResult> FixAllUsers()
-        {
-            try
-            {
-                // Get all users
-                var allUsers = await _userRepository.GetAllAsync();
-                var fixedUsers = new List<object>();
-                var errors = new List<object>();
-
-                foreach (var user in allUsers)
-                {
-                    try
-                    {
-                        // Check if password hash is valid
-                        var testPassword = user.Email == "admin@onssa.gov.ma" ? "TempPass123!" : "DefaultPass123!";
-                        
-                        // Test current hash
-                        var isCurrentHashValid = !string.IsNullOrEmpty(user.PasswordHash) && 
-                                               user.PasswordHash.Length >= 60 && 
-                                               _passwordService.VerifyPassword(testPassword, user.PasswordHash);
-
-                        if (!isCurrentHashValid)
-                        {
-                            // Generate new hash
-                            var newHash = _passwordService.HashPassword(testPassword);
-                            
-                            // Update user
-                            user.PasswordHash = newHash;
-                            user.FailedLoginAttempts = 0;
-                            user.LockedUntil = null;
-                            user.UpdatedAt = DateTime.UtcNow;
-                            
-                            await _userRepository.UpdateAsync(user);
-                            
-                            fixedUsers.Add(new
-                            {
-                                email = user.Email,
-                                password = testPassword,
-                                status = "Fixed",
-                                hashLength = newHash.Length
-                            });
-                            
-                            _logger.LogInformation("Fixed password for user: {Email}", user.Email);
-                        }
-                        else
-                        {
-                            fixedUsers.Add(new
-                            {
-                                email = user.Email,
-                                password = "Not changed",
-                                status = "Already valid",
-                                hashLength = user.PasswordHash.Length
-                            });
-                        }
-                    }
-                    catch (Exception userEx)
-                    {
-                        errors.Add(new
-                        {
-                            email = user.Email,
-                            error = userEx.Message
-                        });
-                        _logger.LogError(userEx, "Error fixing password for user: {Email}", user.Email);
-                    }
-                }
-
-                return Ok(new
-                {
-                    message = "User password fix completed",
-                    totalUsers = allUsers.Count(),
-                    fixedUsers = fixedUsers,
-                    errors = errors
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error fixing all users");
-                return StatusCode(500, new { message = "Error fixing all users", error = ex.Message });
-            }
-        }
     }
 }

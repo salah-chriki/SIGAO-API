@@ -43,7 +43,7 @@ namespace sigao.api.Mappers
                 ActionDate = dto.ActionDate,
                 // Optional fields can be set as needed
                 Details = string.Empty,
-                EndDate = null
+                EndDate = dto.EndDate
             };
         }
         public static List<ProjectHistory> ToModelList(IEnumerable<ProjectHistoryDto> dtos, string? projectId = null)
