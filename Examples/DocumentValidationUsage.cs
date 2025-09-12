@@ -38,6 +38,7 @@ namespace sigao.api.Examples
                     Category = DocumentCategory.SpecificationsFonctionnelles,
                     Type = "application/pdf",
                     DaoId = "project-123", // This will be validated to ensure the project exists
+                    UploadedBy = "user-123" // ID of the user uploading the document
                 };
 
                 // The service will automatically validate:
@@ -77,7 +78,8 @@ namespace sigao.api.Examples
                     category: DocumentCategory.Contrat,
                     type: "application/pdf",
                     documentableId: "project-456",
-                    documentableType: "Project" // This will be validated as a valid entity type
+                    documentableType: "Project", // This will be validated as a valid entity type
+                    uploadedBy: "user-123" // ID of the user uploading the document
                 );
 
                 return document;

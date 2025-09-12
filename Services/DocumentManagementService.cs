@@ -2,6 +2,7 @@ using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Models;
 using sigao.api.Mappers;
+using sigao.api.Exceptions;
 
 namespace sigao.api.Services
 {
@@ -185,13 +186,8 @@ namespace sigao.api.Services
                     throw new InvalidOperationException("Document not found");
                 }
 
-                // Check user permissions
-                var canModify = await _permissionService.CanModifyDocumentAsync(documentId, userId);
-                if (!canModify)
-                {
-                    _logger.LogWarning("User {UserId} does not have permission to modify document {DocumentId}", userId, documentId);
-                    throw new UnauthorizedAccessException("You do not have permission to modify this document");
-                }
+                // Validate user permissions - this will throw DocumentOwnershipException if denied
+                await _permissionService.ValidateModifyPermissionAsync(documentId, userId);
 
                 // Validate the update request
                 ValidateUpdateRequest(request);
@@ -235,14 +231,15 @@ namespace sigao.api.Services
                 // Return the updated document as DTO
                 return DocumentMapper.ToDto(document);
             }
+            catch (DocumentOwnershipException ex)
+            {
+                _logger.LogWarning("Ownership validation failed for document {DocumentId} update by user {UserId}: {ErrorCode} - {Message}", 
+                    documentId, userId, ex.ErrorCode, ex.Message);
+                throw; // Re-throw to be handled by controller
+            }
             catch (ArgumentException ex)
             {
                 _logger.LogWarning(ex, "Validation error updating document {DocumentId} metadata", documentId);
-                throw;
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                _logger.LogWarning(ex, "Permission error updating document {DocumentId} metadata", documentId);
                 throw;
             }
             catch (InvalidOperationException ex)
@@ -301,18 +298,22 @@ namespace sigao.api.Services
                     };
                 }
 
-                // Check user permissions
-                var canDelete = await _permissionService.CanDeleteDocumentAsync(documentId, userId);
-                if (!canDelete)
+                // Validate user permissions - this will throw DocumentOwnershipException if denied
+                try
                 {
-                    _logger.LogWarning("User {UserId} does not have permission to delete document {DocumentId}", userId, documentId);
+                    await _permissionService.ValidateDeletePermissionAsync(documentId, userId);
+                }
+                catch (DocumentOwnershipException ex)
+                {
+                    _logger.LogWarning("Ownership validation failed for document {DocumentId} deletion by user {UserId}: {ErrorCode} - {Message}", 
+                        documentId, userId, ex.ErrorCode, ex.Message);
                     return new DocumentDeletionResult
                     {
                         Success = false,
                         DocumentId = documentId,
                         DocumentName = document.Name,
-                        ErrorMessage = "You do not have permission to delete this document",
-                        ErrorCode = "PERMISSION_ERROR",
+                        ErrorMessage = ex.Message,
+                        ErrorCode = ex.ErrorCode,
                         DeletionTimestamp = DateTime.UtcNow
                     };
                 }
@@ -433,13 +434,8 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Document with ID '{documentId}' not found");
                 }
 
-                // Check user permissions
-                var canModify = await _permissionService.CanModifyDocumentAsync(documentId, userId);
-                if (!canModify)
-                {
-                    _logger.LogWarning("User {UserId} does not have permission to replace file for document {DocumentId}", userId, documentId);
-                    throw new UnauthorizedAccessException("You do not have permission to modify this document");
-                }
+                // Validate user permissions - this will throw DocumentOwnershipException if denied
+                await _permissionService.ValidateModifyPermissionAsync(documentId, userId);
 
                 _logger.LogDebug("Replacing file for document {DocumentId}. Original file: {OriginalUrl}, New file: {NewFileName} ({NewFileSize} bytes)",
                     documentId, document.Url, newFile.FileName, newFile.Length);
@@ -497,6 +493,12 @@ namespace sigao.api.Services
 
                 // Return the updated document as DTO
                 return DocumentMapper.ToDto(document);
+            }
+            catch (DocumentOwnershipException ex)
+            {
+                _logger.LogWarning("Ownership validation failed for file replacement of document {DocumentId} by user {UserId}: {ErrorCode} - {Message}", 
+                    documentId, userId, ex.ErrorCode, ex.Message);
+                throw; // Re-throw to be handled by controller
             }
             catch (ArgumentException ex)
             {

@@ -5,6 +5,8 @@ using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Models;
 using sigao.api.Mappers;
+using sigao.api.Exceptions;
+using sigao.api.Utilities;
 
 namespace sigao.api.Controllers
 {
@@ -97,7 +99,8 @@ namespace sigao.api.Controllers
                     Size = request.File.Length,
                     Category = request.Category,
                     Type = request.File.ContentType,
-                    DaoId = request.DaoId
+                    DaoId = request.DaoId,
+                    UploadedBy = currentUserId // Capture document ownership
                 };
 
                 var createdDocument = await _documentService.CreateDocumentAsync(createDocumentRequest);
@@ -184,6 +187,13 @@ namespace sigao.api.Controllers
                 _logger.LogWarning("Document {DocumentId} not found for file replacement by user {UserId}: {Message}", 
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = ex.Message } });
+            }
+            catch (DocumentOwnershipException ex)
+            {
+                OwnershipErrorHelper.LogOwnershipViolation(_logger, ex, HttpContext);
+                var errorResponse = OwnershipErrorHelper.CreateOwnershipErrorResponse(ex, HttpContext);
+                var statusCode = OwnershipErrorHelper.GetStatusCodeForOwnershipError(ex.ErrorCode);
+                return StatusCode(statusCode, errorResponse);
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -372,6 +382,13 @@ namespace sigao.api.Controllers
                     document = updatedDocument,
                     message = "Document updated successfully"
                 });
+            }
+            catch (DocumentOwnershipException ex)
+            {
+                OwnershipErrorHelper.LogOwnershipViolation(_logger, ex, HttpContext);
+                var errorResponse = OwnershipErrorHelper.CreateOwnershipErrorResponse(ex, HttpContext);
+                var statusCode = OwnershipErrorHelper.GetStatusCodeForOwnershipError(ex.ErrorCode);
+                return StatusCode(statusCode, errorResponse);
             }
             catch (KeyNotFoundException ex)
             {

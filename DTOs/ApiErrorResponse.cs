@@ -92,6 +92,12 @@ namespace sigao.api.DTOs
         public const string WorkflowPermissionDenied = "WORKFLOW_PERMISSION_DENIED";
         public const string RolePermissionDenied = "ROLE_PERMISSION_DENIED";
         
+        // Document Ownership Errors (403)
+        public const string DocumentOwnershipRequired = "DOCUMENT_OWNERSHIP_REQUIRED";
+        public const string NotDocumentOwner = "NOT_DOCUMENT_OWNER";
+        public const string OrphanedDocumentAccess = "ORPHANED_DOCUMENT_ACCESS";
+        public const string OwnershipValidationFailed = "OWNERSHIP_VALIDATION_FAILED";
+        
         // Not Found Errors (404)
         public const string DocumentNotFound = "DOCUMENT_NOT_FOUND";
         public const string ProjectNotFound = "PROJECT_NOT_FOUND";

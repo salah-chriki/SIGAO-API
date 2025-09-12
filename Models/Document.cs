@@ -30,6 +30,13 @@ public class Document : BaseEntity
 
     [MaxLength(1000)]
     public string? Description { get; set; }
+
+    // Ownership tracking
+    [MaxLength(450)]
+    public string? UploadedBy { get; set; }
+
+    // Navigation property
+    public User? UploadedByUser { get; set; }
 }
 
 public enum DocumentCategory

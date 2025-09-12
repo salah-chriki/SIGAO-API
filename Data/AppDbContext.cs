@@ -93,6 +93,16 @@ namespace sigao.api.Data
                 // Add individual index on DocumentableType for filtering by type
                 entity.HasIndex(d => d.DocumentableType)
                       .HasDatabaseName("IX_Documents_DocumentableType");
+
+                // Configure ownership relationship
+                entity.Property(d => d.UploadedBy)
+                      .HasMaxLength(450);
+
+                // Configure foreign key relationship to User
+                entity.HasOne(d => d.UploadedByUser)
+                      .WithMany()
+                      .HasForeignKey(d => d.UploadedBy)
+                      .OnDelete(DeleteBehavior.SetNull);
             });
 
         }

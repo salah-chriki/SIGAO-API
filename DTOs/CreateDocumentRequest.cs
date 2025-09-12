@@ -21,5 +21,9 @@ namespace sigao.api.DTOs
 
         [Required]
         public string DaoId { get; set; } = string.Empty; // Direct reference to DAO
+
+        [Required]
+        [StringLength(450)]
+        public string UploadedBy { get; set; } = string.Empty; // User ID who uploaded the document
     }
 }

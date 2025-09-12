@@ -115,6 +115,10 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UploadedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(2048)
@@ -124,6 +128,8 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("DocumentableType")
                         .HasDatabaseName("IX_Documents_DocumentableType");
+
+                    b.HasIndex("UploadedBy");
 
                     b.HasIndex("DocumentableId", "DocumentableType")
                         .HasDatabaseName("IX_Documents_DocumentableId_DocumentableType");
@@ -500,6 +506,16 @@ namespace sigao.api.Migrations
                     b.Navigation("Direction");
                 });
 
+            modelBuilder.Entity("Document", b =>
+                {
+                    b.HasOne("User", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedBy")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("UploadedByUser");
+                });
+
             modelBuilder.Entity("Notification", b =>
                 {
                     b.HasOne("User", "Actor")
@@ -756,7 +772,7 @@ namespace sigao.api.Migrations
                         .HasForeignKey("DivisionId");
 
                     b.HasOne("User", "User")
-                        .WithMany()
+                        .WithMany("ProjectAccesses")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -781,6 +797,11 @@ namespace sigao.api.Migrations
             modelBuilder.Entity("ProjectMaster", b =>
                 {
                     b.Navigation("Projects");
+                });
+
+            modelBuilder.Entity("User", b =>
+                {
+                    b.Navigation("ProjectAccesses");
                 });
 
             modelBuilder.Entity("sigao.api.Models.Project", b =>
