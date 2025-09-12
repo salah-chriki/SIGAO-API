@@ -52,14 +52,8 @@ namespace sigao.api.Services
                 _logger.LogDebug("Checking read permission for document {DocumentId} and user {UserId}", 
                     documentId, userId);
 
-                // Check if user is administrator (has access to all documents)
-                if (await IsAdminUserAsync(userId))
-                {
-                    _logger.LogDebug("Administrator {UserId} granted read access to document {DocumentId}", userId, documentId);
-                    return true;
-                }
-
-                // Get the document to check project access
+                // All users can download/read documents regardless of ownership
+                // Check if document exists
                 var document = await _documentRepository.GetByIdAsync(documentId);
                 if (document == null)
                 {
@@ -67,16 +61,8 @@ namespace sigao.api.Services
                     return false;
                 }
 
-                // Check if user has access to the project that contains this document
-                var hasProjectAccess = await HasProjectAccessAsync(document.DocumentableId, userId);
-                if (hasProjectAccess)
-                {
-                    _logger.LogDebug("User {UserId} granted read access to document {DocumentId} via project access", userId, documentId);
-                    return true;
-                }
-
-                _logger.LogDebug("User {UserId} denied read access to document {DocumentId} - no project access", userId, documentId);
-                return false;
+                _logger.LogDebug("User {UserId} granted read access to document {DocumentId}", userId, documentId);
+                return true;
 
             }
             catch (Exception ex)
