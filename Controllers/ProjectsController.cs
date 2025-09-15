@@ -31,16 +31,26 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
-                _logger.LogInformation("[User: {UserId}] Retrieving all projects", currentUserId);
-                var projects = await _projectService.GetAllAsync();
-                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects", currentUserId, projects.Count());
+                _logger.LogInformation("Retrieving all projects");
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<ProjectDto> projects;
+                if (currentUserRole == "Admin")
+                {
+                    projects = await _projectService.GetAllAsync();
+                }
+                else
+                {
+                    projects = await _projectService.GetAllAsync(currentUserId ?? "");
+                }
+
+                _logger.LogInformation("Retrieved {ProjectCount} projects", projects.Count());
                 return Ok(projects);
             }
             catch (Exception ex)
             {
-                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
-                _logger.LogError(ex, "[User: {UserId}] Error retrieving all projects", currentUserId);
+                _logger.LogError(ex, "Error retrieving all projects");
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -50,16 +60,26 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
-                _logger.LogInformation("[User: {UserId}] Retrieving all projects for KPIs", currentUserId);
-                var projectsForKpis = await _projectService.GetProjectsForKpis();
-                _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for KPIs", currentUserId, projectsForKpis.Count());
+                _logger.LogInformation("Retrieving all projects for KPIs");
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<ProjectKpiDto> projectsForKpis;
+                if (currentUserRole == "Admin")
+                {
+                    projectsForKpis = await _projectService.GetProjectsForKpis();
+                }
+                else
+                {
+                    projectsForKpis = await _projectService.GetProjectsForKpis(currentUserId ?? "");
+                }
+
+                _logger.LogInformation("Retrieved {ProjectCount} projects for KPIs", projectsForKpis.Count());
                 return Ok(projectsForKpis);
             }
             catch (Exception ex)
             {
-                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
-                _logger.LogError(ex, "[User: {UserId}] Error retrieving all projects for KPIs", currentUserId);
+                _logger.LogError(ex, "Error retrieving all projects for KPIs");
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -532,16 +552,25 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
-                _logger.LogInformation("[User: {UserId}] Retrieving recent history with limit {Limit}", currentUserId, limit);
-                var history = await _projectService.GetRecentHistory(limit);
-                _logger.LogInformation("[User: {UserId}] Retrieved {HistoryCount} history records", currentUserId, history.Count());
+                _logger.LogInformation("Retrieving recent history");
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<ProjectHistoryDto> history;
+                if (currentUserRole == "Admin")
+                {
+                    history = await _projectService.GetRecentHistory(limit);
+                }
+                else
+                {
+                    history = await _projectService.GetRecentHistory(limit, currentUserId ?? "");
+                }
+
+                _logger.LogInformation("Retrieved {HistoryCount} history records", history.Count());
                 return Ok(history);
             }
             catch (Exception ex)
             {
-                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
-                _logger.LogError(ex, "[User: {UserId}] Error retrieving recent history", currentUserId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using sigao.api.Interfaces;
 using sigao.api.Data;
+using sigao.api.Utilities;
 
 namespace sigao.api.Repositories
 {
@@ -61,6 +62,25 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(d => d.Direction)
                 .FirstOrDefaultAsync(d => d.Id == id);
+        }
+        public async Task<IEnumerable<Division>> GetByUserAccessAsync(string userId)
+        {
+            var access = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
+            List<string> directionIds = access.DirectionIds;
+            List<string> divisionIds = access.DivisionIds;
+
+            if (!directionIds.Any() && !divisionIds.Any())
+                return new List<Division>();
+
+            var query = _dbSet.AsQueryable();
+
+            // If direction-level access, include divisions with those DirectionIds
+            query = query.Where(d =>
+                (directionIds.Any() && d.DirectionId != null && directionIds.Contains(d.DirectionId)) ||
+                (divisionIds.Any() && d.Id != null && divisionIds.Contains(d.Id))
+            );
+
+            return await query.ToListAsync();
         }
     }
 }

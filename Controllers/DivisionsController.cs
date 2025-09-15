@@ -24,7 +24,19 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var divisions = await _divisionService.GetAllAsync();
+                var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<Division> divisions;
+                if (currentUserRole == "Admin")
+                {
+                    divisions = await _divisionService.GetAllAsync();
+                }
+                else
+                {
+                    divisions = await _divisionService.GetAllAsync(currentUserId ?? "");
+                }
+
                 return Ok(divisions);
             }
             catch (Exception ex)
