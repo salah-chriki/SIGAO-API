@@ -31,11 +31,16 @@ namespace sigao.api.Services
             _logger = logger;
         }
 
-        public async Task<IEnumerable<ProjectDto>> GetAllAsync()
+        public async Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null)
         {
             try
             {
-                var projects = await _repository.GetAllAsync();
+                IEnumerable<Project> projects;
+                if (string.IsNullOrWhiteSpace(userId))
+                    projects = await _repository.GetAllAsync();
+                else
+                    projects = await _repository.GetByUserAccessAsync(userId);
+
                 return ProjectMapper.ToDtos(projects);
             }
             catch (Exception ex)
@@ -45,16 +50,29 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis()
+        public async Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis(string? userId = null)
         {
             try
             {
-                var projects = await _repository.GetProjectsForKpis();
-                return projects;
+                if (string.IsNullOrWhiteSpace(userId))
+                {
+                    var projects = await _repository.GetProjectsForKpis();
+                    return projects;
+                }
+
+                var projectsForUser = await _repository.GetByUserAccessAsync(userId);
+                return projectsForUser.Select(p => new ProjectKpiDto
+                {
+                    Id = p.Id,
+                    DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null ? p.ProjectMaster.Division.DirectionId : null,
+                    Stage = p.Stage,
+                    EstimatedBudget = p.Dao.EstimatedBudget,
+                    RevisionsCount = p.Dao.Revisions.Count
+                });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to retrieve all projects");
+                _logger.LogError(ex, "Failed to retrieve projects for KPIs");
                 throw;
             }
         }
@@ -344,10 +362,23 @@ namespace sigao.api.Services
                 throw;
             }
         }
-        public async Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5)
+        public async Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null)
         {
-            var history = await _historyService.GetRecentHistory(limit);
-            return ProjectHistoryMapper.ToDtos(history);
+            // If no userId, just return global recent history
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                var history = await _historyService.GetRecentHistory(limit);
+                return ProjectHistoryMapper.ToDtos(history);
+            }
+
+            // Get recent history entries and filter by user's project access
+            var historyAll = await _historyService.GetRecentHistory(limit * 5); // fetch more, then filter
+
+            var accessibleProjects = (await _repository.GetByUserAccessAsync(userId)).Select(p => p.Id).ToHashSet();
+
+            var filtered = historyAll.Where(h => h.ProjectId != null && accessibleProjects.Contains(h.ProjectId)).OrderByDescending(h => h.CreatedAt).Take(limit);
+
+            return ProjectHistoryMapper.ToDtos(filtered);
         }
 
         public async Task FixDirectionAndDivisionIdAsync()

@@ -30,7 +30,19 @@ namespace sigao.api.Controllers
             try
             {
                 _logger.LogInformation("Retrieving all projects");
-                var projects = await _projectService.GetAllAsync();
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<ProjectDto> projects;
+                if (currentUserRole == "Admin")
+                {
+                    projects = await _projectService.GetAllAsync();
+                }
+                else
+                {
+                    projects = await _projectService.GetAllAsync(currentUserId ?? "");
+                }
+
                 _logger.LogInformation("Retrieved {ProjectCount} projects", projects.Count());
                 return Ok(projects);
             }
@@ -47,7 +59,19 @@ namespace sigao.api.Controllers
             try
             {
                 _logger.LogInformation("Retrieving all projects for KPIs");
-                var projectsForKpis = await _projectService.GetProjectsForKpis();
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<ProjectKpiDto> projectsForKpis;
+                if (currentUserRole == "Admin")
+                {
+                    projectsForKpis = await _projectService.GetProjectsForKpis();
+                }
+                else
+                {
+                    projectsForKpis = await _projectService.GetProjectsForKpis(currentUserId ?? "");
+                }
+
                 _logger.LogInformation("Retrieved {ProjectCount} projects for KPIs", projectsForKpis.Count());
                 return Ok(projectsForKpis);
             }
@@ -357,7 +381,19 @@ namespace sigao.api.Controllers
             try
             {
                 _logger.LogInformation("Retrieving recent history");
-                var history = await _projectService.GetRecentHistory(limit);
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<ProjectHistoryDto> history;
+                if (currentUserRole == "Admin")
+                {
+                    history = await _projectService.GetRecentHistory(limit);
+                }
+                else
+                {
+                    history = await _projectService.GetRecentHistory(limit, currentUserId ?? "");
+                }
+
                 _logger.LogInformation("Retrieved {HistoryCount} history records", history.Count());
                 return Ok(history);
             }

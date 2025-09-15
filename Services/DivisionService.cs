@@ -11,9 +11,12 @@ namespace sigao.api.Services
             _repository = repository;
         }
 
-        public async Task<IEnumerable<Division>> GetAllAsync()
+        public async Task<IEnumerable<Division>> GetAllAsync(string? userId = null)
         {
-            return await _repository.GetAllAsync();
+            if (string.IsNullOrWhiteSpace(userId))
+                return await _repository.GetAllAsync();
+
+            return await _repository.GetByUserAccessAsync(userId);
         }
 
         public async Task<Division?> GetByIdAsync(string id)
@@ -78,5 +81,7 @@ namespace sigao.api.Services
         {
             return await _repository.GetWithUsersAsync(id);
         }
+
+        // Use GetAllAsync(userId) for per-user results
     }
 }

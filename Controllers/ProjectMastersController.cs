@@ -40,7 +40,7 @@ namespace sigao.api.Controllers
                 }
                 else
                 {
-                    projectMasterDtos = await _projectMasterService.GetProjectMastersForUserAsync(currentUserId ?? "");
+                    projectMasterDtos = await _projectMasterService.GetAllAsync(currentUserId ?? "");
                 }
                 
                 return Ok(projectMasterDtos);

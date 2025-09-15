@@ -38,11 +38,30 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var directions = await _directionService.GetAllAsync();
-                var divisions = await _divisionService.GetAllAsync();
+                var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<Direction> directions;
+                IEnumerable<Division> divisions;
+                IEnumerable<ProjectMasterDto> projectMasters;
+                IEnumerable<ProjectDto> projects;
+
+                if (currentUserRole == "Admin")
+                {
+                    directions = await _directionService.GetAllAsync();
+                    divisions = await _divisionService.GetAllAsync();
+                    projectMasters = await _projectMasterService.GetAllAsync();
+                    projects = await _projectService.GetAllAsync();
+                }
+                else
+                {
+                    directions = await _directionService.GetAllAsync(currentUserId ?? "");
+                    divisions = await _divisionService.GetAllAsync(currentUserId ?? "");
+                    projectMasters = await _projectMasterService.GetAllAsync(currentUserId ?? "");
+                    projects = await _projectService.GetAllAsync(currentUserId ?? "");
+                }
+
                 var users = await _userService.GetAllAsync();
-                var projectMasters = await _projectMasterService.GetAllAsync();
-                var projects = await _projectService.GetAllAsync();
                 var notifications = await _notificationService.GetAllAsync();
 
                 // Return a flat array combining all data
