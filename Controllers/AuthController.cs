@@ -149,6 +149,74 @@ namespace sigao.api.Controllers
         }
 
         /// <summary>
+        /// Requests a password reset for a user by email
+        /// </summary>
+        /// <param name="request">Email for password reset</param>
+        /// <returns>Success response</returns>
+        [HttpPost("forgot-password")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning("Password reset request with invalid model state for email: {Email}", request?.Email);
+                    return BadRequest(ModelState);
+                }
+
+                await _authenticationService.RequestPasswordResetAsync(request.Email);
+                
+                // We always return success for security reasons (don't reveal if email exists)
+                return Ok(new { message = "If your email is registered, you will receive a password reset link shortly." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error during password reset request for email: {Email}", request?.Email);
+                return StatusCode(500, new { message = "An unexpected error occurred during password reset request" });
+            }
+        }
+
+        /// <summary>
+        /// Resets a user's password using a reset token
+        /// </summary>
+        /// <param name="request">Token and new password</param>
+        /// <returns>Success response</returns>
+        [HttpPost("reset-password-with-token")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ResetPasswordWithToken([FromBody] ResetPasswordTokenRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    _logger.LogWarning("Password reset with token attempt with invalid model state");
+                    return BadRequest(ModelState);
+                }
+
+                var success = await _authenticationService.ResetPasswordWithTokenAsync(request.Token, request.NewPassword);
+                if (!success)
+                {
+                    _logger.LogWarning("Password reset with token failed");
+                    return BadRequest(new { message = "Invalid or expired reset token" });
+                }
+
+                _logger.LogInformation("Password reset successfully with token");
+                return Ok(new { message = "Password reset successfully" });
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning("Password reset with token failed due to validation error: {Message}", ex.Message);
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected error during password reset with token");
+                return StatusCode(500, new { message = "An unexpected error occurred during password reset" });
+            }
+        }
+
+        /// <summary>
         /// Creates a new user account (Admin only)
         /// </summary>
         /// <param name="request">User creation details</param>
@@ -378,6 +446,7 @@ namespace sigao.api.Controllers
                 return StatusCode(500, new { message = "An error occurred during token validation" });
             }
         }
+
 
 
     }

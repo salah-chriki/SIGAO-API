@@ -20,6 +20,39 @@ namespace sigao.api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Configure Direction entity
+            modelBuilder.Entity<Direction>(entity =>
+            {
+                entity.Property(d => d.Name)
+                    .IsRequired()
+                    .HasMaxLength(255);
+                
+                entity.Property(d => d.Abbreviation)
+                    .IsRequired()
+                    .HasMaxLength(10);
+            });
+
+            // Configure Division entity
+            modelBuilder.Entity<Division>(entity =>
+            {
+                entity.Property(d => d.Name)
+                    .IsRequired()
+                    .HasMaxLength(255);
+                
+                entity.Property(d => d.Abbreviation)
+                    .IsRequired()
+                    .HasMaxLength(10);
+                
+                entity.Property(d => d.DirectionId)
+                    .IsRequired(false);
+                
+                // Configure the relationship with Direction
+                entity.HasOne(d => d.Direction)
+                    .WithMany(dir => dir.Divisions)
+                    .HasForeignKey(d => d.DirectionId)
+                    .OnDelete(DeleteBehavior.SetNull);
+            });
+
             // Configure User entity
             modelBuilder.Entity<User>(entity =>
             {
@@ -30,6 +63,25 @@ namespace sigao.api.Data
                 entity.Property(e => e.ForcePasswordChange)
                       .IsRequired()
                       .HasDefaultValue(false);
+                
+                entity.Property(e => e.PasswordResetToken)
+                      .IsRequired(false);
+                
+                entity.Property(e => e.PasswordResetTokenExpiry)
+                      .IsRequired(false)
+                      .HasColumnType("datetime2");
+                
+                // Configure the relationship with Division
+                entity.HasOne(u => u.Division)
+                    .WithMany(d => d.Users)
+                    .HasForeignKey(u => u.DivisionId)
+                    .OnDelete(DeleteBehavior.SetNull);
+                
+                // Configure optional relationship with Direction
+                entity.HasOne(u => u.Direction)
+                    .WithMany()
+                    .HasForeignKey(u => u.DirectionId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
             // Project owns Dao (one-to-one, separate table)

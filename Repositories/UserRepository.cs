@@ -19,7 +19,7 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include(u => u.Division)
-                    .ThenInclude(d => d != null ? d.Direction : null)
+                    .ThenInclude(d => d.Direction)
                 .FirstOrDefaultAsync(u => u.Email == email);
         }
 
@@ -57,7 +57,7 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include(u => u.Division)
-                    .ThenInclude(d => d != null ? d.Direction : null)
+                    .ThenInclude(d => d.Direction)
                 .Include(u => u.ProjectAccesses)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
@@ -66,7 +66,7 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include(u => u.Division)
-                    .ThenInclude(d => d != null ? d.Direction : null)
+                    .ThenInclude(d => d.Direction)
                 .Include(u => u.ProjectAccesses)
                 .OrderByDescending(u => u.UpdatedAt)
                 .ToListAsync();

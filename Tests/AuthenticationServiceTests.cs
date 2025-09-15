@@ -17,6 +17,7 @@ namespace sigao.api.Tests
         private readonly Mock<IUserRepository> _mockUserRepository;
         private readonly Mock<IPasswordService> _mockPasswordService;
         private readonly Mock<IJwtService> _mockJwtService;
+        private readonly Mock<IEmailService> _mockEmailService;
         private readonly Mock<ILogger<AuthenticationService>> _mockLogger;
         private readonly Mock<IConfiguration> _mockConfiguration;
         private readonly AuthenticationService _authenticationService;
@@ -26,6 +27,7 @@ namespace sigao.api.Tests
             _mockUserRepository = new Mock<IUserRepository>();
             _mockPasswordService = new Mock<IPasswordService>();
             _mockJwtService = new Mock<IJwtService>();
+            _mockEmailService = new Mock<IEmailService>();
             _mockLogger = new Mock<ILogger<AuthenticationService>>();
             _mockConfiguration = new Mock<IConfiguration>();
 
@@ -41,7 +43,8 @@ namespace sigao.api.Tests
                 _mockPasswordService.Object,
                 _mockJwtService.Object,
                 _mockLogger.Object,
-                _mockConfiguration.Object
+                _mockConfiguration.Object,
+                _mockEmailService.Object
             );
         }
 
