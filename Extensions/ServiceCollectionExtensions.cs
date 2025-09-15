@@ -54,7 +54,8 @@ namespace sigao.api.Extensions
             // Register Authentication Services
             services.AddScoped<IPasswordService, PasswordService>();
             services.AddScoped<IJwtService, JwtService>();
-            services.AddScoped<IAuthenticationService, AuthenticationService>();
+            // IAuthenticationService is already registered in AddApplicationServices
+            // services.AddScoped<IAuthenticationService, AuthenticationService>();
 
             return services;
         }

@@ -4,6 +4,8 @@ using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace sigao.api.Services
 {
@@ -14,6 +16,7 @@ namespace sigao.api.Services
         private readonly IJwtService _jwtService;
         private readonly ILogger<AuthenticationService> _logger;
         private readonly IConfiguration _configuration;
+        private readonly IEmailService _emailService;
 
         // Configuration values for rate limiting and lockout
         private readonly int _maxFailedAttempts;
@@ -26,7 +29,8 @@ namespace sigao.api.Services
             IPasswordService passwordService,
             IJwtService jwtService,
             ILogger<AuthenticationService> logger,
-            IConfiguration configuration
+            IConfiguration configuration,
+            IEmailService emailService
         )
         {
             _userRepository = userRepository;
@@ -34,6 +38,7 @@ namespace sigao.api.Services
             _jwtService = jwtService;
             _logger = logger;
             _configuration = configuration;
+            _emailService = emailService;
 
             // Load configuration values with defaults
             _maxFailedAttempts = _configuration.GetValue<int>(
@@ -439,6 +444,9 @@ namespace sigao.api.Services
                 user.UpdatedAt = DateTime.UtcNow;
                 user.PasswordLastChangedAt = DateTime.UtcNow; // Update password change time
                 user.ForcePasswordChange = false; // Reset force password change flag
+                // Clear any existing password reset token
+                user.PasswordResetToken = null;
+                user.PasswordResetTokenExpiry = null;
 
                 await _userRepository.UpdateAsync(user);
 
@@ -460,7 +468,137 @@ namespace sigao.api.Services
             }
         }
 
+        public async Task RequestPasswordResetAsync(string email)
+        {
+            _logger.LogInformation("Password reset requested for email: {Email}", email);
+
+            try
+            {
+                // Get user by email
+                var user = await _userRepository.GetByEmailAsync(email);
+                if (user == null)
+                {
+                    // We don't reveal if the email exists or not for security reasons
+                    _logger.LogInformation("Password reset requested for non-existent email: {Email}", email);
+                    return;
+                }
+
+                // Check if user is active
+                if (!user.IsActive)
+                {
+                    _logger.LogWarning("Password reset requested for inactive user: {Email}", email);
+                    return;
+                }
+
+                // Generate a secure reset token
+                var resetToken = GenerateSecureToken();
+                
+                // Set token expiration (1 hour from now)
+                var tokenExpiry = DateTime.UtcNow.AddHours(1);
+
+                // Update user with reset token
+                user.PasswordResetToken = resetToken;
+                user.PasswordResetTokenExpiry = tokenExpiry;
+                user.UpdatedAt = DateTime.UtcNow;
+
+                await _userRepository.UpdateAsync(user);
+
+                // Send email with reset token
+                await _emailService.SendPasswordResetEmailAsync(email, resetToken);
+
+                _logger.LogInformation("Password reset token generated and sent to email: {Email}", email);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error occurred during password reset request for email: {Email}",
+                    email
+                );
+                throw new InvalidOperationException("An error occurred during password reset request");
+            }
+        }
+
+        public async Task<bool> ResetPasswordWithTokenAsync(string token, string newPassword)
+        {
+            _logger.LogInformation("Password reset with token requested");
+
+            try
+            {
+                // Validate new password complexity
+                if (!_passwordService.ValidatePasswordComplexity(newPassword))
+                {
+                    _logger.LogWarning("Password reset failed: New password does not meet complexity requirements");
+                    throw new ArgumentException("New password does not meet complexity requirements");
+                }
+
+                // Find user by reset token
+                // Note: This is a simplified approach. In a production environment, you might want to use a separate table for tokens.
+                var user = await _userRepository.GetAllAsync();
+                var targetUser = user.FirstOrDefault(u => u.PasswordResetToken == token);
+
+                if (targetUser == null)
+                {
+                    _logger.LogWarning("Password reset failed: Invalid or expired token");
+                    return false;
+                }
+
+                // Check if token has expired
+                if (!targetUser.PasswordResetTokenExpiry.HasValue || targetUser.PasswordResetTokenExpiry < DateTime.UtcNow)
+                {
+                    _logger.LogWarning("Password reset failed: Token has expired");
+                    return false;
+                }
+
+                // Check if new password is the same as current password
+                if (_passwordService.VerifyPassword(newPassword, targetUser.PasswordHash))
+                {
+                    _logger.LogWarning("Password reset failed: New password is the same as current password for user {UserId}", targetUser.Id);
+                    throw new ArgumentException("New password must be different from current password");
+                }
+
+                // Hash new password
+                var newPasswordHash = _passwordService.HashPassword(newPassword);
+
+                // Update user password and clear reset token
+                targetUser.PasswordHash = newPasswordHash;
+                targetUser.FailedLoginAttempts = 0;
+                targetUser.LockedUntil = null;
+                targetUser.UpdatedAt = DateTime.UtcNow;
+                targetUser.PasswordLastChangedAt = DateTime.UtcNow;
+                targetUser.ForcePasswordChange = false;
+                // Clear the reset token
+                targetUser.PasswordResetToken = null;
+                targetUser.PasswordResetTokenExpiry = null;
+
+                await _userRepository.UpdateAsync(targetUser);
+
+                _logger.LogInformation("Password reset successfully for user: {UserId}", targetUser.Id);
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                throw; // Re-throw validation exceptions
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred during password reset with token");
+                throw new InvalidOperationException("An error occurred during password reset");
+            }
+        }
+
         #region Private Helper Methods
+
+        private string GenerateSecureToken()
+        {
+            // Generate a cryptographically secure random token
+            var tokenBytes = new byte[32];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(tokenBytes);
+            }
+            return Convert.ToBase64String(tokenBytes);
+        }
 
         private bool IsAccountLocked(User user)
         {

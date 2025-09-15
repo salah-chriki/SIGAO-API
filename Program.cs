@@ -7,6 +7,8 @@ using Microsoft.OpenApi.Models;
 using Serilog;
 using sigao.api.Data;
 using sigao.api.Extensions;
+using sigao.api.Interfaces;
+using sigao.api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -126,6 +128,9 @@ builder.Services.Configure<sigao.api.Models.SecurityOptions>(
 
 // Add memory caching
 builder.Services.AddMemoryCache();
+
+// Email Service
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 // Background services
 builder.Services.AddHostedService<sigao.api.Services.DocumentBackgroundService>();

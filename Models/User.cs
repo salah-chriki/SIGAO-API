@@ -18,4 +18,8 @@ public class User : BaseEntity
     // Password expiration fields
     public DateTime? PasswordLastChangedAt { get; set; }
     public bool ForcePasswordChange { get; set; } = false;
+    
+    // Password reset fields
+    public string? PasswordResetToken { get; set; }
+    public DateTime? PasswordResetTokenExpiry { get; set; }
 }
