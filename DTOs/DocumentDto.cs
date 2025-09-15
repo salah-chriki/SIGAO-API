@@ -16,5 +16,7 @@ namespace sigao.api.DTOs
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         public string? Description { get; set; }
+        public string? UploadedBy { get; set; }
+        public UserDto? UploadedByUser { get; set; } // Denormalized user information for display
     }
 }

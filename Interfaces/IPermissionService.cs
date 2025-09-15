@@ -58,5 +58,21 @@ namespace sigao.api.Interfaces
         /// <param name="userId">The user ID to check</param>
         /// <returns>True if the user owns the document</returns>
         Task<bool> IsDocumentOwnerAsync(string documentId, string userId);
+
+        /// <summary>
+        /// Validates modify permission and throws specific exception if denied
+        /// </summary>
+        /// <param name="documentId">The document ID to validate</param>
+        /// <param name="userId">The user ID requesting access</param>
+        /// <exception cref="DocumentOwnershipException">Thrown when permission is denied</exception>
+        Task ValidateModifyPermissionAsync(string documentId, string userId);
+
+        /// <summary>
+        /// Validates delete permission and throws specific exception if denied
+        /// </summary>
+        /// <param name="documentId">The document ID to validate</param>
+        /// <param name="userId">The user ID requesting access</param>
+        /// <exception cref="DocumentOwnershipException">Thrown when permission is denied</exception>
+        Task ValidateDeletePermissionAsync(string documentId, string userId);
     }
 }

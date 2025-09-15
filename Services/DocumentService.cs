@@ -25,7 +25,8 @@ namespace sigao.api.Services
             // Validate the request first (before logging to avoid null reference)
             await ValidateDocumentRequestAsync(request);
             
-            _logger.LogInformation("Creating document with name: {DocumentName} for DAO: {DaoId}", request.Name, request.DaoId);
+            _logger.LogInformation("Creating document with name: {DocumentName} for DAO: {DaoId} by user: {UploadedBy}", 
+                request.Name, request.DaoId, request.UploadedBy);
             
             try
             {
@@ -37,7 +38,8 @@ namespace sigao.api.Services
                     Category = request.Category,
                     Type = request.Type,
                     DocumentableId = request.DaoId,
-                    DocumentableType = nameof(Dao) // Using polymorphic pattern with DocumentableType = "Dao"
+                    DocumentableType = nameof(Dao), // Using polymorphic pattern with DocumentableType = "Dao"
+                    UploadedBy = request.UploadedBy // Capture document ownership
                 };
 
                 // Perform comprehensive validation using the validation service
@@ -51,7 +53,8 @@ namespace sigao.api.Services
                 }
 
                 var createdDocument = await _documentRepository.AddAsync(document);
-                _logger.LogInformation("Successfully created document with ID: {DocumentId} for DAO: {DaoId}", createdDocument.Id, request.DaoId);
+                _logger.LogInformation("Successfully created document with ID: {DocumentId} for DAO: {DaoId} by user: {UploadedBy}", 
+                    createdDocument.Id, request.DaoId, request.UploadedBy);
                 
                 return createdDocument;
             }
@@ -332,12 +335,18 @@ namespace sigao.api.Services
         /// <param name="type">Document MIME type</param>
         /// <param name="documentableId">ID of the entity this document belongs to</param>
         /// <param name="documentableType">Type of the entity this document belongs to</param>
+        /// <param name="uploadedBy">ID of the user uploading the document</param>
         /// <returns>Created document</returns>
         public async Task<Document> CreateDocumentAsync(string name, string url, long size, DocumentCategory category, 
-            string? type, string documentableId, string documentableType)
+            string? type, string documentableId, string documentableType, string uploadedBy)
         {
-            _logger.LogInformation("Creating document with name: {DocumentName} for {DocumentableType}: {DocumentableId}", 
-                name, documentableType, documentableId);
+            if (string.IsNullOrWhiteSpace(uploadedBy))
+            {
+                throw new ArgumentException("UploadedBy user ID cannot be null or empty", nameof(uploadedBy));
+            }
+
+            _logger.LogInformation("Creating document with name: {DocumentName} for {DocumentableType}: {DocumentableId} by user: {UploadedBy}", 
+                name, documentableType, documentableId, uploadedBy);
             
             try
             {
@@ -349,7 +358,8 @@ namespace sigao.api.Services
                     Category = category,
                     Type = type,
                     DocumentableId = documentableId,
-                    DocumentableType = documentableType
+                    DocumentableType = documentableType,
+                    UploadedBy = uploadedBy // Capture document ownership
                 };
 
                 // Perform comprehensive validation using the validation service
@@ -363,8 +373,8 @@ namespace sigao.api.Services
                 }
 
                 var createdDocument = await _documentRepository.AddAsync(document);
-                _logger.LogInformation("Successfully created document with ID: {DocumentId} for {DocumentableType}: {DocumentableId}", 
-                    createdDocument.Id, documentableType, documentableId);
+                _logger.LogInformation("Successfully created document with ID: {DocumentId} for {DocumentableType}: {DocumentableId} by user: {UploadedBy}", 
+                    createdDocument.Id, documentableType, documentableId, uploadedBy);
                 
                 return createdDocument;
             }
@@ -411,13 +421,19 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Document with ID '{documentId}' not found");
                 }
 
-                // Update properties
+                // Store original ownership to prevent manipulation
+                var originalUploadedBy = existingDocument.UploadedBy;
+
+                // Update properties (excluding ownership)
                 existingDocument.Name = name;
                 existingDocument.Url = url;
                 existingDocument.Size = size;
                 existingDocument.Category = category;
                 existingDocument.Type = type;
                 existingDocument.UpdatedAt = DateTime.UtcNow;
+                
+                // Ensure ownership cannot be modified during update
+                existingDocument.UploadedBy = originalUploadedBy;
 
                 // Validate updated document
                 var validationResult = await _validationService.ValidateDocumentAsync(existingDocument);
@@ -430,7 +446,8 @@ namespace sigao.api.Services
                 }
 
                 await _documentRepository.UpdateAsync(existingDocument);
-                _logger.LogInformation("Successfully updated document with ID: {DocumentId}", documentId);
+                _logger.LogInformation("Successfully updated document with ID: {DocumentId} (ownership preserved: {UploadedBy})", 
+                    documentId, originalUploadedBy ?? "null");
                 
                 return existingDocument;
             }
@@ -490,6 +507,16 @@ namespace sigao.api.Services
             if (!Enum.IsDefined(typeof(DocumentCategory), request.Category))
             {
                 validationErrors.Add($"Invalid document category: {request.Category}");
+            }
+
+            // Validate ownership information
+            if (string.IsNullOrWhiteSpace(request.UploadedBy))
+            {
+                validationErrors.Add("UploadedBy user ID is required");
+            }
+            else if (request.UploadedBy.Length > 450)
+            {
+                validationErrors.Add("UploadedBy user ID cannot exceed 450 characters");
             }
 
             // Validate that the DAO (project) exists

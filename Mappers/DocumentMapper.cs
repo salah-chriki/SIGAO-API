@@ -30,7 +30,9 @@ namespace sigao.api.Mappers
                 DocumentableType = document.DocumentableType,
                 CreatedAt = document.CreatedAt,
                 UpdatedAt = document.UpdatedAt,
-                Description = document.Description
+                Description = document.Description,
+                UploadedBy = document.UploadedBy,
+                UploadedByUser = document.UploadedByUser != null ? UserMapper.ToDto(document.UploadedByUser) : null
             };
         }
 
@@ -69,7 +71,9 @@ namespace sigao.api.Mappers
                 DocumentableType = dto.DocumentableType,
                 CreatedAt = dto.CreatedAt,
                 UpdatedAt = dto.UpdatedAt,
-                Description = dto.Description
+                Description = dto.Description,
+                UploadedBy = dto.UploadedBy
+                // Note: UploadedByUser is a navigation property and should not be set directly
             };
         }
     }

@@ -1,4 +1,5 @@
 
+using Microsoft.AspNetCore.Http;
 using sigao.api.Interfaces;
 using sigao.api.Repositories;
 using sigao.api.Services;
@@ -12,6 +13,9 @@ namespace sigao.api.Extensions
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services)
         {
+            // Register HTTP context accessor for accessing user information
+            services.AddHttpContextAccessor();
+
             // Register Services
             services.AddScoped<IProjectMasterService, ProjectMasterService>();
             services.AddScoped<IUserService, UserService>();
@@ -33,11 +37,14 @@ namespace sigao.api.Extensions
             services.AddScoped<IDocumentCacheService, DocumentCacheService>();
             services.AddScoped<IWorkflowPermissionService, WorkflowPermissionService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
+            
+            // Register Utilities
+            services.AddScoped<sigao.api.Utilities.OrphanedDocumentHelper>();
+            
             //core services
             services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
             services.AddScoped<IBidManager, BidManager>();
             services.AddScoped<IBidService, BidService>();
-            services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
 
             return services;
         }

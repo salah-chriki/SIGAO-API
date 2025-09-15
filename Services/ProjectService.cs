@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
 using Serilog;
 using sigao.api.Core.Interfaces;
 using sigao.api.Core.Services;
@@ -22,6 +23,7 @@ namespace sigao.api.Services
         private readonly IFileStorageService _fileStorageService;
         private readonly AppDbContext _context;
         private readonly ILogger<ProjectService> _logger;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
         public ProjectService(
             IProjectRepository repository,
@@ -32,7 +34,8 @@ namespace sigao.api.Services
             IDocumentManagementService documentManagementService,
             IFileStorageService fileStorageService,
             AppDbContext context,
-            ILogger<ProjectService> logger
+            ILogger<ProjectService> logger,
+            IHttpContextAccessor httpContextAccessor
         )
         {
             _repository = repository;
@@ -44,6 +47,7 @@ namespace sigao.api.Services
             _fileStorageService = fileStorageService;
             _context = context;
             _logger = logger;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         public async Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null)
@@ -590,6 +594,7 @@ namespace sigao.api.Services
             string transactionId)
         {
             var processedDocuments = new List<Document>();
+            var currentUser = _httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "system";
 
             foreach (var (request, index) in documentRequests.Select((req, idx) => (req, idx)))
             {
@@ -601,7 +606,7 @@ namespace sigao.api.Services
                     // Validate document request
                     ValidateDocumentRequest(request, index);
 
-                    // Update document request to reference the created project's DAO
+                    // Update document request to reference the created project's DAO and set UploadedBy
                     var updatedRequest = new CreateDocumentRequest
                     {
                         Name = request.Name,
@@ -609,7 +614,8 @@ namespace sigao.api.Services
                         Size = request.Size,
                         Category = request.Category,
                         Type = request.Type,
-                        DaoId = project.Id // Use project ID as the DAO reference
+                        DaoId = project.Id, // Use project ID as the DAO reference
+                        UploadedBy = currentUser // Set the user who uploaded the document
                     };
 
                     // Track file path for potential cleanup
@@ -805,6 +811,7 @@ namespace sigao.api.Services
                         Category = category,
                         Type = file.ContentType,
                         DaoId = projectId // Use project ID as the DAO reference
+                        // Note: UploadedBy will be set in ProcessDocumentsForProject method
                     };
 
                     documentRequests.Add(documentRequest);

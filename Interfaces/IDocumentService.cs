@@ -19,7 +19,7 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<Document>> GetDaoDocumentsAsync(string projectId);
         Task<IEnumerable<Document>> GetProjectDocumentsAsync(string projectId);
 
-        // Enhanced methods with validation
+        // Enhanced methods with validation and ownership
         Task<Document> CreateDocumentAsync(
             string name,
             string url,
@@ -27,7 +27,8 @@ namespace sigao.api.Interfaces
             DocumentCategory category,
             string? type,
             string documentableId,
-            string documentableType
+            string documentableType,
+            string uploadedBy
         );
         Task<Document> UpdateDocumentAsync(
             string documentId,
