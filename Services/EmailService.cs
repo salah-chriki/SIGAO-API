@@ -63,7 +63,8 @@ namespace sigao.api.Services
 
         private string GeneratePasswordResetEmailBody(string resetToken)
         {
-            var resetUrl = $"http://localhost:3000/reset-password?token={resetToken}";
+            var encResetToken = Uri.EscapeDataString(resetToken);
+            var resetUrl = $"http://localhost:3000/reset-password?token={encResetToken}";
             
             return $@"
                 <html>
