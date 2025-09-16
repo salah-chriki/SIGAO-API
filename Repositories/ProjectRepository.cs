@@ -18,7 +18,7 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include("ProjectMaster")
-                .Include(p => p.History.OrderByDescending(h => h.Timestamp)) // Sort History by Date descending
+                .Include(p => p.History.OrderByDescending(h => h.Timestamp))
                 .Include("History.User")
                 .Include("Initiator")
                 .Include("Initiator.Division")
@@ -180,6 +180,8 @@ namespace sigao.api.Repositories
 
             return await query
                 .Include("ProjectMaster")
+                .Include(p => p.History.OrderByDescending(h => h.Timestamp))
+                .Include("History.User")
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")

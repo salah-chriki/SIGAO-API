@@ -235,7 +235,7 @@ namespace sigao.api.Controllers
                 }
                 else
                 {
-                    projectsSummary = await _projectService.GetProjectsSummaryForUserAsync(currentUserId ?? "");
+                    projectsSummary = await _projectService.GetProjectsSummaryAsync(currentUserId ?? "");
                 }
 
                 _logger.LogInformation(
