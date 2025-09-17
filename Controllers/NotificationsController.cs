@@ -46,7 +46,7 @@ namespace sigao.api.Controllers
             }
         }
 
-                [HttpGet("my-notifications")]
+        [HttpGet("my-notifications")]
         public async Task<IActionResult> GetMyNotifications()
         {
             try
@@ -152,7 +152,7 @@ namespace sigao.api.Controllers
             try
             {
                 var created = await _notificationService.CreateAsync(notificationDto);
-                return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+                return Ok(created);
             }
             catch (ArgumentException ex)
             {

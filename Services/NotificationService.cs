@@ -7,14 +7,17 @@ namespace sigao.api.Services
     public class NotificationService : INotificationService
     {
         private readonly INotificationRepository _repository;
-        private readonly IProjectService _projectService;
+        private readonly IProjectRepository _projectRepository;
+        private readonly IUserRepository _userRepository;
 
         public NotificationService(
             INotificationRepository repository,
-            IProjectService projectService)
+            IProjectRepository projectRepository,
+            IUserRepository userRepository)
         {
             _repository = repository;
-            _projectService = projectService;
+            _projectRepository = projectRepository;
+            _userRepository = userRepository;
         }
 
         public async Task<IEnumerable<NotificationDto>> GetAllAsync()
@@ -28,27 +31,61 @@ namespace sigao.api.Services
             return await _repository.GetByIdAsync(id);
         }
 
-        public async Task<NotificationDto> CreateAsync(NotificationDto notificationDto)
+        public async Task<List<NotificationDto>> CreateAsync(NotificationDto notificationDto)
         {
             // Business logic validation
-            if (string.IsNullOrWhiteSpace(notificationDto.UserId))
-                throw new ArgumentException("User ID is required");
-
             if (string.IsNullOrWhiteSpace(notificationDto.ProjectId))
                 throw new ArgumentException("Project ID is required");
 
             if (string.IsNullOrWhiteSpace(notificationDto.Message))
                 throw new ArgumentException("Message is required");
 
-            // if (string.IsNullOrWhiteSpace(notification.ActorName))
-            //     throw new ArgumentException("Actor name is required");
-
             // Set default values
             notificationDto.IsRead = false;
-            Notification notification = NotificationMapper.ToModel(notificationDto);
 
-            Notification notificationRes= await _repository.AddAsync(notification);
-            return NotificationMapper.ToDto(notificationRes);
+            List<string> targetUserIds = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(notificationDto.UserId))
+            {
+                targetUserIds.Add(notificationDto.UserId);
+            }
+            else if (!string.IsNullOrWhiteSpace(notificationDto.UserRole))
+            {
+                var project = await _projectRepository.GetByIdAsync(notificationDto.ProjectId);
+                if (project == null)
+                {
+                    throw new KeyNotFoundException($"Project with ID {notificationDto.ProjectId} not found.");
+                }
+
+                var usersWithRole = await _userRepository.GetUsersByRoleAndDirectionAsync(notificationDto.UserRole, project.DirectionId);
+
+                foreach (var user in usersWithRole)
+                {
+                    if (user.DivisionId == null || user.DivisionId == project.DivisionId)
+                    {
+                        targetUserIds.Add(user.Id);
+                    }
+                }
+            }
+            else
+            {
+                throw new ArgumentException("Either User ID or Actor Role must be provided for notification creation.");
+            }
+
+            if (!targetUserIds.Any())
+            {
+                throw new InvalidOperationException("No target users found for notification.");
+            }
+
+            List<NotificationDto> createdNotifications = new List<NotificationDto>();
+            foreach (var userId in targetUserIds)
+            {
+                notificationDto.UserId = userId;
+                Notification notification = NotificationMapper.ToModel(notificationDto);
+                Notification notificationRes = await _repository.AddAsync(notification);
+                createdNotifications.Add(NotificationMapper.ToDto(notificationRes));
+            }
+            return createdNotifications;
         }
 
         public async Task UpdateAsync(string id, Notification notification)
@@ -100,7 +137,7 @@ namespace sigao.api.Services
             var notifications = await GetByUserAsync(userId);
 
             // Get projects the user has access to
-            var accessibleProjects = await _projectService.GetAllAsync(userId);
+            var accessibleProjects = await _projectRepository.GetByUserAccessAsync(userId);
             var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
 
             // Filter notifications by accessible projects
@@ -116,7 +153,7 @@ namespace sigao.api.Services
             var notifications = await GetUnreadByUserAsync(userId);
 
             // Get projects the user has access to
-            var accessibleProjects = await _projectService.GetAllAsync(userId);
+            var accessibleProjects = await _projectRepository.GetByUserAccessAsync(userId);
             var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
 
             // Filter notifications by accessible projects

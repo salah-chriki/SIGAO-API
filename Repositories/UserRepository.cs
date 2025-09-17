@@ -94,5 +94,12 @@ namespace sigao.api.Repositories
                 await _context.SaveChangesAsync();
             }
         }
+
+        public async Task<IEnumerable<User>> GetUsersByRoleAndDirectionAsync(string role, string? directionId)
+        {
+            return await _dbSet
+                .Where(u => u.Role == role && u.DirectionId == directionId)
+                .ToListAsync();
+        }
     }
 }

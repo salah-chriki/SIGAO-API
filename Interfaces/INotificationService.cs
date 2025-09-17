@@ -6,7 +6,7 @@ namespace sigao.api.Interfaces
     {
         Task<IEnumerable<NotificationDto>> GetAllAsync();
         Task<Notification?> GetByIdAsync(string id);
-        Task<NotificationDto> CreateAsync(NotificationDto notification);
+        Task<List<NotificationDto>> CreateAsync(NotificationDto notification);
         Task UpdateAsync(string id, Notification notification);
         Task DeleteAsync(string id);
         Task<IEnumerable<NotificationDto>> GetByUserAsync(string userId);
