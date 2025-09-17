@@ -11,14 +11,14 @@ public class User : BaseEntity
     public Direction? Direction { get; set; }
     public string? DivisionId { get; set; }
     public Division? Division { get; set; }
-    public ICollection<UserProjectAccess>? ProjectAccesses { get; set; }
+    public ICollection<UserProjectAccess>? ProjectAccesses { get; set; } = new List<UserProjectAccess>();
     public DateTime? LastLoginAt { get; set; }
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockedUntil { get; set; }
     // Password expiration fields
     public DateTime? PasswordLastChangedAt { get; set; }
     public bool ForcePasswordChange { get; set; } = false;
-    
+
     // Password reset fields
     public string? PasswordResetToken { get; set; }
     public DateTime? PasswordResetTokenExpiry { get; set; }
