@@ -32,6 +32,15 @@ namespace sigao.api.Data
                       .HasDefaultValue(false);
             });
 
+            // Configure UserProjectAccess relationship
+            modelBuilder.Entity<UserProjectAccess>(entity =>
+            {
+                entity.HasOne(pa => pa.User)
+                      .WithMany(u => u.ProjectAccesses)
+                      .HasForeignKey(pa => pa.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
+
             // Project owns Dao (one-to-one, separate table)
             modelBuilder.Entity<Project>().OwnsOne(p => p.Dao, dao =>
             {
@@ -67,7 +76,7 @@ namespace sigao.api.Data
 
                 entity.Property(d => d.Url)
                       .IsRequired()
-                      .HasMaxLength(2048);
+                      .HasMaxLength(2000);
 
                 entity.Property(d => d.DocumentableId)
                       .IsRequired()

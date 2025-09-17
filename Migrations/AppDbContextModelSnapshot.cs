@@ -117,8 +117,8 @@ namespace sigao.api.Migrations
 
                     b.Property<string>("Url")
                         .IsRequired()
-                        .HasMaxLength(2048)
-                        .HasColumnType("nvarchar(2048)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.HasKey("Id");
 
@@ -756,7 +756,7 @@ namespace sigao.api.Migrations
                         .HasForeignKey("DivisionId");
 
                     b.HasOne("User", "User")
-                        .WithMany()
+                        .WithMany("ProjectAccesses")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -781,6 +781,11 @@ namespace sigao.api.Migrations
             modelBuilder.Entity("ProjectMaster", b =>
                 {
                     b.Navigation("Projects");
+                });
+
+            modelBuilder.Entity("User", b =>
+                {
+                    b.Navigation("ProjectAccesses");
                 });
 
             modelBuilder.Entity("sigao.api.Models.Project", b =>
