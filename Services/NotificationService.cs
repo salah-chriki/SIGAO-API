@@ -7,10 +7,14 @@ namespace sigao.api.Services
     public class NotificationService : INotificationService
     {
         private readonly INotificationRepository _repository;
+        private readonly IProjectService _projectService;
 
-        public NotificationService(INotificationRepository repository)
+        public NotificationService(
+            INotificationRepository repository,
+            IProjectService projectService)
         {
             _repository = repository;
+            _projectService = projectService;
         }
 
         public async Task<IEnumerable<NotificationDto>> GetAllAsync()
@@ -88,6 +92,38 @@ namespace sigao.api.Services
         public async Task<IEnumerable<Notification>> GetUnreadByUserAsync(string userId)
         {
             return await _repository.GetUnreadByUserAsync(userId);
+        }
+
+        public async Task<IEnumerable<NotificationDto>> GetByUserWithProjectAccessAsync(string userId)
+        {
+            // Get user's notifications
+            var notifications = await GetByUserAsync(userId);
+
+            // Get projects the user has access to
+            var accessibleProjects = await _projectService.GetAllAsync(userId);
+            var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
+
+            // Filter notifications by accessible projects
+            return notifications.Where(n => 
+                n.ProjectId == null || // Keep notifications not tied to any project
+                accessibleProjectIds.Contains(n.ProjectId)
+            );
+        }
+
+        public async Task<IEnumerable<Notification>> GetUnreadByUserWithProjectAccessAsync(string userId)
+        {
+            // Get user's unread notifications
+            var notifications = await GetUnreadByUserAsync(userId);
+
+            // Get projects the user has access to
+            var accessibleProjects = await _projectService.GetAllAsync(userId);
+            var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
+
+            // Filter notifications by accessible projects
+            return notifications.Where(n => 
+                n.ProjectId == null || // Keep notifications not tied to any project
+                accessibleProjectIds.Contains(n.ProjectId)
+            );
         }
 
         public async Task MarkAsReadAsync(string id)

@@ -10,8 +10,10 @@ namespace sigao.api.Interfaces
         Task UpdateAsync(string id, Notification notification);
         Task DeleteAsync(string id);
         Task<IEnumerable<NotificationDto>> GetByUserAsync(string userId);
+        Task<IEnumerable<NotificationDto>> GetByUserWithProjectAccessAsync(string userId);
         Task<IEnumerable<Notification>> GetByProjectAsync(string projectId);
         Task<IEnumerable<Notification>> GetUnreadByUserAsync(string userId);
+        Task<IEnumerable<Notification>> GetUnreadByUserWithProjectAccessAsync(string userId);
         Task MarkAsReadAsync(string id);
         Task MarkAllAsReadByUserAsync(string userId);
     }
