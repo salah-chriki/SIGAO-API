@@ -20,6 +20,7 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(u => u.Division)
                     .ThenInclude(d => d.Direction)
+                .Include(u => u.ProjectAccesses)
                 .FirstOrDefaultAsync(u => u.Email == email);
         }
 
