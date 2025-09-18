@@ -122,7 +122,7 @@ namespace sigao.api.Services
                     // Set force password change flag
                     user.ForcePasswordChange = true;
                     await _userRepository.UpdateAsync(user);
-                    throw new UnauthorizedAccessException("Password has expired. Please change your password.");
+                    // throw new UnauthorizedAccessException("Password has expired. Please change your password.");
                 }
 
                 // Reset failed login attempts on successful login
