@@ -16,8 +16,8 @@ namespace sigao.api.Mappers
             dto.InitiatorName = project.Initiator?.FullName;
             dto.Stage = project.Stage;
             dto.AwardedBidId = project.AwardedBidId;
-            dto.DirectionId = project.ProjectMaster?.Division?.DirectionId ?? string.Empty;
-            dto.DivisionId = project.ProjectMaster?.DivisionId ?? string.Empty;
+            dto.DirectionId = project.DirectionId ?? string.Empty;
+            dto.DivisionId = project.DivisionId ?? string.Empty;
             dto.Bids = project.Bids;
             dto.Dao = project.Dao;
             dto.History = ProjectHistoryMapper.ToDtos(project.History).ToList();    
