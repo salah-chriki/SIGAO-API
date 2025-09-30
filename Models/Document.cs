@@ -41,11 +41,11 @@ public class Document : BaseEntity
 
 public enum DocumentCategory
 {
-    DossierAppelOffres,
-    CahierClausesTechniquesParticulieres,
-    ReglementConsultation,
-    PlansTechniques,
-    SpecificationsFonctionnelles,
-    Contrat,
+    Cps,
+    Rc,
+    NoteDePresentation,
+    AvisDeLAppelDOffre,
+    Marche,
+    Os,
     Autre,
 }

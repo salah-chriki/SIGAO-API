@@ -965,13 +965,14 @@ namespace sigao.api.Services
                 foreach (var document in documents)
                 {
                     // Example: Update document category based on stage
-                    DocumentCategory? newCategory = stage.ToLowerInvariant() switch
-                    {
-                        "dao" when document.Category == DocumentCategory.Autre => DocumentCategory.DossierAppelOffres,
-                        "evaluation" when document.Category == DocumentCategory.Autre => DocumentCategory.SpecificationsFonctionnelles,
-                        "contract" when document.Category == DocumentCategory.Autre => DocumentCategory.Contrat,
-                        _ => null
-                    };
+                    // Note: Category update logic disabled after category rename
+                    DocumentCategory? newCategory = null; // stage.ToLowerInvariant() switch
+                    // {
+                    //     "dao" when document.Category == DocumentCategory.Cps => DocumentCategory.AvisDeLAppelDOffre,
+                    //     "evaluation" when document.Category == DocumentCategory.Cps => DocumentCategory.NoteDePresentation,
+                    //     "contract" when document.Category == DocumentCategory.Cps => DocumentCategory.Marche,
+                    //     _ => null
+                    // };
 
                     if (newCategory.HasValue && newCategory.Value != document.Category)
                     {

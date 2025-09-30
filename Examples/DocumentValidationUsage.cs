@@ -35,7 +35,7 @@ namespace sigao.api.Examples
                     Name = "Project Specification.pdf",
                     Url = "https://storage.example.com/docs/spec.pdf",
                     Size = 2048000, // 2MB
-                    Category = DocumentCategory.SpecificationsFonctionnelles,
+                    Category = DocumentCategory.NoteDePresentation,
                     Type = "application/pdf",
                     DaoId = "project-123", // This will be validated to ensure the project exists
                     UploadedBy = "user-123" // ID of the user uploading the document
@@ -75,7 +75,7 @@ namespace sigao.api.Examples
                     name: "Contract Document.pdf",
                     url: "https://storage.example.com/contracts/contract-456.pdf",
                     size: 1024000,
-                    category: DocumentCategory.Contrat,
+                    category: DocumentCategory.Marche,
                     type: "application/pdf",
                     documentableId: "project-456",
                     documentableType: "Project", // This will be validated as a valid entity type
@@ -161,7 +161,7 @@ namespace sigao.api.Examples
                     name: "Updated Document Name.pdf",
                     url: "https://storage.example.com/updated-doc.pdf",
                     size: 3072000, // 3MB
-                    category: DocumentCategory.CahierClausesTechniquesParticulieres,
+                    category: DocumentCategory.Cps,
                     type: "application/pdf"
                 );
 

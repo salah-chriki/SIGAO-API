@@ -58,20 +58,17 @@ namespace sigao.api.Utilities
             // Try with common variations and mappings
             var mappings = new Dictionary<string, DocumentCategory>(StringComparer.OrdinalIgnoreCase)
             {
+                { "cps", DocumentCategory.Cps },
+                { "rc", DocumentCategory.Rc },
+                { "note de presentation", DocumentCategory.NoteDePresentation },
+                { "notedepresentation", DocumentCategory.NoteDePresentation },
+                { "avis de l'appel d'offre", DocumentCategory.AvisDeLAppelDOffre },
+                { "avisdelappeldoffre", DocumentCategory.AvisDeLAppelDOffre },
+                { "marche", DocumentCategory.Marche },
+                { "contract", DocumentCategory.Marche },
+                { "os", DocumentCategory.Os },
                 { "autre", DocumentCategory.Autre },
-                { "other", DocumentCategory.Autre },
-                { "dossier appel offres", DocumentCategory.DossierAppelOffres },
-                { "dossierappeloffres", DocumentCategory.DossierAppelOffres },
-                { "cahier clauses techniques particulieres", DocumentCategory.CahierClausesTechniquesParticulieres },
-                { "cahierclausestechniquesparticulieres", DocumentCategory.CahierClausesTechniquesParticulieres },
-                { "reglement consultation", DocumentCategory.ReglementConsultation },
-                { "reglementconsultation", DocumentCategory.ReglementConsultation },
-                { "plans techniques", DocumentCategory.PlansTechniques },
-                { "planstechniques", DocumentCategory.PlansTechniques },
-                { "specifications fonctionnelles", DocumentCategory.SpecificationsFonctionnelles },
-                { "specificationsfronctionnelles", DocumentCategory.SpecificationsFonctionnelles },
-                { "contrat", DocumentCategory.Contrat },
-                { "contract", DocumentCategory.Contrat }
+                { "other", DocumentCategory.Autre }
             };
             
             if (mappings.TryGetValue(normalized, out category))

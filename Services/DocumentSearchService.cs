@@ -141,12 +141,12 @@ namespace sigao.api.Services
         {
             return category switch
             {
-                DocumentCategory.DossierAppelOffres => "Dossier d'Appel d'Offres",
-                DocumentCategory.CahierClausesTechniquesParticulieres => "Cahier des Clauses Techniques Particulières",
-                DocumentCategory.ReglementConsultation => "Règlement de Consultation",
-                DocumentCategory.PlansTechniques => "Plans Techniques",
-                DocumentCategory.SpecificationsFonctionnelles => "Spécifications Fonctionnelles",
-                DocumentCategory.Contrat => "Contrat",
+                DocumentCategory.Cps => "CPS",
+                DocumentCategory.Rc => "RC",
+                DocumentCategory.NoteDePresentation => "Note de présentation",
+                DocumentCategory.AvisDeLAppelDOffre => "Avis de l'appel d'offre",
+                DocumentCategory.Marche => "Marché",
+                DocumentCategory.Os => "OS",
                 DocumentCategory.Autre => "Autre",
                 _ => category.ToString()
             };
@@ -161,12 +161,12 @@ namespace sigao.api.Services
         {
             return category switch
             {
-                DocumentCategory.DossierAppelOffres => "Documents relatifs au dossier d'appel d'offres",
-                DocumentCategory.CahierClausesTechniquesParticulieres => "Cahier des clauses techniques particulières du projet",
-                DocumentCategory.ReglementConsultation => "Règlement de consultation et procédures",
-                DocumentCategory.PlansTechniques => "Plans techniques et schémas du projet",
-                DocumentCategory.SpecificationsFonctionnelles => "Spécifications fonctionnelles et techniques détaillées",
-                DocumentCategory.Contrat => "Documents contractuels et accords",
+                DocumentCategory.Cps => "Cahier des clauses techniques particulières du projet",
+                DocumentCategory.Rc => "Règlement de consultation et procédures",
+                DocumentCategory.NoteDePresentation => "Spécifications fonctionnelles et techniques détaillées",
+                DocumentCategory.AvisDeLAppelDOffre => "Documents relatifs au dossier d'appel d'offres",
+                DocumentCategory.Marche => "Documents contractuels et accords",
+                DocumentCategory.Os => "Plans techniques et schémas du projet",
                 DocumentCategory.Autre => "Autres documents non classifiés",
                 _ => $"Documents de catégorie {category}"
             };
