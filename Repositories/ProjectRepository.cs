@@ -172,19 +172,17 @@ namespace sigao.api.Repositories
             var query = _dbSet.AsQueryable();
 
             // Apply OR condition: user can access projects through either directions OR divisions
-            query = query.Where(pm =>
-                (directionIds.Any() && pm.DirectionId != null &&
-                 directionIds.Contains(pm.DirectionId)) ||
-                (divisionIds.Any() && pm.DivisionId != null &&
-                 divisionIds.Contains(pm.DivisionId)));
+            query = query.Where(p =>
+                (directionIds.Any() && p.DirectionId != null &&
+                 directionIds.Contains(p.DirectionId)) ||
+                (divisionIds.Any() && p.DivisionId != null &&
+                 divisionIds.Contains(p.DivisionId)));
 
             return await query
-                .Include("ProjectMaster")
-                .Include(p => p.History.OrderByDescending(h => h.Timestamp))
-                .Include("History.User")
+                .Include("ProjectMaster")            
                 .Include("Initiator")
-                .Include("Initiator.Division")
-                .Include("Initiator.Division.Direction")
+                .Include("Division")
+                .Include("Direction")
                 .ToListAsync();
         }
     }

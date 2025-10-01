@@ -15,7 +15,9 @@ namespace sigao.api.Mappers
                 Role = user.Role,
                 IsActive = user.IsActive,
                 DirectionId = user.DirectionId,
+                DirectionAbbreviation = user.Direction?.Abbreviation,
                 DivisionId = user.DivisionId,
+                DivisionAbbreviation = user.Division?.Abbreviation,
                 CreatedAt = user.CreatedAt,
                 UpdatedAt = user.UpdatedAt
             };

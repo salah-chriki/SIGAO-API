@@ -65,13 +65,24 @@ namespace sigao.api.Mappers
                 Id = project.Id,
                 Name = project.Name,
                 InitiatorId = project.InitiatorId ?? string.Empty,
-                InitiatorName = project.Initiator?.FullName ?? string.Empty,
-                DivisionId = project.ProjectMaster?.DivisionId ?? string.Empty,
-                DirectionId = project.ProjectMaster?.Division?.DirectionId ?? string.Empty,
+                Initiator = new
+                {
+                    Name = project.Initiator?.FullName ?? string.Empty,
+                    Role = project.Initiator?.Role ?? string.Empty
+                },
+                DirectionId = project.DirectionId ?? string.Empty,
+                DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty,
+                DivisionId = project.DivisionId ?? string.Empty,
+                DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty,
                 Stage = project.Stage,
                 CreatedAt = project.CreatedAt,
                 UpdatedAt = project.UpdatedAt,
                 ProjectMasterId = project.ProjectMasterId,
+                ProjectMaster = new
+                {
+                    Id = project.ProjectMaster?.Id ?? string.Empty,
+                    Title = project.ProjectMaster?.Title ?? string.Empty
+                },
                 Dao = new DaoSummaryDto
                 {
                     Reference = project.Dao.Reference,

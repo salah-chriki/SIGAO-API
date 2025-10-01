@@ -17,6 +17,7 @@ namespace sigao.api.Interfaces
         // New polymorphic methods for different entity types
         Task<IEnumerable<Document>> GetDocumentsByEntityAsync(string entityId, string entityType);
         Task<IEnumerable<Document>> GetDaoDocumentsAsync(string projectId);
+        Task<int> GetDaoDocumentCountAsync(string projectId);
         Task<IEnumerable<Document>> GetProjectDocumentsAsync(string projectId);
 
         // Enhanced methods with validation and ownership
