@@ -41,8 +41,8 @@ namespace sigao.api.Mappers
                 Action = dto.Action,
                 Stage = dto.Stage,
                 ActionDate = dto.ActionDate,
-                // Optional fields can be set as needed
-                Details = string.Empty,
+                // Fixed: Use dto.Details instead of string.Empty
+                Details = dto.Details ?? string.Empty,
                 EndDate = dto.EndDate
             };
         }
