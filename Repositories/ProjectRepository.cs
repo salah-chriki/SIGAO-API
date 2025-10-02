@@ -21,8 +21,9 @@ namespace sigao.api.Repositories
                 .Include(p => p.History.OrderByDescending(h => h.Timestamp))
                 .Include("History.User")
                 .Include("Initiator")
-                .Include("Initiator.Division")
-                .Include("Initiator.Division.Direction")
+                .Include("Direction")
+                .Include("Division")
+                .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }
 
@@ -32,11 +33,13 @@ namespace sigao.api.Repositories
                 .Select(p => new ProjectKpiDto
                 {
                     Id = p.Id,
-                    DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null ? p.ProjectMaster.Division.DirectionId : null,
+                    DirectionId = p.DirectionId,
                     Stage = p.Stage,
                     EstimatedBudget = p.Dao.EstimatedBudget,
-                    RevisionsCount = p.Dao.Revisions.Count
+                    RevisionsCount = p.Dao.Revisions.Count,
+                    CreatedAt = p.CreatedAt
                 })
+                .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }
 
@@ -179,10 +182,13 @@ namespace sigao.api.Repositories
                  divisionIds.Contains(p.DivisionId)));
 
             return await query
-                .Include("ProjectMaster")            
+                .Include("ProjectMaster")
                 .Include("Initiator")
                 .Include("Division")
                 .Include("Direction")
+                .Include(p => p.History.OrderByDescending(h => h.Timestamp))
+                .Include("History.User")
+                .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }
     }

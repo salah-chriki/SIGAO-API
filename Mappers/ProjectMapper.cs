@@ -17,7 +17,9 @@ namespace sigao.api.Mappers
             dto.Stage = project.Stage;
             dto.AwardedBidId = project.AwardedBidId;
             dto.DirectionId = project.DirectionId ?? string.Empty;
+            dto.DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty;
             dto.DivisionId = project.DivisionId ?? string.Empty;
+            dto.DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty;
             dto.Bids = project.Bids;
             dto.Dao = project.Dao;
             dto.History = ProjectHistoryMapper.ToDtos(project.History).ToList();    
