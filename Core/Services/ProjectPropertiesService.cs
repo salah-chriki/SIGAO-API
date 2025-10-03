@@ -22,9 +22,22 @@ namespace sigao.api.Core.Services
             project.ProjectMasterId = projectDto.ProjectMasterId;
             project.InitiatorId = projectDto.InitiatorId;
             project.Stage = projectDto.Stage;
-            project.Dao = projectDto.Dao;
-            project.Contract = projectDto.Contract;
             project.AwardedBidId = projectDto.AwardedBidId;
+
+            // Update DAO properties individually to preserve entity relationships
+            project.Dao.Title = projectDto.Dao.Title;
+            project.Dao.Description = projectDto.Dao.Description;
+            project.Dao.EstimatedBudget = projectDto.Dao.EstimatedBudget;
+            project.Dao.ExpectedLaunchDate = projectDto.Dao.ExpectedLaunchDate;
+            project.Dao.Reference = projectDto.Dao.Reference;
+            project.Dao.IsPublished = projectDto.Dao.IsPublished;
+            project.Dao.CommissionTransmission = projectDto.Dao.CommissionTransmission;
+            project.Dao.DaoSigned = projectDto.Dao.DaoSigned;
+            
+            // Update revisions by replacing the collection
+            project.Dao.Revisions = projectDto.Dao.Revisions;
+
+            project.Contract = projectDto.Contract;
 
             _logger.LogInformation("Successfully updated properties for project {ProjectId}", project.Id);
         }

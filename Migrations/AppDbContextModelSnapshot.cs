@@ -742,6 +742,13 @@ namespace sigao.api.Migrations
                                         .IsRequired()
                                         .HasColumnType("nvarchar(max)");
 
+                                    b2.Property<DateTime>("Date")
+                                        .HasColumnType("datetime2");
+
+                                    b2.Property<string>("From")
+                                        .IsRequired()
+                                        .HasColumnType("nvarchar(max)");
+
                                     b2.Property<string>("UserId")
                                         .IsRequired()
                                         .HasColumnType("nvarchar(max)");
