@@ -61,10 +61,7 @@ namespace sigao.api.Services
 
                 foreach (var user in usersWithRole)
                 {
-                    if (user.DivisionId == null || user.DivisionId == project.DivisionId)
-                    {
-                        targetUserIds.Add(user.Id);
-                    }
+                    targetUserIds.Add(user.Id);
                 }
             }
             else
