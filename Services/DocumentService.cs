@@ -276,21 +276,51 @@ namespace sigao.api.Services
             }
 
             _logger.LogInformation("Retrieving Dao documents for project: {ProjectId}", projectId);
-            
+
             try
             {
                 var documents = await _documentRepository.GetDaoDocumentsAsync(projectId);
                 var documentList = documents.ToList();
-                
-                _logger.LogInformation("Retrieved {DocumentCount} Dao documents for project: {ProjectId}", 
+
+                _logger.LogInformation("Retrieved {DocumentCount} Dao documents for project: {ProjectId}",
                     documentList.Count, projectId);
-                
+
                 return documentList;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error occurred while retrieving Dao documents for project: {ProjectId}", projectId);
                 throw new InvalidOperationException($"Failed to retrieve Dao documents for project '{projectId}'", ex);
+            }
+        }
+
+        /// <summary>
+        /// Gets the count of documents associated with a Dao entity (using project ID)
+        /// </summary>
+        /// <param name="projectId">The project ID that the Dao belongs to</param>
+        /// <returns>Count of Dao documents</returns>
+        public async Task<int> GetDaoDocumentCountAsync(string projectId)
+        {
+            if (string.IsNullOrWhiteSpace(projectId))
+            {
+                throw new ArgumentException("Project ID cannot be null or empty", nameof(projectId));
+            }
+
+            _logger.LogInformation("Retrieving Dao document count for project: {ProjectId}", projectId);
+
+            try
+            {
+                var count = await _documentRepository.GetDaoDocumentCountAsync(projectId);
+
+                _logger.LogInformation("Retrieved {DocumentCount} Dao documents for project: {ProjectId}",
+                    count, projectId);
+
+                return count;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred while retrieving Dao document count for project: {ProjectId}", projectId);
+                throw new InvalidOperationException($"Failed to retrieve Dao document count for project '{projectId}'", ex);
             }
         }
 

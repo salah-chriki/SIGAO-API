@@ -280,8 +280,7 @@ namespace sigao.api.Services
                 {
                     try
                     {
-                        var daoDocuments = await _documentService.GetDaoDocumentsAsync(summary.Id);
-                        summary.Dao.DocumentsCount = daoDocuments.Count();
+                        summary.Dao.DocumentsCount = await _documentService.GetDaoDocumentCountAsync(summary.Id);
                     }
                     catch (Exception ex)
                     {
@@ -317,8 +316,7 @@ namespace sigao.api.Services
                     // Get the actual documents count using the new DocumentService method
                     try
                     {
-                        var daoDocuments = await _documentService.GetDaoDocumentsAsync(project.Id);
-                        summaryDto.Dao.DocumentsCount = daoDocuments.Count();
+                        summaryDto.Dao.DocumentsCount = await _documentService.GetDaoDocumentCountAsync(project.Id);
                     }
                     catch (Exception ex)
                     {
