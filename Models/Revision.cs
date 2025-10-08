@@ -6,4 +6,5 @@ public class Revision
     public string From { get; set; } = string.Empty; // This will hold UserRole | "SM" | "CE"
     public string Comment { get; set; } = string.Empty;
     public DateTime Date { get; set; } = DateTime.UtcNow;
+    public bool Treated { get; set; } = false;
 }
