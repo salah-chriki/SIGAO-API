@@ -45,7 +45,7 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Directions");
+                    b.ToTable("Directions", (string)null);
                 });
 
             modelBuilder.Entity("Division", b =>
@@ -76,7 +76,7 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("DirectionId");
 
-                    b.ToTable("Divisions");
+                    b.ToTable("Divisions", (string)null);
                 });
 
             modelBuilder.Entity("Document", b =>
@@ -138,7 +138,7 @@ namespace sigao.api.Migrations
                     b.HasIndex("DocumentableId", "DocumentableType")
                         .HasDatabaseName("IX_Documents_DocumentableId_DocumentableType");
 
-                    b.ToTable("Documents");
+                    b.ToTable("Documents", (string)null);
                 });
 
             modelBuilder.Entity("Notification", b =>
@@ -176,7 +176,7 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("ProjectHistory", b =>
@@ -223,7 +223,7 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ProjectHistories");
+                    b.ToTable("ProjectHistories", (string)null);
                 });
 
             modelBuilder.Entity("ProjectMaster", b =>
@@ -274,7 +274,7 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("DivisionId");
 
-                    b.ToTable("ProjectMasters");
+                    b.ToTable("ProjectMasters", (string)null);
                 });
 
             modelBuilder.Entity("User", b =>
@@ -342,7 +342,7 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("DivisionId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("sigao.api.Models.AuditLog", b =>
@@ -425,7 +425,7 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("sigao.api.Models.Project", b =>
@@ -472,7 +472,7 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("ProjectMasterId");
 
-                    b.ToTable("Projects");
+                    b.ToTable("Projects", (string)null);
                 });
 
             modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
@@ -504,7 +504,7 @@ namespace sigao.api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserProjectAccess");
+                    b.ToTable("UserProjectAccess", (string)null);
                 });
 
             modelBuilder.Entity("Division", b =>
@@ -748,6 +748,9 @@ namespace sigao.api.Migrations
                                     b2.Property<string>("From")
                                         .IsRequired()
                                         .HasColumnType("nvarchar(max)");
+
+                                    b2.Property<bool>("Treated")
+                                        .HasColumnType("bit");
 
                                     b2.Property<string>("UserId")
                                         .IsRequired()
