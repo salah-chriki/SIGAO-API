@@ -14,6 +14,7 @@ namespace sigao.api.Interfaces
 
         // Specific helper methods for different entity types
         Task<IEnumerable<Document>> GetDaoDocumentsAsync(string projectId);
+        Task<int> GetDaoDocumentCountAsync(string projectId);
         Task<IEnumerable<Document>> GetProjectDocumentsAsync(string projectId);
 
         // Additional query methods

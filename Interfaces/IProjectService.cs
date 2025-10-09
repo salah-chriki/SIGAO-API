@@ -6,8 +6,8 @@ namespace sigao.api.Interfaces
 {
     public interface IProjectService
     {
-    Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null);
-    Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis(string? userId = null);
+        Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null);
+        Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis(string? userId = null);
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
         Task UpdateAsync(string id, ProjectDto projectDto);
@@ -20,7 +20,7 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(string directionId);
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
         Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId);
-    Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null);
+        Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null);
         Task FixDirectionAndDivisionIdAsync();
         Task<ProjectDto> CreateWithDocumentsAsync(Project project, IEnumerable<CreateDocumentRequest> documentRequests);
         Task<ProjectDto> CreateWithDocumentsAsync(Project project, IFormFileCollection files, string[]? documentCategories = null);

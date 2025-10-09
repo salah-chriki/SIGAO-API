@@ -12,7 +12,9 @@ namespace sigao.api.DTOs
         public string Stage { get; set; } = string.Empty;
         public int? AwardedBidId { get; set; }
         public string DirectionId { get; set; } = string.Empty;
+        public string DirectionAbbreviation { get; set; } = string.Empty;
         public string DivisionId { get; set; } = string.Empty;
+        public string DivisionAbbreviation { get; set; } = string.Empty;
         public Dao Dao { get; set; } = new Dao();
         public ICollection<Bid> Bids { get; set; } = new List<Bid>();
         public IEnumerable<ProjectHistoryDto> History { get; set; } = new List<ProjectHistoryDto>();
@@ -31,5 +33,6 @@ namespace sigao.api.DTOs
         public string Stage { get; set; } = string.Empty;
         public decimal? EstimatedBudget { get; set; }
         public int RevisionsCount { get; set; } = 0;
+        public DateTime CreatedAt { get; set; }
     }
 }

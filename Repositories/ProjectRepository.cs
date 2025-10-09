@@ -21,8 +21,9 @@ namespace sigao.api.Repositories
                 .Include(p => p.History.OrderByDescending(h => h.Timestamp))
                 .Include("History.User")
                 .Include("Initiator")
-                .Include("Initiator.Division")
-                .Include("Initiator.Division.Direction")
+                .Include("Direction")
+                .Include("Division")
+                .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }
 
@@ -32,11 +33,13 @@ namespace sigao.api.Repositories
                 .Select(p => new ProjectKpiDto
                 {
                     Id = p.Id,
-                    DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null ? p.ProjectMaster.Division.DirectionId : null,
+                    DirectionId = p.DirectionId,
                     Stage = p.Stage,
                     EstimatedBudget = p.Dao.EstimatedBudget,
-                    RevisionsCount = p.Dao.Revisions.Count
+                    RevisionsCount = p.Dao.Revisions.Count,
+                    CreatedAt = p.CreatedAt
                 })
+                .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }
 
@@ -172,19 +175,20 @@ namespace sigao.api.Repositories
             var query = _dbSet.AsQueryable();
 
             // Apply OR condition: user can access projects through either directions OR divisions
-            query = query.Where(pm =>
-                (directionIds.Any() && pm.DirectionId != null &&
-                 directionIds.Contains(pm.DirectionId)) ||
-                (divisionIds.Any() && pm.DivisionId != null &&
-                 divisionIds.Contains(pm.DivisionId)));
+            query = query.Where(p =>
+                (directionIds.Any() && p.DirectionId != null &&
+                 directionIds.Contains(p.DirectionId)) ||
+                (divisionIds.Any() && p.DivisionId != null &&
+                 divisionIds.Contains(p.DivisionId)));
 
             return await query
                 .Include("ProjectMaster")
+                .Include("Initiator")
+                .Include("Division")
+                .Include("Direction")
                 .Include(p => p.History.OrderByDescending(h => h.Timestamp))
                 .Include("History.User")
-                .Include("Initiator")
-                .Include("Initiator.Division")
-                .Include("Initiator.Division.Direction")
+                .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
         }
     }
