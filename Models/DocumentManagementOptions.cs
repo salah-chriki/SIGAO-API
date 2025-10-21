@@ -15,6 +15,7 @@ namespace sigao.api.Models
         public string[] AllowedMimeTypes { get; set; } = {
             "application/pdf",
             "application/msword",
+            "application/vnd.ms-excel",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "image/jpeg",
