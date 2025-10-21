@@ -770,7 +770,7 @@ namespace sigao.api.Services
                     }
 
                     // Store the file using FileStorageService
-                    var storageResult = await _fileStorageService.StoreFileAsync(file, $"projects/{projectId}");
+                    var storageResult = await _fileStorageService.StoreFileAsync(file, projectId);
 
                     if (!storageResult.Success)
                     {

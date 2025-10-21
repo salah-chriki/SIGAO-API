@@ -78,7 +78,7 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("User {UserId} uploading document: {DocumentName} ({FileSize} bytes) for DAO {DaoId}", 
                     currentUserId, request.Name, request.File.Length, request.DaoId);
 
-                // Store the file using FileStorageService
+                // Store the file using FileStorageService with standardized path
                 var storageResult = await _fileStorageService.StoreFileAsync(request.File, request.DaoId);
                 
                 if (!storageResult.Success)
@@ -656,10 +656,6 @@ namespace sigao.api.Controllers
         {
             try
             {
-                // Convert file path to URL path
-                var relativePath = Path.GetRelativePath(_fileStorageService.GetType().Assembly.Location, filePath)
-                    .Replace('\\', '/');
-                
                 // Check if the path already contains the uploads/documents pattern
                 if (filePath.Contains("uploads") && filePath.Contains("documents"))
                 {
