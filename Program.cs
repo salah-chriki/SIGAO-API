@@ -114,10 +114,6 @@ builder.Services.AddAuthenticationServices();
 // SignalR for real-time progress tracking
 builder.Services.AddSignalR();
 
-// Configure document maintenance options
-builder.Services.Configure<sigao.api.Models.DocumentMaintenanceOptions>(
-    builder.Configuration.GetSection("DocumentMaintenance"));
-
 // Configure document cache options
 builder.Services.Configure<sigao.api.Models.DocumentCacheOptions>(
     builder.Configuration.GetSection("DocumentCache"));
@@ -132,8 +128,8 @@ builder.Services.AddMemoryCache();
 // Email Service
 builder.Services.AddScoped<IEmailService, EmailService>();
 
-// Background services
-builder.Services.AddHostedService<sigao.api.Services.DocumentBackgroundService>();
+// Background services - maintenance features removed
+// builder.Services.AddHostedService<sigao.api.Services.DocumentBackgroundService>();
 
 // API Documentation
 builder.Services.AddEndpointsApiExplorer();

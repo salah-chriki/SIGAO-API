@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Http;
 using sigao.api.Interfaces;
 using sigao.api.Repositories;
@@ -37,9 +36,6 @@ namespace sigao.api.Extensions
             services.AddScoped<IDocumentCacheService, DocumentCacheService>();
             services.AddScoped<IWorkflowPermissionService, WorkflowPermissionService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
-            
-            // Register Utilities
-            services.AddScoped<sigao.api.Utilities.OrphanedDocumentHelper>();
             
             //core services
             services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
