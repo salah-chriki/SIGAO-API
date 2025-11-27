@@ -102,5 +102,26 @@ namespace sigao.api.Repositories
                 .Where(u => u.Role == role && u.DirectionId == directionId)
                 .ToListAsync();
         }
+
+        public async Task<IEnumerable<User>> GetUsersWithAccessToProjectAsync(string projectId)
+        {
+            var project = await _context.Projects.Where(p => p.Id == projectId).Select(u => new { u.DirectionId, u.DivisionId }).FirstOrDefaultAsync();
+            if(project == null)
+            {
+                throw new KeyNotFoundException($"Project with id {projectId} not found");
+            }
+
+            var usersIds = await _context.UserProjectAccess
+                .Where(u => u.DirectionId == project.DirectionId && (u.DivisionId == project.DivisionId || u.DivisionId == null))
+                .ToListAsync();            
+
+            var users = await _dbSet
+                .Where(u => usersIds.Select(upa => upa.UserId).Contains(u.Id))
+                .Include(u => u.Division)
+                    .ThenInclude(d => d.Direction)
+                .ToListAsync();
+                
+            return users;
+        }
     }
 }

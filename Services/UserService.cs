@@ -1,6 +1,7 @@
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.DTOs;
+using sigao.api.Repositories;
 
 namespace sigao.api.Services
 {
@@ -9,13 +10,14 @@ namespace sigao.api.Services
         private readonly IUserRepository _repository;
         private readonly IPasswordService _passwordService;
         private readonly IUserProjectAccessService _userProjectAccessService;
+        private readonly IProjectService _projectService;
         private readonly ILogger<UserService> _logger;
-
-        public UserService(IUserRepository repository, IPasswordService passwordService, IUserProjectAccessService userProjectAccessService, ILogger<UserService> logger)
+        public UserService(IUserRepository repository, IPasswordService passwordService, IUserProjectAccessService userProjectAccessService, IProjectService projectService, ILogger<UserService> logger)
         {
             _repository = repository;
             _passwordService = passwordService;
             _userProjectAccessService = userProjectAccessService;
+            _projectService = projectService;
             _logger = logger;
         }
 
@@ -166,6 +168,35 @@ namespace sigao.api.Services
             _logger.LogInformation("Filling DirectionId for users");
             await _repository.FillDirectionIdInUsersAsync();
             _logger.LogInformation("Finished filling DirectionId for users");
+        }
+
+        public async Task<IEnumerable<UserDto>> GetUsersWithAccessToProjectAsync(string projectId)
+        {
+            if (string.IsNullOrWhiteSpace(projectId))
+                throw new ArgumentException("projectId is required", nameof(projectId));
+
+            _logger.LogInformation("Retrieving users with access to project {ProjectId}", projectId);
+
+            try
+            {
+                var users = await _repository.GetUsersWithAccessToProjectAsync(projectId);
+                var userDtos = UserMapper.ToDtos(users);
+                _logger.LogInformation("Successfully retrieved {UserCount} users with access to project {ProjectId}", userDtos.Count(), projectId);
+                return userDtos;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw;
+            }
+            catch (ArgumentException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving users with access to project {ProjectId}", projectId);
+                throw;
+            }
         }
     }
 }

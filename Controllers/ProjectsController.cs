@@ -15,14 +15,17 @@ namespace sigao.api.Controllers
     public class ProjectsController : ControllerBase
     {
         private readonly IProjectService _projectService;
+        private readonly IUserService _userService;
         private readonly ILogger<ProjectsController> _logger;
 
         public ProjectsController(
             IProjectService projectService,
+            IUserService userService,
             ILogger<ProjectsController> logger
         )
         {
             _projectService = projectService;
+            _userService = userService;
             _logger = logger;
         }
 
@@ -586,6 +589,38 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        [HttpGet("{projectId}/access")]
+        public async Task<IActionResult> GetUsersWithAccessToProject(string projectId)
+        {
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] Retrieving users with access to project {ProjectId}", currentUserId, projectId);
+
+                var users = await _userService.GetUsersWithAccessToProjectAsync(projectId);
+
+                _logger.LogInformation("[User: {UserId}] Retrieved {UserCount} users with access to project {ProjectId}", currentUserId, users.Count(), projectId);
+
+                return Ok(users);
+            }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Invalid argument when retrieving users with access to project {ProjectId}", projectId);
+                return BadRequest(ex.Message);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "Project not found when retrieving users with access to project {ProjectId}", projectId);
+                return NotFound(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogError(ex, "[User: {UserId}] Error retrieving users with access to project {ProjectId}", currentUserId, projectId);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }

@@ -11,5 +11,6 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<User>> GetAllWithDetailsAsync();
         Task FillDirectionIdInUsersAsync();
         Task<IEnumerable<User>> GetUsersByRoleAndDirectionAsync(string role, string? directionId);
+        Task<IEnumerable<User>> GetUsersWithAccessToProjectAsync(string projectId);
     }
 }
