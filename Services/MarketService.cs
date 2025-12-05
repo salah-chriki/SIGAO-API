@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using sigao.api.Core.Interfaces;
+using sigao.api.Interfaces;
 using sigao.api.Data;
 using sigao.api.Models;
 

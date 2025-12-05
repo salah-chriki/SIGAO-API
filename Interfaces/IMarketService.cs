@@ -1,6 +1,6 @@
 using sigao.api.Models;
 
-namespace sigao.api.Core.Interfaces
+namespace sigao.api.Interfaces
 {
     /// <summary>
     /// Service for managing Markets - created from awarded Lots with conditional grouping.

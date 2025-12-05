@@ -2,9 +2,6 @@ using Microsoft.AspNetCore.Http;
 using sigao.api.Interfaces;
 using sigao.api.Repositories;
 using sigao.api.Services;
-using sigao.api.Core.Services;
-using sigao.api.Core.Interfaces;
-using sigao.api.Core.BusinessLogic;
 
 namespace sigao.api.Extensions
 {

@@ -3,7 +3,7 @@ using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using Serilog;
 
-namespace sigao.api.Core.Services
+namespace sigao.api.Services
 {
     public interface IProjectHistoryService
     {

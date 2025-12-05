@@ -1,9 +1,9 @@
 using Serilog;
-using sigao.api.Core.Interfaces;
+using sigao.api.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Models;
 
-namespace sigao.api.Core.BusinessLogic
+namespace sigao.api.Services
 {
     /// <summary>
     /// BidManager - temporarily disabled during Multi-Lot migration.

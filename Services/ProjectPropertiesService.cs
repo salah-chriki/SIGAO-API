@@ -1,9 +1,9 @@
 using sigao.api.DTOs;
 using sigao.api.Models;
 using Serilog;
-using sigao.api.Core.Interfaces;
+using sigao.api.Interfaces;
 
-namespace sigao.api.Core.Services
+namespace sigao.api.Services
 {
    
     public class ProjectPropertiesService : IProjectPropertiesService

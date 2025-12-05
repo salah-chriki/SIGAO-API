@@ -1,5 +1,5 @@
 using Serilog;
-using sigao.api.Core.Interfaces;
+using sigao.api.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Models;
 

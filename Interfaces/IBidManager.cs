@@ -1,7 +1,7 @@
 using sigao.api.DTOs;
 using sigao.api.Models;
 
-namespace sigao.api.Core.Interfaces
+namespace sigao.api.Interfaces
 {
     public interface IBidManager
     {

@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 using Serilog;
-using sigao.api.Core.Interfaces;
-using sigao.api.Core.Services;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
