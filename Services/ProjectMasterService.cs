@@ -61,7 +61,7 @@ namespace sigao.api.Services
             // existing.DirectionId = projectMaster.DirectionId;
             existing.DivisionId = projectMaster.DivisionId;
             existing.Priority = projectMaster.Priority;
-            existing.StartDate = projectMaster.StartDate;
+            existing.ExpectedLaunchDate = projectMaster.ExpectedLaunchDate;
             existing.Nature = projectMaster.Nature;
             existing.PassationMode = projectMaster.PassationMode;
             existing.IsPpm = projectMaster.IsPpm;

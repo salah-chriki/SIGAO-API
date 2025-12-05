@@ -394,7 +394,7 @@ namespace sigao.api.Repositories
                 var referencedDocuments = await _dbSet
                     .Where(d => idList.Contains(d.Id))
                     .Where(d => _context.Projects
-                        .Any(p => p.Id == d.DocumentableId && p.Stage != "Completed" && p.Stage != "Cancelled"))
+                        .Any(p => p.Id == d.DocumentableId && p.Dao.Stage != "CLOSED" && p.Dao.Stage != "CANCELLED"))
                     .ToListAsync();
 
                 _logger.LogDebug("Found {ReferencedCount} documents referenced by active projects",
@@ -428,7 +428,7 @@ namespace sigao.api.Repositories
                 var isReferenced = await _dbSet
                     .Where(d => d.Id == documentId)
                     .AnyAsync(d => _context.Projects
-                        .Any(p => p.Id == d.DocumentableId && p.Stage != "Completed" && p.Stage != "Cancelled"));
+                        .Any(p => p.Id == d.DocumentableId && p.Dao.Stage != "CLOSED" && p.Dao.Stage != "CANCELLED"));
 
                 _logger.LogDebug("Document {DocumentId} is {Status} by active project",
                     documentId, isReferenced ? "referenced" : "not referenced");

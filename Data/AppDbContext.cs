@@ -12,6 +12,8 @@ namespace sigao.api.Data
         public DbSet<User> Users { get; set; }
         public DbSet<ProjectMaster> ProjectMasters { get; set; }
         public DbSet<Project> Projects { get; set; }
+        public DbSet<Market> Markets { get; set; }
+        public DbSet<Lot> Lots { get; set; }
         public DbSet<ProjectHistory> ProjectHistories { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Document> Documents { get; set; }
@@ -97,25 +99,48 @@ namespace sigao.api.Data
             modelBuilder.Entity<Project>().OwnsOne(p => p.Dao, dao =>
             {
                 dao.ToTable("ProjectDaos");
-                dao.Property(d => d.EstimatedBudget).HasColumnType("decimal(18,4)");
+                // EstimatedBudget removed - now computed from Lots
 
                 dao.OwnsMany(d => d.Revisions, rev =>
                 {
                     rev.ToTable("DaoRevisions");
                 });
+
+                // Note: Lots are now standalone entities, not owned by Dao
+                // The relationship is Project -> Dao, and Lot has ProjectId FK
+                dao.Ignore(d => d.Lots);
             });
 
-            // Project owns Bids (one-to-many, separate table)
-            modelBuilder.Entity<Project>().OwnsMany(p => p.Bids, bid =>
+            // Configure Lot as standalone entity (not owned)
+            modelBuilder.Entity<Lot>(entity =>
             {
-                bid.ToTable("ProjectBids");
-                bid.Property(b => b.Amount).HasColumnType("decimal(18,4)");
+                entity.ToTable("DaoLots");
+                entity.HasKey(l => l.Id);
+                entity.Property(l => l.EstimatedBudget).HasColumnType("decimal(18,4)");
+                
+                // Lot has a ProjectId to link back to the Project/Dao
+                entity.Property(l => l.ProjectId).IsRequired();
+
+                // Lot owns Bids (one-to-many)
+                entity.OwnsMany(l => l.Bids, bid =>
+                {
+                    bid.ToTable("LotBids");
+                    bid.Property(b => b.Amount).HasColumnType("decimal(18,4)");
+                });
             });
 
-            // Project owns Contract (one-to-one, separate table)
-            modelBuilder.Entity<Project>().OwnsOne(p => p.Contract, contract =>
+            // Configure Market entity
+            modelBuilder.Entity<Market>(entity =>
             {
-                contract.ToTable("ProjectContracts");
+                entity.HasMany(m => m.Lots)
+                      .WithOne()
+                      .HasForeignKey(l => l.MarketId)
+                      .OnDelete(DeleteBehavior.SetNull);
+
+                entity.OwnsOne(m => m.Contract, contract =>
+                {
+                    contract.ToTable("MarketContracts");
+                });
             });
 
             // Configure Document as standalone entity

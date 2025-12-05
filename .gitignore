@@ -41,13 +41,10 @@ appsettings.*.json
 *.vssscc
 _ReSharper*/
 
-docker-compose.yml
-SIGAO-API.sln
 .vs
 
 .kiro/
 
-*.md
 !README.md
 
 uploads/

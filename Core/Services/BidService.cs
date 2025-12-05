@@ -20,7 +20,17 @@ namespace sigao.api.Services
             try
             {
                 Log.Information("Updating bids for project {ProjectId}", project.Id);
-                _bidManager.UpdateProjectBids(project, projectDto);
+                
+                // Bids are now at Lot level - iterate and sync each lot's bids
+                foreach (var lotDto in projectDto.Dao.Lots)
+                {
+                    // Find corresponding entity Lot
+                    var lot = project.Dao.Lots.FirstOrDefault(l => l.Id == lotDto.Id);
+                    if (lot != null)
+                    {
+                        _bidManager.UpdateLotBids(lot, lotDto);
+                    }
+                }
             }
             catch (Exception ex)
             {

@@ -316,14 +316,16 @@ namespace sigao.api.Services
                     var project = await _projectRepository.GetByIdAsync(document.DocumentableId);
                     if (project != null)
                     {
-                        // Map project stage to workflow step
-                        return project.Stage switch
+                        // Map project stage to workflow step (Stage is now on Dao)
+                        return project.Dao.Stage switch
                         {
-                            "Draft" => WorkflowSteps.Draft,
-                            "InReview" => WorkflowSteps.Review,
-                            "PendingApproval" => WorkflowSteps.Approval,
-                            "Active" => WorkflowSteps.Published,
-                            "Completed" => WorkflowSteps.Archived,
+                            "ELABORATION" => WorkflowSteps.Draft,
+                            "VALIDATION_SM" => WorkflowSteps.Review,
+                            "VALIDATION_CE" => WorkflowSteps.Approval,
+                            "READY_FOR_PUBLICATION" => WorkflowSteps.Approval,
+                            "TENDERING" => WorkflowSteps.Published,
+                            "AWARDING" => WorkflowSteps.Published,
+                            "CLOSED" => WorkflowSteps.Archived,
                             _ => WorkflowSteps.Draft
                         };
                     }

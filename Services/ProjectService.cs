@@ -84,8 +84,8 @@ namespace sigao.api.Services
                 {
                     Id = p.Id,
                     DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null ? p.ProjectMaster.Division.DirectionId : null,
-                    Stage = p.Stage,
-                    EstimatedBudget = p.Dao.EstimatedBudget,
+                    Stage = p.Dao.Stage,
+                    EstimatedBudget = p.Dao.Lots.Sum(l => l.EstimatedBudget),
                     RevisionsCount = p.Dao.Revisions.Count
                 });
             }
@@ -120,10 +120,10 @@ namespace sigao.api.Services
             try
             {
                 // Business logic validation
-                if (string.IsNullOrWhiteSpace(project.Name))
+                if (string.IsNullOrWhiteSpace(project.Dao.Title))
                 {
-                    _logger.LogWarning("Attempt to create project with empty name");
-                    throw new ArgumentException("Project name is required");
+                    _logger.LogWarning("Attempt to create project with empty Dao.Title");
+                    throw new ArgumentException("Project title is required");
                 }
 
                 if (string.IsNullOrWhiteSpace(project.ProjectMasterId))
@@ -142,7 +142,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to create project {ProjectName}", project.Name);
+                _logger.LogError(ex, "Failed to create project {ProjectTitle}", project.Dao.Title);
                 throw;
             }
         }
@@ -376,20 +376,20 @@ namespace sigao.api.Services
                 );
 
                 var stageCounts = projects
-                    .GroupBy(p => p.Stage)
+                    .GroupBy(p => p.Dao.Stage)
                     .ToDictionary(g => g.Key, g => g.Count());
 
-                var totalBudget = projects.Sum(p => p.Dao.EstimatedBudget);
+                var totalBudget = projects.Sum(p => p.Dao.Lots.Sum(l => l.EstimatedBudget));
 
                 // Calculate average processing time (simplified - you may need more complex logic)
-                var completedProjects = projects.Where(p => p.Stage == "Completed").ToList();
+                var completedProjects = projects.Where(p => p.Dao.Stage == "CLOSED").ToList();
                 var averageProcessingTime = completedProjects.Any()
                     ? completedProjects.Average(p => (p.UpdatedAt - p.CreatedAt).TotalDays)
                     : 0;
 
                 // Calculate delayed projects (simplified - projects older than 30 days in non-final stages)
                 var delayedProjects = projects.Count(p =>
-                    p.Stage != "Completed" && (DateTime.UtcNow - p.CreatedAt).TotalDays > 30
+                    p.Dao.Stage != "CLOSED" && (DateTime.UtcNow - p.CreatedAt).TotalDays > 30
                 );
 
                 return new ProcessOverviewSummaryDto
@@ -463,8 +463,8 @@ namespace sigao.api.Services
             var transactionId = Guid.NewGuid().ToString("N")[..8];
             var storedFilePaths = new List<string>();
 
-            _logger.LogInformation("Starting project creation with documents. Transaction ID: {TransactionId}, Project: {ProjectName}, Documents: {DocumentCount}",
-                transactionId, project.Name, documentRequests.Count());
+            _logger.LogInformation("Starting project creation with documents. Transaction ID: {TransactionId}, Project: {ProjectTitle}, Documents: {DocumentCount}",
+                transactionId, project.Dao.Title, documentRequests.Count());
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -501,7 +501,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Transaction {TransactionId} failed for project {ProjectName}, initiating rollback", transactionId, project.Name);
+                _logger.LogError(ex, "Transaction {TransactionId} failed for project {ProjectTitle}, initiating rollback", transactionId, project.Dao.Title);
 
                 try
                 {
@@ -532,13 +532,13 @@ namespace sigao.api.Services
         {
             var validationErrors = new List<string>();
 
-            if (string.IsNullOrWhiteSpace(project.Name))
+            if (string.IsNullOrWhiteSpace(project.Dao.Title))
             {
-                validationErrors.Add("Project name is required and cannot be empty");
+                validationErrors.Add("Project title (Dao.Title) is required and cannot be empty");
             }
-            else if (project.Name.Length > 200) // Assuming max length
+            else if (project.Dao.Title.Length > 200) // Assuming max length
             {
-                validationErrors.Add("Project name cannot exceed 200 characters");
+                validationErrors.Add("Project title cannot exceed 200 characters");
             }
 
             if (string.IsNullOrWhiteSpace(project.ProjectMasterId))
@@ -557,9 +557,10 @@ namespace sigao.api.Services
             }
             else
             {
-                if (project.Dao.EstimatedBudget <= 0)
+                var totalBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget);
+                if (totalBudget <= 0)
                 {
-                    validationErrors.Add("DAO estimated budget must be greater than zero");
+                    validationErrors.Add("Total estimated budget (sum of lots) must be greater than zero");
                 }
 
                 if (string.IsNullOrWhiteSpace(project.Dao.Description))
@@ -571,7 +572,7 @@ namespace sigao.api.Services
             if (validationErrors.Count > 0)
             {
                 var errorMessage = $"Project validation failed: {string.Join("; ", validationErrors)}";
-                _logger.LogWarning("Project validation failed for {ProjectName}: {ValidationErrors}", project.Name, string.Join(", ", validationErrors));
+                _logger.LogWarning("Project validation failed for {ProjectTitle}: {ValidationErrors}", project.Dao.Title, string.Join(", ", validationErrors));
                 throw new ArgumentException(errorMessage);
             }
         }
@@ -679,8 +680,8 @@ namespace sigao.api.Services
             var transactionId = Guid.NewGuid().ToString("N")[..8];
             var storedFilePaths = new List<string>();
 
-            _logger.LogInformation("Starting project creation with file uploads. Transaction ID: {TransactionId}, Project: {ProjectName}, Files: {FileCount}",
-                transactionId, project.Name, files?.Count ?? 0);
+            _logger.LogInformation("Starting project creation with file uploads. Transaction ID: {TransactionId}, Project: {ProjectTitle}, Files: {FileCount}",
+                transactionId, project.Dao.Title, files?.Count ?? 0);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
@@ -718,7 +719,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Transaction {TransactionId} failed for project {ProjectName}, initiating rollback", transactionId, project.Name);
+                _logger.LogError(ex, "Transaction {TransactionId} failed for project {ProjectTitle}, initiating rollback", transactionId, project.Dao.Title);
 
                 try
                 {
@@ -907,9 +908,9 @@ namespace sigao.api.Services
                 var documentsUpdated = 0;
 
                 // 1. Update document categories based on project stage changes
-                if (await ShouldUpdateDocumentCategoriesForStage(projectDto.Stage))
+                if (await ShouldUpdateDocumentCategoriesForStage(projectDto.Dao.Stage))
                 {
-                    documentsUpdated += await UpdateDocumentCategoriesForStage(allDocuments, projectDto.Stage, projectId);
+                    documentsUpdated += await UpdateDocumentCategoriesForStage(allDocuments, projectDto.Dao.Stage, projectId);
                 }
 
                 // 2. Sync document metadata with project information

@@ -5,25 +5,48 @@ using sigao.api.Models;
 
 namespace sigao.api.Core.BusinessLogic
 {
+    /// <summary>
+    /// BidManager - temporarily disabled during Multi-Lot migration.
+    /// Bids are now managed at the Lot level, not Project level.
+    /// TODO: Reimplement for Lot-level bid handling.
+    /// </summary>
     public class BidManager : IBidManager
     {
         public BidManager() {}
 
-        public void UpdateProjectBids(Project project, ProjectDto projectDto)
+        public void UpdateLotBids(Lot lot, LotDto lotDto)
         {
-            Log.Information("Starting bid update for project {ProjectId}", project.Id);
+            if (lotDto.Bids == null) return;
 
-            InitializeBidsCollection(project);
-            var (existingBidIds, incomingBidIds) = GetBidIdSets(project, projectDto);
+            // 1. Identify existing bids by ID
+            var existingBids = lot.Bids.ToDictionary(b => b.Id);
+            var incomingBids = lotDto.Bids.ToList();
+            var incomingBidIds = incomingBids.Where(b => b.Id != 0).Select(b => b.Id).ToHashSet();
 
-            if (projectDto.Bids != null)
+            // 2. Remove bids that are no longer present
+            var bidsToRemove = existingBids.Keys.Where(id => !incomingBidIds.Contains(id)).ToList();
+            foreach (var id in bidsToRemove)
             {
-                HandleIncomingBids(project, projectDto.Bids, existingBidIds);
+                var bidToRemove = existingBids[id];
+                lot.Bids.Remove(bidToRemove);
+                Log.Information("Removed bid {BidId} from Lot {LotNumber}", id, lot.LotNumber);
             }
 
-            RemoveDeletedBids(project, incomingBidIds);
-
-            Log.Information("Completed bid update for project {ProjectId}", project.Id);
+            // 3. Add or Update bids
+            foreach (var incomingBid in incomingBids)
+            {
+                if (incomingBid.Id == 0)
+                {
+                    // New Bid
+                    lot.Bids.Add(incomingBid);
+                    Log.Information("Added new bid to Lot {LotNumber}", lot.LotNumber);
+                }
+                else if (existingBids.TryGetValue(incomingBid.Id, out var existingBid))
+                {
+                    // Update existing Bid
+                    UpdateBidProperties(existingBid, incomingBid);
+                }
+            }
         }
 
         public void UpdateBidProperties(Bid existingBid, Bid updatedBid)
@@ -38,66 +61,6 @@ namespace sigao.api.Core.BusinessLogic
             existingBid.Observations = updatedBid.Observations;
 
             Log.Information("Completed updating properties for bid {BidId}", existingBid.Id);
-        }
-
-        private void InitializeBidsCollection(Project project)
-        {
-            if (project.Bids == null)
-            {
-                project.Bids = new List<Bid>();
-                Log.Debug("Initialized new bids collection for project {ProjectId}", project.Id);
-            }
-        }
-
-        private (HashSet<int> ExistingBids, HashSet<int> IncomingBids) GetBidIdSets(Project project, ProjectDto projectDto)
-        {
-            var existingBidIds = project.Bids.Select(b => b.Id).ToHashSet();
-            var incomingBidIds = projectDto.Bids?.Select(b => b.Id).ToHashSet() ?? new HashSet<int>();
-            return (existingBidIds, incomingBidIds);
-        }
-
-        private void HandleIncomingBids(Project project, IEnumerable<Bid> incomingBids, HashSet<int> existingBidIds)
-        {
-            foreach (var bidDto in incomingBids)
-            {
-                if (bidDto.Id == 0 || !existingBidIds.Contains(bidDto.Id))
-                {
-                    AddNewBid(project, bidDto);
-                }
-                else
-                {
-                    UpdateExistingBid(project, bidDto);
-                }
-            }
-        }
-
-        private void AddNewBid(Project project, Bid newBid)
-        {
-            Log.Information("Adding new bid for project {ProjectId}", project.Id);
-            project.Bids.Add(newBid);
-        }
-
-        private void UpdateExistingBid(Project project, Bid updatedBid)
-        {
-            var existingBid = project.Bids.FirstOrDefault(b => b.Id == updatedBid.Id);
-            if (existingBid != null)
-            {
-                Log.Information("Updating existing bid {BidId} for project {ProjectId}", updatedBid.Id, project.Id);
-                UpdateBidProperties(existingBid, updatedBid);
-            }
-        }
-
-        private void RemoveDeletedBids(Project project, HashSet<int> incomingBidIds)
-        {
-            var bidsToRemove = project.Bids
-                .Where(b => !incomingBidIds.Contains(b.Id))
-                .ToList();
-
-            foreach (var bid in bidsToRemove)
-            {
-                Log.Information("Removing bid {BidId} from project {ProjectId}", bid.Id, project.Id);
-                project.Bids.Remove(bid);
-            }
         }
     }
 }

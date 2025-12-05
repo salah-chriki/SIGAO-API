@@ -41,6 +41,7 @@ namespace sigao.api.Extensions
             services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
             services.AddScoped<IBidManager, BidManager>();
             services.AddScoped<IBidService, BidService>();
+            services.AddScoped<IMarketService, MarketService>();
 
             return services;
         }

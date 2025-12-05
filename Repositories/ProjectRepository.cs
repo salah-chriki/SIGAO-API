@@ -34,8 +34,8 @@ namespace sigao.api.Repositories
                 {
                     Id = p.Id,
                     DirectionId = p.DirectionId,
-                    Stage = p.Stage,
-                    EstimatedBudget = p.Dao.EstimatedBudget,
+                    Stage = p.Dao.Stage,
+                    EstimatedBudget = p.Dao.Lots.Sum(l => l.EstimatedBudget),
                     RevisionsCount = p.Dao.Revisions.Count,
                     CreatedAt = p.CreatedAt
                 })
@@ -132,7 +132,7 @@ namespace sigao.api.Repositories
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")
-                .Where(p => p.Stage == stage)
+                .Where(p => p.Dao.Stage == stage)
                 .ToListAsync();
         }
 
@@ -143,7 +143,6 @@ namespace sigao.api.Repositories
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")
-                .Include("Bids")
                 .Include("History")
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
