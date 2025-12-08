@@ -25,11 +25,22 @@ namespace sigao.api.Services
         {
             _logger.LogInformation("Creating markets for project {ProjectId}", projectId);
 
-            // Get all awarded lots for this project (lots with AwardedBidId set)
-            var awardedLots = await _context.Set<Lot>()
-                .Include(l => l.Bids)
-                .Where(l => l.ProjectId == projectId && l.AwardedBidId.HasValue)
-                .ToListAsync();
+            // Get the Dao for this project first
+            var dao = await _context.Daos
+                .Include(d => d.Lots)
+                    .ThenInclude(l => l.Bids)
+                .FirstOrDefaultAsync(d => d.ProjectId == projectId);
+
+            if (dao == null)
+            {
+                _logger.LogWarning("No Dao found for project {ProjectId}", projectId);
+                return Enumerable.Empty<Market>();
+            }
+
+            // Get awarded lots (lots with AwardedBidId set)
+            var awardedLots = dao.Lots
+                .Where(l => !string.IsNullOrEmpty(l.AwardedBidId))
+                .ToList();
 
             if (!awardedLots.Any())
             {
@@ -68,11 +79,9 @@ namespace sigao.api.Services
                 {
                     Id = Guid.NewGuid().ToString(),
                     Reference = marketReference,
-                    Stage = "CONTRACTING", // Initial stage for a new market
+                    Stage = "CONTRACTING",
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
-                    // Note: Awardee info (CompanyName, TaxId, Amount) can be derived from linked Lots' awarded bids
-                    // Contract has workflow status flags, not awardee data
                     Contract = new Contract()
                 };
 
@@ -101,11 +110,11 @@ namespace sigao.api.Services
         /// <inheritdoc />
         public async Task<IEnumerable<Market>> GetMarketsForProjectAsync(string projectId)
         {
-            // Get markets via their linked lots
-            var markets = await _context.Set<Market>()
+            // Get markets via Dao -> Lots
+            var markets = await _context.Markets
                 .Include(m => m.Lots)
                 .Include(m => m.Contract)
-                .Where(m => m.Lots.Any(l => l.ProjectId == projectId))
+                .Where(m => m.Lots.Any(l => l.Dao != null && l.Dao.ProjectId == projectId))
                 .ToListAsync();
 
             return markets;
@@ -114,7 +123,7 @@ namespace sigao.api.Services
         /// <inheritdoc />
         public async Task<Market?> GetByIdAsync(string marketId)
         {
-            return await _context.Set<Market>()
+            return await _context.Markets
                 .Include(m => m.Lots)
                 .Include(m => m.Contract)
                 .FirstOrDefaultAsync(m => m.Id == marketId);
@@ -122,7 +131,6 @@ namespace sigao.api.Services
 
         private string GenerateMarketReference(string projectId, string taxId, List<Lot> lots)
         {
-            // Format: MARKET-{ProjectId-short}-{YYYY}-{seq}
             var year = DateTime.UtcNow.Year;
             var projectShort = projectId.Length > 8 ? projectId.Substring(0, 8) : projectId;
             var lotNumbers = string.Join("-", lots.Select(l => l.LotNumber));

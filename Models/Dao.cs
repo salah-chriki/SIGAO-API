@@ -1,7 +1,6 @@
-using System;
-using System.Collections.Generic;
+using sigao.api.Models;
 
-public class Dao
+public class Dao : BaseEntity
 {
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
@@ -11,6 +10,11 @@ public class Dao
     public bool? IsPublished { get; set; }
     public bool? CommissionTransmission { get; set; }
     public bool? DaoSigned { get; set; }
+    
+    // FK to Project (one-to-one)
+    public string ProjectId { get; set; } = string.Empty;
+    public Project? Project { get; set; }
+    
     public ICollection<Revision> Revisions { get; set; } = new List<Revision>();
-    public ICollection<sigao.api.Models.Lot> Lots { get; set; } = new List<sigao.api.Models.Lot>();
+    public ICollection<Lot> Lots { get; set; } = new List<Lot>();
 }

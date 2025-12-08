@@ -6,6 +6,6 @@ namespace sigao.api.Interfaces
     public interface IBidManager
     {
         void UpdateLotBids(Lot lot, LotDto lotDto);
-        void UpdateBidProperties(Bid existingBid, Bid updatedBid);
+        void UpdateBidProperties(Bid existingBid, BidDto updatedBid);
     }
 }

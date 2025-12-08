@@ -6,9 +6,7 @@ using sigao.api.Models;
 namespace sigao.api.Services
 {
     /// <summary>
-    /// BidManager - temporarily disabled during Multi-Lot migration.
-    /// Bids are now managed at the Lot level, not Project level.
-    /// TODO: Reimplement for Lot-level bid handling.
+    /// BidManager - handles Lot-level bid management with string IDs.
     /// </summary>
     public class BidManager : IBidManager
     {
@@ -18,10 +16,13 @@ namespace sigao.api.Services
         {
             if (lotDto.Bids == null) return;
 
-            // 1. Identify existing bids by ID
+            // 1. Identify existing bids by ID (string)
             var existingBids = lot.Bids.ToDictionary(b => b.Id);
             var incomingBids = lotDto.Bids.ToList();
-            var incomingBidIds = incomingBids.Where(b => b.Id != 0).Select(b => b.Id).ToHashSet();
+            var incomingBidIds = incomingBids
+                .Where(b => !string.IsNullOrEmpty(b.Id))
+                .Select(b => b.Id)
+                .ToHashSet();
 
             // 2. Remove bids that are no longer present
             var bidsToRemove = existingBids.Keys.Where(id => !incomingBidIds.Contains(id)).ToList();
@@ -33,23 +34,33 @@ namespace sigao.api.Services
             }
 
             // 3. Add or Update bids
-            foreach (var incomingBid in incomingBids)
+            foreach (var incomingBidDto in incomingBids)
             {
-                if (incomingBid.Id == 0)
+                if (string.IsNullOrEmpty(incomingBidDto.Id))
                 {
                     // New Bid
-                    lot.Bids.Add(incomingBid);
+                    var newBid = new Bid
+                    {
+                        LotId = lot.Id,
+                        CompanyName = incomingBidDto.CompanyName,
+                        TaxId = incomingBidDto.TaxId,
+                        Amount = incomingBidDto.Amount,
+                        ExecutionTimeframe = incomingBidDto.ExecutionTimeframe,
+                        SubmissionDate = incomingBidDto.SubmissionDate,
+                        Observations = incomingBidDto.Observations
+                    };
+                    lot.Bids.Add(newBid);
                     Log.Information("Added new bid to Lot {LotNumber}", lot.LotNumber);
                 }
-                else if (existingBids.TryGetValue(incomingBid.Id, out var existingBid))
+                else if (existingBids.TryGetValue(incomingBidDto.Id, out var existingBid))
                 {
                     // Update existing Bid
-                    UpdateBidProperties(existingBid, incomingBid);
+                    UpdateBidProperties(existingBid, incomingBidDto);
                 }
             }
         }
 
-        public void UpdateBidProperties(Bid existingBid, Bid updatedBid)
+        public void UpdateBidProperties(Bid existingBid, BidDto updatedBid)
         {
             Log.Information("Updating properties for bid {BidId}", existingBid.Id);
 

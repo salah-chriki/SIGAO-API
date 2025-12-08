@@ -39,6 +39,7 @@ namespace sigao.api.Controllers
                     Lots = m.Lots.Select(l => new LotDto
                     {
                         Id = l.Id,
+                        DaoId = l.DaoId,
                         LotNumber = l.LotNumber,
                         Title = l.Title,
                         Description = l.Description,
@@ -81,6 +82,7 @@ namespace sigao.api.Controllers
                     Lots = market.Lots.Select(l => new LotDto
                     {
                         Id = l.Id,
+                        DaoId = l.DaoId,
                         LotNumber = l.LotNumber,
                         Title = l.Title,
                         Description = l.Description,
@@ -120,6 +122,7 @@ namespace sigao.api.Controllers
                     Lots = m.Lots.Select(l => new LotDto
                     {
                         Id = l.Id,
+                        DaoId = l.DaoId,
                         LotNumber = l.LotNumber,
                         Title = l.Title,
                         Description = l.Description,

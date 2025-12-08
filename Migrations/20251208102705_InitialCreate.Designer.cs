@@ -12,8 +12,8 @@ using sigao.api.Data;
 namespace sigao.api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251205113113_MultiLotSupport")]
-    partial class MultiLotSupport
+    [Migration("20251208102705_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -24,6 +24,53 @@ namespace sigao.api.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("Dao", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool?>("CommissionTransmission")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("DaoSigned")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ExpectedLaunchDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ProjectId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Reference")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Daos");
+                });
 
             modelBuilder.Entity("Direction", b =>
                 {
@@ -244,9 +291,13 @@ namespace sigao.api.Migrations
                     b.Property<string>("DivisionId")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<DateTime>("ExpectedLaunchDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Identifier")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("IsPpm")
                         .HasColumnType("bit");
@@ -262,9 +313,6 @@ namespace sigao.api.Migrations
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -296,7 +344,8 @@ namespace sigao.api.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<int>("FailedLoginAttempts")
                         .HasColumnType("int");
@@ -431,16 +480,64 @@ namespace sigao.api.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("sigao.api.Models.Bid", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExecutionTimeframe")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LotId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Observations")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("SubmissionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TaxId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LotId");
+
+                    b.ToTable("Bids");
+                });
+
             modelBuilder.Entity("sigao.api.Models.Lot", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("AwardedBidId")
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("AwardedBidId")
-                        .HasColumnType("int");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DaoId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -456,19 +553,20 @@ namespace sigao.api.Migrations
                     b.Property<string>("MarketId")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("ProjectId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("DaoId");
 
                     b.HasIndex("MarketId");
 
-                    b.ToTable("DaoLots", (string)null);
+                    b.ToTable("Lots");
                 });
 
             modelBuilder.Entity("sigao.api.Models.Market", b =>
@@ -503,6 +601,9 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DaoId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("DirectionId")
                         .HasColumnType("nvarchar(450)");
 
@@ -512,10 +613,6 @@ namespace sigao.api.Migrations
                     b.Property<string>("InitiatorId")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("ProjectMasterId")
                         .HasColumnType("nvarchar(450)");
 
@@ -523,6 +620,10 @@ namespace sigao.api.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DaoId")
+                        .IsUnique()
+                        .HasFilter("[DaoId] IS NOT NULL");
 
                     b.HasIndex("DirectionId");
 
@@ -533,6 +634,46 @@ namespace sigao.api.Migrations
                     b.HasIndex("ProjectMasterId");
 
                     b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("sigao.api.Models.Revision", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DaoId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("From")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Treated")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DaoId");
+
+                    b.ToTable("Revisions");
                 });
 
             modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
@@ -649,55 +790,31 @@ namespace sigao.api.Migrations
                     b.Navigation("Division");
                 });
 
+            modelBuilder.Entity("sigao.api.Models.Bid", b =>
+                {
+                    b.HasOne("sigao.api.Models.Lot", "Lot")
+                        .WithMany("Bids")
+                        .HasForeignKey("LotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lot");
+                });
+
             modelBuilder.Entity("sigao.api.Models.Lot", b =>
                 {
+                    b.HasOne("Dao", "Dao")
+                        .WithMany("Lots")
+                        .HasForeignKey("DaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("sigao.api.Models.Market", null)
                         .WithMany("Lots")
                         .HasForeignKey("MarketId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
-                    b.OwnsMany("Bid", "Bids", b1 =>
-                        {
-                            b1.Property<int>("LotId")
-                                .HasColumnType("int");
-
-                            b1.Property<int>("Id")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("int");
-
-                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
-
-                            b1.Property<decimal>("Amount")
-                                .HasColumnType("decimal(18,4)");
-
-                            b1.Property<string>("CompanyName")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<string>("ExecutionTimeframe")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<string>("Observations")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<DateTime>("SubmissionDate")
-                                .HasColumnType("datetime2");
-
-                            b1.Property<string>("TaxId")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.HasKey("LotId", "Id");
-
-                            b1.ToTable("LotBids", (string)null);
-
-                            b1.WithOwner()
-                                .HasForeignKey("LotId");
-                        });
-
-                    b.Navigation("Bids");
+                    b.Navigation("Dao");
                 });
 
             modelBuilder.Entity("sigao.api.Models.Market", b =>
@@ -749,6 +866,11 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("sigao.api.Models.Project", b =>
                 {
+                    b.HasOne("Dao", "Dao")
+                        .WithOne("Project")
+                        .HasForeignKey("sigao.api.Models.Project", "DaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Direction", "Direction")
                         .WithMany()
                         .HasForeignKey("DirectionId");
@@ -765,90 +887,7 @@ namespace sigao.api.Migrations
                         .WithMany("Projects")
                         .HasForeignKey("ProjectMasterId");
 
-                    b.OwnsOne("Dao", "Dao", b1 =>
-                        {
-                            b1.Property<string>("ProjectId")
-                                .HasColumnType("nvarchar(450)");
-
-                            b1.Property<bool?>("CommissionTransmission")
-                                .HasColumnType("bit");
-
-                            b1.Property<bool?>("DaoSigned")
-                                .HasColumnType("bit");
-
-                            b1.Property<string>("Description")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<decimal>("EstimatedBudget")
-                                .HasColumnType("decimal(18,4)");
-
-                            b1.Property<DateTime>("ExpectedLaunchDate")
-                                .HasColumnType("datetime2");
-
-                            b1.Property<bool?>("IsPublished")
-                                .HasColumnType("bit");
-
-                            b1.Property<string>("Reference")
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<string>("Stage")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.Property<string>("Title")
-                                .IsRequired()
-                                .HasColumnType("nvarchar(max)");
-
-                            b1.HasKey("ProjectId");
-
-                            b1.ToTable("ProjectDaos", (string)null);
-
-                            b1.WithOwner()
-                                .HasForeignKey("ProjectId");
-
-                            b1.OwnsMany("Revision", "Revisions", b2 =>
-                                {
-                                    b2.Property<string>("DaoProjectId")
-                                        .HasColumnType("nvarchar(450)");
-
-                                    b2.Property<int>("Id")
-                                        .ValueGeneratedOnAdd()
-                                        .HasColumnType("int");
-
-                                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b2.Property<int>("Id"));
-
-                                    b2.Property<string>("Comment")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.Property<DateTime>("Date")
-                                        .HasColumnType("datetime2");
-
-                                    b2.Property<string>("From")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.Property<bool>("Treated")
-                                        .HasColumnType("bit");
-
-                                    b2.Property<string>("UserId")
-                                        .IsRequired()
-                                        .HasColumnType("nvarchar(max)");
-
-                                    b2.HasKey("DaoProjectId", "Id");
-
-                                    b2.ToTable("DaoRevisions", (string)null);
-
-                                    b2.WithOwner()
-                                        .HasForeignKey("DaoProjectId");
-                                });
-
-                            b1.Navigation("Revisions");
-                        });
-
-                    b.Navigation("Dao")
-                        .IsRequired();
+                    b.Navigation("Dao");
 
                     b.Navigation("Direction");
 
@@ -857,6 +896,17 @@ namespace sigao.api.Migrations
                     b.Navigation("Initiator");
 
                     b.Navigation("ProjectMaster");
+                });
+
+            modelBuilder.Entity("sigao.api.Models.Revision", b =>
+                {
+                    b.HasOne("Dao", "Dao")
+                        .WithMany("Revisions")
+                        .HasForeignKey("DaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Dao");
                 });
 
             modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
@@ -872,7 +922,7 @@ namespace sigao.api.Migrations
                     b.HasOne("User", "User")
                         .WithMany("ProjectAccesses")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Direction");
@@ -880,6 +930,15 @@ namespace sigao.api.Migrations
                     b.Navigation("Division");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Dao", b =>
+                {
+                    b.Navigation("Lots");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("Revisions");
                 });
 
             modelBuilder.Entity("Direction", b =>
@@ -900,6 +959,11 @@ namespace sigao.api.Migrations
             modelBuilder.Entity("User", b =>
                 {
                     b.Navigation("ProjectAccesses");
+                });
+
+            modelBuilder.Entity("sigao.api.Models.Lot", b =>
+                {
+                    b.Navigation("Bids");
                 });
 
             modelBuilder.Entity("sigao.api.Models.Market", b =>

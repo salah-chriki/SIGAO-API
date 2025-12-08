@@ -36,13 +36,24 @@ namespace sigao.api.Mappers
                 Lots = project.Dao.Lots.Select(l => new LotDto
                 {
                     Id = l.Id,
+                    DaoId = l.DaoId,
                     LotNumber = l.LotNumber,
                     Title = l.Title,
                     Description = l.Description,
                     EstimatedBudget = l.EstimatedBudget,
                     AwardedBidId = l.AwardedBidId,
                     MarketId = l.MarketId,
-                    Bids = l.Bids
+                    Bids = l.Bids.Select(b => new BidDto
+                    {
+                        Id = b.Id,
+                        LotId = b.LotId,
+                        CompanyName = b.CompanyName,
+                        TaxId = b.TaxId,
+                        Amount = b.Amount,
+                        ExecutionTimeframe = b.ExecutionTimeframe,
+                        SubmissionDate = b.SubmissionDate,
+                        Observations = b.Observations
+                    }).ToList()
                 }).ToList()
             };
 
@@ -63,16 +74,16 @@ namespace sigao.api.Mappers
             var project = new Project();
             project.Id = dto.Id;
             project.ProjectMasterId = dto.ProjectMasterId;
-            // Name is now computed from Dao.Title
             project.InitiatorId = dto.InitiatorId;
             
             // Map DaoDto back to Dao Entity
             project.Dao = new Dao
             {
+                Id = dto.Dao.Id,
+                ProjectId = project.Id,
                 Title = dto.Dao.Title,
                 Description = dto.Dao.Description,
                 Stage = dto.Dao.Stage,
-                // EstimatedBudget no longer stored in Dao
                 ExpectedLaunchDate = dto.Dao.ExpectedLaunchDate,
                 Reference = dto.Dao.Reference,
                 IsPublished = dto.Dao.IsPublished,
@@ -82,14 +93,24 @@ namespace sigao.api.Mappers
                 Lots = dto.Dao.Lots.Select(l => new Lot
                 {
                     Id = l.Id,
-                    ProjectId = project.Id, // Ensure ProjectId is set
+                    DaoId = dto.Dao.Id,
                     LotNumber = l.LotNumber,
                     Title = l.Title,
                     Description = l.Description,
                     EstimatedBudget = l.EstimatedBudget,
                     AwardedBidId = l.AwardedBidId,
                     MarketId = l.MarketId,
-                    Bids = l.Bids
+                    Bids = l.Bids.Select(b => new Bid
+                    {
+                        Id = b.Id,
+                        LotId = l.Id,
+                        CompanyName = b.CompanyName,
+                        TaxId = b.TaxId,
+                        Amount = b.Amount,
+                        ExecutionTimeframe = b.ExecutionTimeframe,
+                        SubmissionDate = b.SubmissionDate,
+                        Observations = b.Observations
+                    }).ToList()
                 }).ToList()
             };
 

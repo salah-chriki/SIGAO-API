@@ -12,8 +12,11 @@ namespace sigao.api.Data
         public DbSet<User> Users { get; set; }
         public DbSet<ProjectMaster> ProjectMasters { get; set; }
         public DbSet<Project> Projects { get; set; }
-        public DbSet<Market> Markets { get; set; }
+        public DbSet<Dao> Daos { get; set; }
         public DbSet<Lot> Lots { get; set; }
+        public DbSet<Bid> Bids { get; set; }
+        public DbSet<Revision> Revisions { get; set; }
+        public DbSet<Market> Markets { get; set; }
         public DbSet<ProjectHistory> ProjectHistories { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Document> Documents { get; set; }
@@ -84,49 +87,70 @@ namespace sigao.api.Data
                     .WithMany()
                     .HasForeignKey(u => u.DirectionId)
                     .OnDelete(DeleteBehavior.SetNull);
+
+                entity.Property(u => u.Email)
+                      .IsRequired()
+                      .HasMaxLength(255);
             });
 
+            // Configure ProjectMaster entity
+            modelBuilder.Entity<ProjectMaster>(entity =>
+            {
+                entity.Property(pm => pm.Identifier)
+                      .IsRequired()
+                      .HasMaxLength(50);
+            });
+            
+            // Configure Project entity
+            modelBuilder.Entity<Project>(entity =>
+            {
+                entity.HasOne(p => p.Dao)
+                      .WithOne(d => d.Project)
+                      .HasForeignKey<Project>(p => p.DaoId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+            
+            // Configure Dao as standalone entity
+            modelBuilder.Entity<Dao>(entity =>
+            {   
+                // Dao has many Lots
+                entity.HasMany(d => d.Lots)
+                      .WithOne(l => l.Dao)
+                      .HasForeignKey(l => l.DaoId)
+                      .OnDelete(DeleteBehavior.Restrict);
+                
+                // Dao has many Revisions
+                entity.HasMany(d => d.Revisions)
+                      .WithOne(r => r.Dao)
+                      .HasForeignKey(r => r.DaoId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // Configure Lot as standalone entity
+            modelBuilder.Entity<Lot>(entity =>
+            {                
+                entity.Property(l => l.EstimatedBudget).HasColumnType("decimal(18,4)");
+                
+                // Lot has many Bids
+                entity.HasMany(l => l.Bids)
+                      .WithOne(b => b.Lot)
+                      .HasForeignKey(b => b.LotId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+            
+            // Configure Bid as standalone entity
+            modelBuilder.Entity<Bid>(entity =>
+            {                
+                entity.Property(b => b.Amount).HasColumnType("decimal(18,4)");
+            });
+            
             // Configure UserProjectAccess relationship
             modelBuilder.Entity<UserProjectAccess>(entity =>
             {
                 entity.HasOne(pa => pa.User)
                       .WithMany(u => u.ProjectAccesses)
                       .HasForeignKey(pa => pa.UserId)
-                      .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            // Project owns Dao (one-to-one, separate table)
-            modelBuilder.Entity<Project>().OwnsOne(p => p.Dao, dao =>
-            {
-                dao.ToTable("ProjectDaos");
-                // EstimatedBudget removed - now computed from Lots
-
-                dao.OwnsMany(d => d.Revisions, rev =>
-                {
-                    rev.ToTable("DaoRevisions");
-                });
-
-                // Note: Lots are now standalone entities, not owned by Dao
-                // The relationship is Project -> Dao, and Lot has ProjectId FK
-                dao.Ignore(d => d.Lots);
-            });
-
-            // Configure Lot as standalone entity (not owned)
-            modelBuilder.Entity<Lot>(entity =>
-            {
-                entity.ToTable("DaoLots");
-                entity.HasKey(l => l.Id);
-                entity.Property(l => l.EstimatedBudget).HasColumnType("decimal(18,4)");
-                
-                // Lot has a ProjectId to link back to the Project/Dao
-                entity.Property(l => l.ProjectId).IsRequired();
-
-                // Lot owns Bids (one-to-many)
-                entity.OwnsMany(l => l.Bids, bid =>
-                {
-                    bid.ToTable("LotBids");
-                    bid.Property(b => b.Amount).HasColumnType("decimal(18,4)");
-                });
+                      .OnDelete(DeleteBehavior.Restrict);
             });
 
             // Configure Market entity
@@ -135,7 +159,7 @@ namespace sigao.api.Data
                 entity.HasMany(m => m.Lots)
                       .WithOne()
                       .HasForeignKey(l => l.MarketId)
-                      .OnDelete(DeleteBehavior.SetNull);
+                      .OnDelete(DeleteBehavior.Restrict);
 
                 entity.OwnsOne(m => m.Contract, contract =>
                 {
