@@ -35,7 +35,7 @@ namespace sigao.api.Services
                 project.Dao.IsPublished = projectDto.Dao.IsPublished;
                 project.Dao.CommissionTransmission = projectDto.Dao.CommissionTransmission;
                 project.Dao.DaoSigned = projectDto.Dao.DaoSigned;
-                project.Dao.Revisions = projectDto.Dao.Revisions;
+                // Revisions are now polymorphic - managed separately
 
                 // Update Lots and their Bids
                 UpdateLots(project, projectDto);

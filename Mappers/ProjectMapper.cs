@@ -20,42 +20,45 @@ namespace sigao.api.Mappers
             dto.DivisionId = project.DivisionId ?? string.Empty;
             dto.DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty;
             
-            // Map Dao Entity to DaoDto
-            dto.Dao = new DaoDto
+            // Map Dao Entity to DaoDto (with null check)
+            if (project.Dao != null)
             {
-                Title = project.Dao.Title,
-                Description = project.Dao.Description,
-                Stage = project.Dao.Stage,
-                // EstimatedBudget is computed from Lots in DaoDto
-                ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
-                Reference = project.Dao.Reference,
-                IsPublished = project.Dao.IsPublished,
-                CommissionTransmission = project.Dao.CommissionTransmission,
-                DaoSigned = project.Dao.DaoSigned,
-                Revisions = project.Dao.Revisions,
-                Lots = project.Dao.Lots.Select(l => new LotDto
+                dto.Dao = new DaoDto
                 {
-                    Id = l.Id,
-                    DaoId = l.DaoId,
-                    LotNumber = l.LotNumber,
-                    Title = l.Title,
-                    Description = l.Description,
-                    EstimatedBudget = l.EstimatedBudget,
-                    AwardedBidId = l.AwardedBidId,
-                    MarketId = l.MarketId,
-                    Bids = l.Bids.Select(b => new BidDto
+                    Id = project.Dao.Id,
+                    ProjectId = project.Dao.ProjectId,
+                    Title = project.Dao.Title,
+                    Description = project.Dao.Description,
+                    Stage = project.Dao.Stage,
+                    ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
+                    Reference = project.Dao.Reference,
+                    IsPublished = project.Dao.IsPublished,
+                    CommissionTransmission = project.Dao.CommissionTransmission,
+                    DaoSigned = project.Dao.DaoSigned,
+                    Lots = project.Dao.Lots?.Select(l => new LotDto
                     {
-                        Id = b.Id,
-                        LotId = b.LotId,
-                        CompanyName = b.CompanyName,
-                        TaxId = b.TaxId,
-                        Amount = b.Amount,
-                        ExecutionTimeframe = b.ExecutionTimeframe,
-                        SubmissionDate = b.SubmissionDate,
-                        Observations = b.Observations
-                    }).ToList()
-                }).ToList()
-            };
+                        Id = l.Id,
+                        DaoId = l.DaoId,
+                        LotNumber = l.LotNumber,
+                        Title = l.Title,
+                        Description = l.Description,
+                        EstimatedBudget = l.EstimatedBudget,
+                        AwardedBidId = l.AwardedBidId,
+                        MarketId = l.MarketId,
+                        Bids = l.Bids?.Select(b => new BidDto
+                        {
+                            Id = b.Id,
+                            LotId = b.LotId,
+                            CompanyName = b.CompanyName,
+                            TaxId = b.TaxId,
+                            Amount = b.Amount,
+                            ExecutionTimeframe = b.ExecutionTimeframe,
+                            SubmissionDate = b.SubmissionDate,
+                            Observations = b.Observations
+                        }).ToList() ?? new List<BidDto>()
+                    }).ToList() ?? new List<LotDto>()
+                };
+            }
 
             dto.History = ProjectHistoryMapper.ToDtos(project.History).ToList();
             dto.CreatedAt = project.CreatedAt;
@@ -89,7 +92,7 @@ namespace sigao.api.Mappers
                 IsPublished = dto.Dao.IsPublished,
                 CommissionTransmission = dto.Dao.CommissionTransmission,
                 DaoSigned = dto.Dao.DaoSigned,
-                Revisions = dto.Dao.Revisions,
+                // Revisions are now polymorphic - not direct nav property
                 Lots = dto.Dao.Lots.Select(l => new Lot
                 {
                     Id = l.Id,
@@ -152,7 +155,7 @@ namespace sigao.api.Mappers
                     Reference = project.Dao.Reference,
                     EstimatedBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget),
                     ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
-                    DocumentsCount = project.Dao.Revisions?.Count ?? 0
+                    DocumentsCount = 0 // TODO: Query revisions by ReviewableId
                 },
                 AwardedBid = null, // TODO: Get from Lot.AwardedBidId after multi-lot implementation
                 Execution = null // TODO: Add execution status when Execution model is implemented
@@ -181,7 +184,7 @@ namespace sigao.api.Mappers
                     Reference = project.Dao.Reference,
                     EstimatedBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget),
                     ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
-                    DocumentsCount = project.Dao.Revisions?.Count ?? 0
+                    DocumentsCount = 0 // TODO: Query revisions by ReviewableId
                 },
                 Execution = null // TODO: Add execution status when Execution model is implemented
             };

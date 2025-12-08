@@ -101,29 +101,35 @@ namespace sigao.api.Data
                       .HasMaxLength(50);
             });
             
-            // Configure Project entity
-            modelBuilder.Entity<Project>(entity =>
-            {
-                entity.HasOne(p => p.Dao)
-                      .WithOne(d => d.Project)
-                      .HasForeignKey<Project>(p => p.DaoId)
-                      .OnDelete(DeleteBehavior.Restrict);
-            });
-            
-            // Configure Dao as standalone entity
+            // Configure Dao as standalone entity (one-to-one with Project)
             modelBuilder.Entity<Dao>(entity =>
             {   
+                // One-to-one with Project - FK on Dao side
+                entity.HasOne(d => d.Project)
+                      .WithOne(p => p.Dao)
+                      .HasForeignKey<Dao>(d => d.ProjectId)
+                      .OnDelete(DeleteBehavior.Cascade);
+                
                 // Dao has many Lots
                 entity.HasMany(d => d.Lots)
                       .WithOne(l => l.Dao)
                       .HasForeignKey(l => l.DaoId)
                       .OnDelete(DeleteBehavior.Restrict);
+            });
+            
+            // Configure Revision as polymorphic entity (like Document)
+            modelBuilder.Entity<Revision>(entity =>
+            {
+                entity.Property(r => r.ReviewableId)
+                      .IsRequired()
+                      .HasMaxLength(450);
                 
-                // Dao has many Revisions
-                entity.HasMany(d => d.Revisions)
-                      .WithOne(r => r.Dao)
-                      .HasForeignKey(r => r.DaoId)
-                      .OnDelete(DeleteBehavior.Restrict);
+                entity.Property(r => r.ReviewableType)
+                      .IsRequired()
+                      .HasMaxLength(100);
+                
+                // Index for efficient querying by parent
+                entity.HasIndex(r => new { r.ReviewableType, r.ReviewableId });
             });
 
             // Configure Lot as standalone entity
@@ -218,3 +224,4 @@ namespace sigao.api.Data
         }
     }
 }
+

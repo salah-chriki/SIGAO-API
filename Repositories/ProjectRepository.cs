@@ -36,7 +36,7 @@ namespace sigao.api.Repositories
                     DirectionId = p.DirectionId,
                     Stage = p.Dao.Stage,
                     EstimatedBudget = p.Dao.Lots.Sum(l => l.EstimatedBudget),
-                    RevisionsCount = p.Dao.Revisions.Count,
+                    RevisionsCount = 0, // TODO: Query revisions by ReviewableId
                     CreatedAt = p.CreatedAt
                 })
                 .OrderByDescending(p => p.CreatedAt)

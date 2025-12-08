@@ -48,7 +48,7 @@ namespace sigao.api.Migrations
 
                     b.Property<string>("ProjectId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Reference")
                         .HasColumnType("nvarchar(max)");
@@ -65,6 +65,9 @@ namespace sigao.api.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ProjectId")
+                        .IsUnique();
 
                     b.ToTable("Daos");
                 });
@@ -598,9 +601,6 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("DaoId")
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<string>("DirectionId")
                         .HasColumnType("nvarchar(450)");
 
@@ -617,10 +617,6 @@ namespace sigao.api.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("DaoId")
-                        .IsUnique()
-                        .HasFilter("[DaoId] IS NOT NULL");
 
                     b.HasIndex("DirectionId");
 
@@ -645,16 +641,22 @@ namespace sigao.api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("DaoId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("From")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReviewableId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ReviewableType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("Treated")
                         .HasColumnType("bit");
@@ -664,11 +666,13 @@ namespace sigao.api.Migrations
 
                     b.Property<string>("UserId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DaoId");
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ReviewableType", "ReviewableId");
 
                     b.ToTable("Revisions");
                 });
@@ -703,6 +707,17 @@ namespace sigao.api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("UserProjectAccess");
+                });
+
+            modelBuilder.Entity("Dao", b =>
+                {
+                    b.HasOne("sigao.api.Models.Project", "Project")
+                        .WithOne("Dao")
+                        .HasForeignKey("Dao", "ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("Division", b =>
@@ -863,11 +878,6 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("sigao.api.Models.Project", b =>
                 {
-                    b.HasOne("Dao", "Dao")
-                        .WithOne("Project")
-                        .HasForeignKey("sigao.api.Models.Project", "DaoId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Direction", "Direction")
                         .WithMany()
                         .HasForeignKey("DirectionId");
@@ -884,8 +894,6 @@ namespace sigao.api.Migrations
                         .WithMany("Projects")
                         .HasForeignKey("ProjectMasterId");
 
-                    b.Navigation("Dao");
-
                     b.Navigation("Direction");
 
                     b.Navigation("Division");
@@ -897,13 +905,13 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("sigao.api.Models.Revision", b =>
                 {
-                    b.HasOne("Dao", "Dao")
-                        .WithMany("Revisions")
-                        .HasForeignKey("DaoId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                    b.HasOne("User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Dao");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
@@ -932,10 +940,6 @@ namespace sigao.api.Migrations
             modelBuilder.Entity("Dao", b =>
                 {
                     b.Navigation("Lots");
-
-                    b.Navigation("Project");
-
-                    b.Navigation("Revisions");
                 });
 
             modelBuilder.Entity("Direction", b =>
@@ -970,6 +974,8 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("sigao.api.Models.Project", b =>
                 {
+                    b.Navigation("Dao");
+
                     b.Navigation("History");
                 });
 #pragma warning restore 612, 618

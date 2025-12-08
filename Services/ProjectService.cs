@@ -84,7 +84,7 @@ namespace sigao.api.Services
                     DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null ? p.ProjectMaster.Division.DirectionId : null,
                     Stage = p.Dao.Stage,
                     EstimatedBudget = p.Dao.Lots.Sum(l => l.EstimatedBudget),
-                    RevisionsCount = p.Dao.Revisions.Count
+                    RevisionsCount = 0 // TODO: Query revisions by ReviewableId
                 });
             }
             catch (Exception ex)
@@ -454,74 +454,7 @@ namespace sigao.api.Services
                 _logger.LogError(ex, "Failed to fix Direction and Division IDs for projects");
                 throw;
             }
-        }
-
-        public async Task<ProjectDto> CreateWithDocumentsAsync(Project project, IEnumerable<CreateDocumentRequest> documentRequests)
-        {
-            var transactionId = Guid.NewGuid().ToString("N")[..8];
-            var storedFilePaths = new List<string>();
-
-            _logger.LogInformation("Starting project creation with documents. Transaction ID: {TransactionId}, Project: {ProjectTitle}, Documents: {DocumentCount}",
-                transactionId, project.Dao.Title, documentRequests.Count());
-
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
-            {
-                // Comprehensive business logic validation
-                ValidateProjectForCreation(project);
-
-                // Create the project first
-                var createdProject = await _repository.AddAsync(project);
-                _logger.LogInformation("Created project {ProjectId} with DAO {DaoId} in transaction {TransactionId}",
-                    createdProject.Id, createdProject.Dao, transactionId);
-
-                // Process documents if any
-                if (documentRequests.Any())
-                {
-                    var processedDocuments = await ProcessDocumentsForProject(createdProject, documentRequests, storedFilePaths, transactionId);
-                    _logger.LogInformation("Processed {DocumentCount} documents for project {ProjectId} in transaction {TransactionId}",
-                        processedDocuments.Count(), createdProject.Id, transactionId);
-                }
-
-                // Commit the transaction
-                await transaction.CommitAsync();
-                _logger.LogInformation("Successfully committed transaction {TransactionId} for project {ProjectId}", transactionId, createdProject.Id);
-
-                // Return the project with documents included
-                var projectWithDetails = await _repository.GetWithDetailsAsync(createdProject.Id);
-                if (projectWithDetails == null)
-                {
-                    _logger.LogError("Failed to retrieve created project {ProjectId} after successful creation", createdProject.Id);
-                    throw new InvalidOperationException($"Failed to retrieve created project {createdProject.Id}");
-                }
-
-                return ProjectMapper.ToDto(projectWithDetails);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Transaction {TransactionId} failed for project {ProjectTitle}, initiating rollback", transactionId, project.Dao.Title);
-
-                try
-                {
-                    // Rollback database transaction
-                    await transaction.RollbackAsync();
-                    _logger.LogInformation("Database transaction {TransactionId} rolled back successfully", transactionId);
-
-                    // Clean up any stored files
-                    if (storedFilePaths.Count > 0)
-                    {
-                        await CleanupStoredFilesAsync(storedFilePaths, transactionId);
-                    }
-                }
-                catch (Exception rollbackEx)
-                {
-                    _logger.LogError(rollbackEx, "Error during rollback of transaction {TransactionId}", transactionId);
-                }
-
-                // Re-throw with enhanced error information
-                throw new InvalidOperationException($"Failed to create project with documents. Transaction {transactionId} was rolled back.", ex);
-            }
-        }
+        }        
 
         /// <summary>
         /// Validates project data for creation with comprehensive error messages
@@ -555,11 +488,11 @@ namespace sigao.api.Services
             }
             else
             {
-                var totalBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget);
-                if (totalBudget <= 0)
-                {
-                    validationErrors.Add("Total estimated budget (sum of lots) must be greater than zero");
-                }
+                // var totalBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget);
+                // if (totalBudget <= 0)
+                // {
+                //     validationErrors.Add("Total estimated budget (sum of lots) must be greater than zero");
+                // }
 
                 if (string.IsNullOrWhiteSpace(project.Dao.Description))
                 {
@@ -689,8 +622,8 @@ namespace sigao.api.Services
 
                 // Create the project first
                 var createdProject = await _repository.AddAsync(project);
-                _logger.LogInformation("Created project {ProjectId} with DAO {DaoId} in transaction {TransactionId}",
-                    createdProject.Id, createdProject.Dao, transactionId);
+                _logger.LogInformation("Created project {ProjectId} with DAO in transaction {TransactionId}",
+                    createdProject.Id, transactionId);
 
                 // Process file uploads if any
                 if (files != null && files.Count > 0)

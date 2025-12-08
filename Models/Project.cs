@@ -14,13 +14,8 @@ namespace sigao.api.Models
         public string? DivisionId { get; set; } = string.Empty;
         public Division? Division { get; set; }
         
-        // Dao is now a standalone entity with FK
-        public string? DaoId { get; set; }
         public Dao? Dao { get; set; }
         
         public List<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
-
-        // public Execution? Execution { get; set; }
-        // public Payment? Payment { get; set; }
     }
 }

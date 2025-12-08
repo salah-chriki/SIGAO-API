@@ -1,5 +1,3 @@
-using sigao.api.Models;
-
 namespace sigao.api.DTOs
 {
     public class DaoDto
@@ -18,10 +16,8 @@ namespace sigao.api.DTOs
         public bool? CommissionTransmission { get; set; }
         public bool? DaoSigned { get; set; }
         
-        // Use LotDto instead of Lot entity
         public ICollection<LotDto> Lots { get; set; } = new List<LotDto>();
         
-        // Keep Revision entity for now as it's simple, or create RevisionDto if needed
-        public ICollection<Revision> Revisions { get; set; } = new List<Revision>();
+        // Revisions are now polymorphic - query separately by ReviewableId/ReviewableType
     }
 }
