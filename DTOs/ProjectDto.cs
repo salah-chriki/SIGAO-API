@@ -5,12 +5,11 @@ namespace sigao.api.DTOs
     {
         public string Id { get; set; } = string.Empty;
         public string? ProjectMasterId { get; set; } = string.Empty;
-        public ProjectMaster? ProjectMaster { get; set; }
-        // Name removed - use Dao.Title
+        public ProjectMaster? ProjectMaster { get; set; }        
         public string Name => Dao?.Title ?? string.Empty; // Computed for backward compatibility
         public string? InitiatorId { get; set; } = string.Empty;
         public string? InitiatorName { get; set; }
-        // Stage removed (now in Dao)
+        public string Stage => Dao?.Stage ?? string.Empty; // Computed for backward compatibility
         // AwardedBidId removed (now in Lot)
         public string DirectionId { get; set; } = string.Empty;
         public string DirectionAbbreviation { get; set; } = string.Empty;

@@ -20,6 +20,7 @@ namespace sigao.api.DTOs
         public decimal EstimatedBudget { get; set; }
         public DateTime? ExpectedLaunchDate { get; set; }
         public int DocumentsCount { get; set; }
+        public int LotsCount { get; set; }
     }
 
     public class ExecutionInfoDto

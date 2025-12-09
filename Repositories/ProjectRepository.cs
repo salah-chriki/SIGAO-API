@@ -18,6 +18,8 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include("ProjectMaster")
+                .Include("Dao")
+                .Include("Dao.Lots")
                 .Include(p => p.History.OrderByDescending(h => h.Timestamp))
                 .Include("History.User")
                 .Include("Initiator")
@@ -182,6 +184,8 @@ namespace sigao.api.Repositories
 
             return await query
                 .Include("ProjectMaster")
+                .Include("Dao")
+                .Include("Dao.Lots")
                 .Include("Initiator")
                 .Include("Division")
                 .Include("Direction")

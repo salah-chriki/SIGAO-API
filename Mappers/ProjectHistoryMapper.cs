@@ -11,7 +11,7 @@ namespace sigao.api.Mappers
                 Id = projectHistory.Id,
                 Timestamp = projectHistory.Timestamp,
                 ProjectId = projectHistory.ProjectId ?? string.Empty,
-                ProjectName = projectHistory.Project?.Dao.Title ?? string.Empty,
+                ProjectName = projectHistory.Project?.Dao?.Title ?? string.Empty,
                 UserId = projectHistory.User?.Id ?? string.Empty,
                 UserName = projectHistory.User?.FullName ?? string.Empty,
                 Role = projectHistory.User?.Role ?? string.Empty,

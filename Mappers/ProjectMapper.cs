@@ -10,11 +10,9 @@ namespace sigao.api.Mappers
             if (project == null) throw new ArgumentNullException(nameof(project));
             var dto = new ProjectDto();
             dto.Id = project.Id;
-            dto.ProjectMasterId = project.ProjectMasterId;
-            // Name is now computed from Dao.Title in ProjectDto
+            dto.ProjectMasterId = project.ProjectMasterId;            
             dto.InitiatorId = project.InitiatorId;
-            dto.InitiatorName = project.Initiator?.FullName;
-            // Stage is now in Dao
+            dto.InitiatorName = project.Initiator?.FullName;            
             dto.DirectionId = project.DirectionId ?? string.Empty;
             dto.DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty;
             dto.DivisionId = project.DivisionId ?? string.Empty;
@@ -122,6 +120,51 @@ namespace sigao.api.Mappers
             project.UpdatedAt = dto.UpdatedAt;
             return project;
         }
+        
+        /// <summary>
+        /// Creates a new Project entity from CreateProjectDto
+        /// </summary>
+        public static Project FromCreateDto(CreateProjectDto dto)
+        {
+            if (dto == null) throw new ArgumentNullException(nameof(dto));            
+            
+            var project = new Project
+            {                
+                ProjectMasterId = dto.ProjectMasterId,
+                InitiatorId = dto.InitiatorId,
+                DirectionId = dto.DirectionId,
+                DivisionId = dto.DivisionId,                
+                Dao = new Dao
+                {
+                    Title = dto.Dao.Title,
+                    Description = dto.Dao.Description,
+                    Stage = dto.Dao.Stage,
+                    ExpectedLaunchDate = dto.Dao.ExpectedLaunchDate,
+                    Reference = dto.Dao.Reference,
+                    IsPublished = dto.Dao.IsPublished,
+                    CommissionTransmission = dto.Dao.CommissionTransmission,
+                    DaoSigned = dto.Dao.DaoSigned,
+                    Lots = dto.Dao.Lots.Select((l, index) => new Lot
+                    {                        
+                        LotNumber = l.LotNumber,
+                        Title = l.Title,
+                        Description = l.Description,
+                        EstimatedBudget = l.EstimatedBudget
+                    }).ToList()
+                },
+                History = dto.History.Select(h => new ProjectHistory
+                {                    
+                    UserId = h.UserId,
+                    Details = h.Role, // Role is stored in Details
+                    Action = h.Action,
+                    Stage = h.Stage,
+                    ActionDate = h.ActionDate,
+                    Timestamp = h.Timestamp
+                }).ToList()
+            };
+            
+            return project;
+        }
 
         public static ProjectSummaryDto ToAProjectSummaryDto(Project project)
         {
@@ -130,7 +173,7 @@ namespace sigao.api.Mappers
             return new ProjectSummaryDto
             {
                 Id = project.Id,
-                Name = project.Dao.Title, // Name is from Dao.Title
+                Name = project.Dao?.Title ?? string.Empty,
                 InitiatorId = project.InitiatorId ?? string.Empty,
                 Initiator = new
                 {
@@ -141,7 +184,7 @@ namespace sigao.api.Mappers
                 DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty,
                 DivisionId = project.DivisionId ?? string.Empty,
                 DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty,
-                Stage = project.Dao.Stage,
+                Stage = project.Dao?.Stage ?? string.Empty,
                 CreatedAt = project.CreatedAt,
                 UpdatedAt = project.UpdatedAt,
                 ProjectMasterId = project.ProjectMasterId,
@@ -152,10 +195,11 @@ namespace sigao.api.Mappers
                 },
                 Dao = new DaoSummaryDto
                 {
-                    Reference = project.Dao.Reference,
-                    EstimatedBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget),
-                    ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
-                    DocumentsCount = 0 // TODO: Query revisions by ReviewableId
+                    Reference = project.Dao?.Reference,
+                    EstimatedBudget = project.Dao?.Lots?.Sum(l => l.EstimatedBudget) ?? 0,
+                    ExpectedLaunchDate = project.Dao?.ExpectedLaunchDate ?? DateTime.MinValue,
+                    DocumentsCount = 0,
+                    LotsCount = project.Dao?.Lots?.Count() ?? 0
                 },
                 AwardedBid = null, // TODO: Get from Lot.AwardedBidId after multi-lot implementation
                 Execution = null // TODO: Add execution status when Execution model is implemented
@@ -174,17 +218,18 @@ namespace sigao.api.Mappers
             return new DirectionDaoSummaryDto
             {
                 Id = project.Id,
-                Name = project.Dao.Title, // Name is from Dao.Title
-                Stage = project.Dao.Stage,
+                Name = project.Dao?.Title ?? string.Empty,
+                Stage = project.Dao?.Stage ?? string.Empty,
                 InitiatorName = project.Initiator?.FullName ?? string.Empty,
                 CreatedAt = project.CreatedAt,
                 ProjectMasterId = project.ProjectMasterId,
                 Dao = new DaoInfoDto
                 {
-                    Reference = project.Dao.Reference,
-                    EstimatedBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget),
-                    ExpectedLaunchDate = project.Dao.ExpectedLaunchDate,
-                    DocumentsCount = 0 // TODO: Query revisions by ReviewableId
+                    Reference = project.Dao?.Reference,
+                    EstimatedBudget = project.Dao?.Lots?.Sum(l => l.EstimatedBudget) ?? 0,
+                    ExpectedLaunchDate = project.Dao?.ExpectedLaunchDate ?? DateTime.MinValue,
+                    DocumentsCount = 0,
+                    LotsCount = project.Dao?.Lots?.Count() ?? 0
                 },
                 Execution = null // TODO: Add execution status when Execution model is implemented
             };
@@ -202,12 +247,12 @@ namespace sigao.api.Mappers
             return new DaoDetailSummaryDto
             {
                 Id = project.Id,
-                Name = project.Dao.Title, // Name is from Dao.Title
+                Name = project.Dao?.Title ?? string.Empty,
                 InitiatorId = project.InitiatorId ?? string.Empty,
                 InitiatorName = project.Initiator?.FullName ?? string.Empty,
                 DivisionId = project.ProjectMaster?.DivisionId ?? string.Empty,
                 DirectionId = project.ProjectMaster?.Division?.DirectionId ?? string.Empty,
-                Stage = project.Dao.Stage,
+                Stage = project.Dao?.Stage ?? string.Empty,
                 Dao = project.Dao,
                 Execution = null, // TODO: Add when Execution model is implemented
                 Payment = null, // TODO: Add when Payment model is implemented

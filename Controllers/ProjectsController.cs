@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
+using sigao.api.Mappers;
 using sigao.api.Models;
 using sigao.api.Utilities;
 
@@ -368,13 +369,16 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Project project)
+        public async Task<IActionResult> Create([FromBody] CreateProjectDto createDto)
         {
             try
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Creating new project", currentUserId);
+                
+                var project = ProjectMapper.FromCreateDto(createDto);
                 var created = await _projectService.CreateAsync(project);
+                
                 _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId}", currentUserId, created.Id);
                 return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
             }
