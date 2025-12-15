@@ -142,6 +142,9 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include("ProjectMaster")
+                .Include("Dao")
+                .Include("Dao.Lots")
+                .Include("Dao.Lots.Bids")
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")

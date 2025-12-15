@@ -157,7 +157,6 @@ namespace sigao.api.Services
                 }
 
                 _propertiesService.UpdateProjectProperties(existing, projectDto);
-                _bidService.UpdateBids(existing, projectDto);
                 await _historyService.UpdateProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
             }

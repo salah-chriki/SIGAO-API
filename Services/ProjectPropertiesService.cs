@@ -2,6 +2,7 @@ using sigao.api.DTOs;
 using sigao.api.Models;
 using Serilog;
 using sigao.api.Interfaces;
+using sigao.api.Data;
 
 namespace sigao.api.Services
 {
@@ -10,11 +11,13 @@ namespace sigao.api.Services
     {
         private readonly ILogger<ProjectPropertiesService> _logger;
         private readonly IBidManager _bidManager;
+        private readonly AppDbContext _context;
 
-        public ProjectPropertiesService(ILogger<ProjectPropertiesService> logger, IBidManager bidManager)
+        public ProjectPropertiesService(ILogger<ProjectPropertiesService> logger, IBidManager bidManager, AppDbContext context)
         {
             _logger = logger;
             _bidManager = bidManager;
+            _context = context;
         }
 
         public void UpdateProjectProperties(Project project, ProjectDto projectDto)
@@ -55,11 +58,12 @@ namespace sigao.api.Services
                 .Select(l => l.Id)
                 .ToHashSet();
 
-            // 1. Remove Lots
+            // 1. Remove Lots - use DbContext to actually delete, not just orphan
             var lotsToRemove = existingLots.Keys.Where(id => !incomingLotIds.Contains(id)).ToList();
             foreach (var id in lotsToRemove)
             {
                 var lotToRemove = existingLots[id];
+                _context.Set<Lot>().Remove(lotToRemove);  // Actually delete from DB
                 project.Dao.Lots.Remove(lotToRemove);
                 _logger.LogInformation("Removed Lot {LotNumber} from Project {ProjectId}", lotToRemove.LotNumber, project.Id);
             }
