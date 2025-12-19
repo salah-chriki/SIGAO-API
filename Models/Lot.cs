@@ -12,7 +12,9 @@ namespace sigao.api.Models
         
         public string? AwardedBidId { get; set; } // Now string (BaseEntity Id)
         public string? MarketId { get; set; }
+        public Market? Market { get; set; }  // Navigation property
         
         public ICollection<Bid> Bids { get; set; } = new List<Bid>();
     }
 }
+

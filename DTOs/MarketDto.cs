@@ -1,5 +1,3 @@
-using sigao.api.Models;
-
 namespace sigao.api.DTOs
 {
     public class MarketDto
@@ -10,7 +8,8 @@ namespace sigao.api.DTOs
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         
-        public Contract? Contract { get; set; }
+        public ContractDto? Contract { get; set; }
         public ICollection<LotDto> Lots { get; set; } = new List<LotDto>();
     }
 }
+

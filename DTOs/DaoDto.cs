@@ -18,6 +18,7 @@ namespace sigao.api.DTOs
         
         public ICollection<LotDto> Lots { get; set; } = new List<LotDto>();
         
-        // Revisions are now polymorphic - query separately by ReviewableId/ReviewableType
+        // Revisions (polymorphic - will be linked via ReviewableId = Dao.Id, ReviewableType = "Dao")
+        public ICollection<RevisionDto> Revisions { get; set; } = new List<RevisionDto>();
     }
 }

@@ -7,6 +7,16 @@ namespace sigao.api.Mappers
     {
         public static ProjectDto ToDto(Project project)
         {
+            return ToDto(project, null, null);
+        }
+        
+        public static ProjectDto ToDto(Project project, IEnumerable<Revision>? revisions)
+        {
+            return ToDto(project, revisions, null);
+        }
+        
+        public static ProjectDto ToDto(Project project, IEnumerable<Revision>? revisions, IEnumerable<Market>? markets)
+        {
             if (project == null) throw new ArgumentNullException(nameof(project));
             var dto = new ProjectDto();
             dto.Id = project.Id;
@@ -24,7 +34,6 @@ namespace sigao.api.Mappers
                 dto.Dao = new DaoDto
                 {
                     Id = project.Dao.Id,
-                    ProjectId = project.Dao.ProjectId,
                     Title = project.Dao.Title,
                     Description = project.Dao.Description,
                     Stage = project.Dao.Stage,
@@ -33,6 +42,7 @@ namespace sigao.api.Mappers
                     IsPublished = project.Dao.IsPublished,
                     CommissionTransmission = project.Dao.CommissionTransmission,
                     DaoSigned = project.Dao.DaoSigned,
+                    // Lots mapping
                     Lots = project.Dao.Lots?.Select(l => new LotDto
                     {
                         Id = l.Id,
@@ -54,14 +64,84 @@ namespace sigao.api.Mappers
                             SubmissionDate = b.SubmissionDate,
                             Observations = b.Observations
                         }).ToList() ?? new List<BidDto>()
-                    }).ToList() ?? new List<LotDto>()
+                    }).ToList() ?? new List<LotDto>(),
+                    // Include revisions if provided
+                    Revisions = revisions?.Select(ToRevisionDto).ToList() ?? new List<RevisionDto>()
                 };
+                
+                // Use provided markets, or fallback to extracting from lots
+                if (markets != null && markets.Any())
+                {
+                    dto.Markets = markets.Select(ToMarketDto).ToList();
+                }
+                else
+                {
+                    // Fallback: extract from lots (if Market navigation is loaded)
+                    var lotsMarkets = project.Dao.Lots
+                        .Where(l => l.Market != null)
+                        .Select(l => l.Market!)
+                        .DistinctBy(m => m.Id)
+                        .Select(ToMarketDto)
+                        .ToList();
+                    dto.Markets = lotsMarkets;
+                }
             }
 
             dto.History = ProjectHistoryMapper.ToDtos(project.History).ToList();
             dto.CreatedAt = project.CreatedAt;
             dto.UpdatedAt = project.UpdatedAt;
             return dto;
+        }
+        
+        public static MarketDto ToMarketDto(Market market)
+        {
+            return new MarketDto
+            {
+                Id = market.Id,
+                Reference = market.Reference,
+                Stage = market.Stage,
+                CreatedAt = market.CreatedAt,
+                UpdatedAt = market.UpdatedAt,
+                Contract = market.Contract != null ? new ContractDto
+                {
+                    Content = market.Contract.Content,
+                    SignedByST = market.Contract.SignedByST,
+                    BudgetApproved = market.Contract.BudgetApproved,
+                    MarketApproved = market.Contract.MarketApproved,
+                    MarketVisa = market.Contract.MarketVisa,
+                    ApprovalNotified = market.Contract.ApprovalNotified,
+                    PrestataireSigned = market.Contract.PrestataireSigned,
+                    FinalGuaranteeUrl = market.Contract.FinalGuaranteeUrl,
+                    ServiceOrderUrl = market.Contract.ServiceOrderUrl
+                } : null,
+                Lots = market.Lots?.Select(l => new LotDto
+                {
+                    Id = l.Id,
+                    DaoId = l.DaoId,
+                    LotNumber = l.LotNumber,
+                    Title = l.Title,
+                    Description = l.Description,
+                    EstimatedBudget = l.EstimatedBudget,
+                    AwardedBidId = l.AwardedBidId,
+                    MarketId = l.MarketId
+                }).ToList() ?? new List<LotDto>()
+            };
+        }
+        
+        public static RevisionDto ToRevisionDto(Revision revision)
+        {
+            return new RevisionDto
+            {
+                Id = revision.Id,
+                ReviewableId = revision.ReviewableId,
+                ReviewableType = revision.ReviewableType,
+                UserId = revision.UserId,
+                UserName = revision.User?.FullName,
+                From = revision.From,
+                Comment = revision.Comment,
+                Date = revision.Date,
+                Treated = revision.Treated
+            };
         }
 
         public static IEnumerable<ProjectDto> ToDtos(IEnumerable<Project> projects)

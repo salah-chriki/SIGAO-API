@@ -33,15 +33,13 @@ namespace sigao.api.Mappers
         public static ProjectHistory ToModel(ProjectHistoryDto dto, string? projectId = null)
         {
             return new ProjectHistory
-            {
-                Id = dto.Id,
+            {                
                 Timestamp = dto.Timestamp,
                 UserId = dto.UserId ?? string.Empty,
                 ProjectId = projectId ?? string.Empty,
                 Action = dto.Action,
                 Stage = dto.Stage,
                 ActionDate = dto.ActionDate,
-                // Fixed: Use dto.Details instead of string.Empty
                 Details = dto.Details ?? string.Empty,
                 EndDate = dto.EndDate
             };

@@ -2,6 +2,7 @@ using Serilog;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Models;
+using sigao.api.Data;
 
 namespace sigao.api.Services
 {
@@ -10,7 +11,12 @@ namespace sigao.api.Services
     /// </summary>
     public class BidManager : IBidManager
     {
-        public BidManager() {}
+        private readonly AppDbContext _context;
+        
+        public BidManager(AppDbContext context) 
+        {
+            _context = context;
+        }
 
         public void UpdateLotBids(Lot lot, LotDto lotDto)
         {
@@ -24,11 +30,12 @@ namespace sigao.api.Services
                 .Select(b => b.Id)
                 .ToHashSet();
 
-            // 2. Remove bids that are no longer present
+            // 2. Remove bids that are no longer present - use DbContext to actually delete
             var bidsToRemove = existingBids.Keys.Where(id => !incomingBidIds.Contains(id)).ToList();
             foreach (var id in bidsToRemove)
             {
                 var bidToRemove = existingBids[id];
+                _context.Set<Bid>().Remove(bidToRemove);  // Actually delete from DB
                 lot.Bids.Remove(bidToRemove);
                 Log.Information("Removed bid {BidId} from Lot {LotNumber}", id, lot.LotNumber);
             }

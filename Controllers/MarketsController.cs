@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Mappers;
 
 namespace sigao.api.Controllers
 {
@@ -28,26 +29,7 @@ namespace sigao.api.Controllers
             try
             {
                 var markets = await _marketService.GetMarketsForProjectAsync(projectId);
-                var marketDtos = markets.Select(m => new MarketDto
-                {
-                    Id = m.Id,
-                    Reference = m.Reference,
-                    Stage = m.Stage,
-                    CreatedAt = m.CreatedAt,
-                    UpdatedAt = m.UpdatedAt,
-                    Contract = m.Contract,
-                    Lots = m.Lots.Select(l => new LotDto
-                    {
-                        Id = l.Id,
-                        DaoId = l.DaoId,
-                        LotNumber = l.LotNumber,
-                        Title = l.Title,
-                        Description = l.Description,
-                        EstimatedBudget = l.EstimatedBudget,
-                        AwardedBidId = l.AwardedBidId,
-                        MarketId = l.MarketId
-                    }).ToList()
-                });
+                var marketDtos = markets.Select(ProjectMapper.ToMarketDto);
                 return Ok(marketDtos);
             }
             catch (Exception ex)
@@ -71,26 +53,7 @@ namespace sigao.api.Controllers
                     return NotFound($"Market with ID {id} not found");
                 }
 
-                var dto = new MarketDto
-                {
-                    Id = market.Id,
-                    Reference = market.Reference,
-                    Stage = market.Stage,
-                    CreatedAt = market.CreatedAt,
-                    UpdatedAt = market.UpdatedAt,
-                    Contract = market.Contract,
-                    Lots = market.Lots.Select(l => new LotDto
-                    {
-                        Id = l.Id,
-                        DaoId = l.DaoId,
-                        LotNumber = l.LotNumber,
-                        Title = l.Title,
-                        Description = l.Description,
-                        EstimatedBudget = l.EstimatedBudget,
-                        AwardedBidId = l.AwardedBidId,
-                        MarketId = l.MarketId
-                    }).ToList()
-                };
+                var dto = ProjectMapper.ToMarketDto(market);
                 return Ok(dto);
             }
             catch (Exception ex)
@@ -111,26 +74,7 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("Creating markets for project {ProjectId}", projectId);
                 var markets = await _marketService.CreateMarketsForProjectAsync(projectId);
                 
-                var marketDtos = markets.Select(m => new MarketDto
-                {
-                    Id = m.Id,
-                    Reference = m.Reference,
-                    Stage = m.Stage,
-                    CreatedAt = m.CreatedAt,
-                    UpdatedAt = m.UpdatedAt,
-                    Contract = m.Contract,
-                    Lots = m.Lots.Select(l => new LotDto
-                    {
-                        Id = l.Id,
-                        DaoId = l.DaoId,
-                        LotNumber = l.LotNumber,
-                        Title = l.Title,
-                        Description = l.Description,
-                        EstimatedBudget = l.EstimatedBudget,
-                        AwardedBidId = l.AwardedBidId,
-                        MarketId = l.MarketId
-                    }).ToList()
-                });
+                var marketDtos = markets.Select(ProjectMapper.ToMarketDto);
 
                 return CreatedAtAction(nameof(GetMarketsForProject), new { projectId }, marketDtos);
             }
@@ -142,3 +86,4 @@ namespace sigao.api.Controllers
         }
     }
 }
+

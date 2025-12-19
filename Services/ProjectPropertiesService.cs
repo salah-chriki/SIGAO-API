@@ -38,10 +38,15 @@ namespace sigao.api.Services
                 project.Dao.IsPublished = projectDto.Dao.IsPublished;
                 project.Dao.CommissionTransmission = projectDto.Dao.CommissionTransmission;
                 project.Dao.DaoSigned = projectDto.Dao.DaoSigned;
-                // Revisions are now polymorphic - managed separately
 
                 // Update Lots and their Bids
                 UpdateLots(project, projectDto);
+                
+                // Update Revisions (polymorphic - linked via ReviewableId)
+                UpdateRevisions(project.Dao.Id, projectDto.Dao.Revisions);
+                
+                // Update Markets (via lots - each lot can reference a market)
+                UpdateMarkets(project.Dao.Lots, projectDto.Markets);
             }
 
             _logger.LogInformation("Successfully updated properties for project {ProjectId}", project.Id);
@@ -105,6 +110,137 @@ namespace sigao.api.Services
 
                 // Sync Bids for this Lot
                 _bidManager.UpdateLotBids(lotToUpdate, incomingLotDto);
+            }
+        }
+        
+        private void UpdateRevisions(string daoId, ICollection<RevisionDto>? revisionDtos)
+        {
+            if (revisionDtos == null || !revisionDtos.Any()) return;
+            
+            // Get existing revisions for this DAO
+            var existingRevisions = _context.Set<Revision>()
+                .Where(r => r.ReviewableId == daoId && r.ReviewableType == ReviewableTypes.Dao)
+                .ToDictionary(r => r.Id);
+                
+            var incomingRevisionIds = revisionDtos
+                .Where(r => !string.IsNullOrEmpty(r.Id))
+                .Select(r => r.Id!)
+                .ToHashSet();
+            
+            // 1. Delete revisions that are no longer in the incoming list
+            var revisionsToRemove = existingRevisions.Keys.Where(id => !incomingRevisionIds.Contains(id)).ToList();
+            foreach (var id in revisionsToRemove)
+            {
+                var revisionToRemove = existingRevisions[id];
+                _context.Set<Revision>().Remove(revisionToRemove);
+                _logger.LogInformation("Removed Revision {RevisionId} from DAO {DaoId}", id, daoId);
+            }
+            
+            // 2. Add or Update revisions
+            foreach (var revDto in revisionDtos)
+            {
+                if (string.IsNullOrEmpty(revDto.Id))
+                {
+                    // New revision
+                    var newRevision = new Revision
+                    {
+                        ReviewableId = daoId,
+                        ReviewableType = ReviewableTypes.Dao,
+                        UserId = revDto.UserId,
+                        From = revDto.From,
+                        Comment = revDto.Comment,
+                        Date = revDto.Date,
+                        Treated = revDto.Treated
+                    };
+                    _context.Set<Revision>().Add(newRevision);
+                    _logger.LogInformation("Added new Revision for DAO {DaoId} by User {UserId}", daoId, revDto.UserId);
+                }
+                else if (existingRevisions.TryGetValue(revDto.Id, out var existingRev))
+                {
+                    // Update existing revision
+                    existingRev.From = revDto.From;
+                    existingRev.Comment = revDto.Comment;
+                    existingRev.Date = revDto.Date;
+                    existingRev.Treated = revDto.Treated;
+                    _logger.LogInformation("Updated Revision {RevisionId} for DAO {DaoId}", revDto.Id, daoId);
+                }
+            }
+        }
+        
+        private void UpdateMarkets(ICollection<Lot> lots, ICollection<MarketDto>? marketDtos)
+        {
+            if (marketDtos == null || !marketDtos.Any()) return;
+            
+            // Get existing markets referenced by these lots
+            var existingMarketIds = lots
+                .Where(l => !string.IsNullOrEmpty(l.MarketId))
+                .Select(l => l.MarketId!)
+                .Distinct()
+                .ToList();
+            
+            var existingMarkets = _context.Set<Market>()
+                .Where(m => existingMarketIds.Contains(m.Id))
+                .ToDictionary(m => m.Id);
+            
+            foreach (var marketDto in marketDtos)
+            {
+                if (string.IsNullOrEmpty(marketDto.Id))
+                {
+                    // Create new market
+                    var newMarket = new Market
+                    {
+                        Reference = marketDto.Reference,
+                        Stage = marketDto.Stage,
+                        Contract = new Contract
+                        {
+                            Content = marketDto.Contract?.Content ?? string.Empty,
+                            SignedByST = marketDto.Contract?.SignedByST ?? false,
+                            BudgetApproved = marketDto.Contract?.BudgetApproved,
+                            MarketApproved = marketDto.Contract?.MarketApproved,
+                            MarketVisa = marketDto.Contract?.MarketVisa,
+                            ApprovalNotified = marketDto.Contract?.ApprovalNotified,
+                            PrestataireSigned = marketDto.Contract?.PrestataireSigned,
+                            FinalGuaranteeUrl = marketDto.Contract?.FinalGuaranteeUrl,
+                            ServiceOrderUrl = marketDto.Contract?.ServiceOrderUrl
+                        }
+                    };
+                    _context.Set<Market>().Add(newMarket);
+                    _logger.LogInformation("Created new Market with Reference {Reference}", marketDto.Reference);
+                    
+                    // Update lots that should reference this new market (by matching lot IDs in marketDto.Lots)
+                    if (marketDto.Lots != null)
+                    {
+                        foreach (var lotDto in marketDto.Lots)
+                        {
+                            var lot = lots.FirstOrDefault(l => l.Id == lotDto.Id);
+                            if (lot != null)
+                            {
+                                lot.MarketId = newMarket.Id;
+                            }
+                        }
+                    }
+                }
+                else if (existingMarkets.TryGetValue(marketDto.Id, out var existingMarket))
+                {
+                    // Update existing market
+                    existingMarket.Reference = marketDto.Reference;
+                    existingMarket.Stage = marketDto.Stage;
+                    
+                    // Update contract
+                    if (marketDto.Contract != null)
+                    {
+                        existingMarket.Contract.Content = marketDto.Contract.Content;
+                        existingMarket.Contract.SignedByST = marketDto.Contract.SignedByST;
+                        existingMarket.Contract.BudgetApproved = marketDto.Contract.BudgetApproved;
+                        existingMarket.Contract.MarketApproved = marketDto.Contract.MarketApproved;
+                        existingMarket.Contract.MarketVisa = marketDto.Contract.MarketVisa;
+                        existingMarket.Contract.ApprovalNotified = marketDto.Contract.ApprovalNotified;
+                        existingMarket.Contract.PrestataireSigned = marketDto.Contract.PrestataireSigned;
+                        existingMarket.Contract.FinalGuaranteeUrl = marketDto.Contract.FinalGuaranteeUrl;
+                        existingMarket.Contract.ServiceOrderUrl = marketDto.Contract.ServiceOrderUrl;
+                    }
+                    _logger.LogInformation("Updated Market {MarketId} with Reference {Reference}", marketDto.Id, marketDto.Reference);
+                }
             }
         }
     }

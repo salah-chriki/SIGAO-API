@@ -20,6 +20,10 @@ namespace sigao.api.DTOs
         
         // Bids removed (now in Lot)
         public IEnumerable<ProjectHistoryDto> History { get; set; } = new List<ProjectHistoryDto>();
+        
+        // Markets (derived from Lots that have MarketId)
+        public ICollection<MarketDto> Markets { get; set; } = new List<MarketDto>();
+        
         // Contract removed (now in Market)
 
         // public Execution? Execution { get; set; }

@@ -163,7 +163,7 @@ namespace sigao.api.Data
             modelBuilder.Entity<Market>(entity =>
             {
                 entity.HasMany(m => m.Lots)
-                      .WithOne()
+                      .WithOne(l => l.Market)  // Specify navigation property
                       .HasForeignKey(l => l.MarketId)
                       .OnDelete(DeleteBehavior.Restrict);
 
