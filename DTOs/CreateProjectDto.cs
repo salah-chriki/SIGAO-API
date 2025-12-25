@@ -74,7 +74,7 @@ namespace sigao.api.DTOs
         
         public string UserId { get; set; } = string.Empty;
         
-        public string Role { get; set; } = string.Empty;
+        public string Details { get; set; } = string.Empty;
         
         public string Action { get; set; } = string.Empty;
         

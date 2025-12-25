@@ -195,6 +195,7 @@ namespace sigao.api.Services
                         {
                             Content = marketDto.Contract?.Content ?? string.Empty,
                             SignedByST = marketDto.Contract?.SignedByST ?? false,
+                            SignedByHolder = marketDto.Contract?.SignedByHolder,
                             BudgetApproved = marketDto.Contract?.BudgetApproved,
                             MarketApproved = marketDto.Contract?.MarketApproved,
                             MarketVisa = marketDto.Contract?.MarketVisa,
@@ -231,6 +232,7 @@ namespace sigao.api.Services
                     {
                         existingMarket.Contract.Content = marketDto.Contract.Content;
                         existingMarket.Contract.SignedByST = marketDto.Contract.SignedByST;
+                        existingMarket.Contract.SignedByHolder = marketDto.Contract.SignedByHolder;
                         existingMarket.Contract.BudgetApproved = marketDto.Contract.BudgetApproved;
                         existingMarket.Contract.MarketApproved = marketDto.Contract.MarketApproved;
                         existingMarket.Contract.MarketVisa = marketDto.Contract.MarketVisa;

@@ -20,7 +20,7 @@ namespace sigao.api.Services
 
         public void UpdateLotBids(Lot lot, LotDto lotDto)
         {
-            if (lotDto.Bids == null) return;
+            if (lotDto.Bids == null) return;            
 
             // 1. Identify existing bids by ID (string)
             var existingBids = lot.Bids.ToDictionary(b => b.Id);
@@ -57,6 +57,7 @@ namespace sigao.api.Services
                         Observations = incomingBidDto.Observations
                     };
                     lot.Bids.Add(newBid);
+                    lot.AwardedBidId = newBid.Id;
                     Log.Information("Added new bid to Lot {LotNumber}", lot.LotNumber);
                 }
                 else if (existingBids.TryGetValue(incomingBidDto.Id, out var existingBid))

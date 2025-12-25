@@ -578,7 +578,6 @@ namespace sigao.api.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Reference")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Stage")
@@ -821,12 +820,14 @@ namespace sigao.api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("sigao.api.Models.Market", null)
+                    b.HasOne("sigao.api.Models.Market", "Market")
                         .WithMany("Lots")
                         .HasForeignKey("MarketId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Dao");
+
+                    b.Navigation("Market");
                 });
 
             modelBuilder.Entity("sigao.api.Models.Market", b =>
@@ -860,6 +861,9 @@ namespace sigao.api.Migrations
 
                             b1.Property<string>("ServiceOrderUrl")
                                 .HasColumnType("nvarchar(max)");
+
+                            b1.Property<bool?>("SignedByHolder")
+                                .HasColumnType("bit");
 
                             b1.Property<bool>("SignedByST")
                                 .HasColumnType("bit");

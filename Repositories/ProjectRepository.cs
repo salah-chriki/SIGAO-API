@@ -19,10 +19,10 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include("ProjectMaster")
                 .Include("Dao")
-                .Include("Dao.Lots")
+                .Include(p => p.Dao.Lots.OrderBy(l => l.CreatedAt))
                 .Include("Dao.Lots.Bids")
                 .Include("Dao.Lots.Market")
-                .Include(p => p.History.OrderByDescending(h => h.Timestamp))
+                .Include(p => p.History.OrderByDescending(h => h.CreatedAt))
                 .Include("History.User")
                 .Include("Initiator")
                 .Include("Direction")
@@ -190,13 +190,13 @@ namespace sigao.api.Repositories
             return await query
                 .Include("ProjectMaster")
                 .Include("Dao")
-                .Include("Dao.Lots")
+                .Include(p => p.Dao.Lots.OrderBy(l => l.CreatedAt))
                 .Include("Dao.Lots.Bids")
                 .Include("Dao.Lots.Market")
                 .Include("Initiator")
                 .Include("Division")
                 .Include("Direction")
-                .Include(p => p.History.OrderByDescending(h => h.Timestamp))
+                .Include(p => p.History.OrderByDescending(h => h.CreatedAt))
                 .Include("History.User")
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();

@@ -7,15 +7,10 @@ namespace sigao.api.Mappers
     {
         public static ProjectDto ToDto(Project project)
         {
-            return ToDto(project, null, null);
+            return ToDto(project, null);
         }
         
         public static ProjectDto ToDto(Project project, IEnumerable<Revision>? revisions)
-        {
-            return ToDto(project, revisions, null);
-        }
-        
-        public static ProjectDto ToDto(Project project, IEnumerable<Revision>? revisions, IEnumerable<Market>? markets)
         {
             if (project == null) throw new ArgumentNullException(nameof(project));
             var dto = new ProjectDto();
@@ -70,21 +65,13 @@ namespace sigao.api.Mappers
                 };
                 
                 // Use provided markets, or fallback to extracting from lots
-                if (markets != null && markets.Any())
-                {
-                    dto.Markets = markets.Select(ToMarketDto).ToList();
-                }
-                else
-                {
-                    // Fallback: extract from lots (if Market navigation is loaded)
-                    var lotsMarkets = project.Dao.Lots
+                var lotsMarkets = project.Dao.Lots
                         .Where(l => l.Market != null)
                         .Select(l => l.Market!)
                         .DistinctBy(m => m.Id)
                         .Select(ToMarketDto)
                         .ToList();
-                    dto.Markets = lotsMarkets;
-                }
+                dto.Markets = lotsMarkets;
             }
 
             dto.History = ProjectHistoryMapper.ToDtos(project.History).ToList();
@@ -106,6 +93,7 @@ namespace sigao.api.Mappers
                 {
                     Content = market.Contract.Content,
                     SignedByST = market.Contract.SignedByST,
+                    SignedByHolder = market.Contract.SignedByHolder,
                     BudgetApproved = market.Contract.BudgetApproved,
                     MarketApproved = market.Contract.MarketApproved,
                     MarketVisa = market.Contract.MarketVisa,
@@ -123,7 +111,18 @@ namespace sigao.api.Mappers
                     Description = l.Description,
                     EstimatedBudget = l.EstimatedBudget,
                     AwardedBidId = l.AwardedBidId,
-                    MarketId = l.MarketId
+                    MarketId = l.MarketId,
+                    Bids = l.Bids?.Select(b => new BidDto
+                    {
+                        Id = b.Id,
+                        LotId = b.LotId,
+                        CompanyName = b.CompanyName,
+                        TaxId = b.TaxId,
+                        Amount = b.Amount,
+                        ExecutionTimeframe = b.ExecutionTimeframe,
+                        SubmissionDate = b.SubmissionDate,
+                        Observations = b.Observations
+                    }).ToList() ?? new List<BidDto>()
                 }).ToList() ?? new List<LotDto>()
             };
         }
@@ -235,7 +234,7 @@ namespace sigao.api.Mappers
                 History = dto.History.Select(h => new ProjectHistory
                 {                    
                     UserId = h.UserId,
-                    Details = h.Role, // Role is stored in Details
+                    Details = h.Details, // Role is stored in Details
                     Action = h.Action,
                     Stage = h.Stage,
                     ActionDate = h.ActionDate,
