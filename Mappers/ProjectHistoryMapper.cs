@@ -19,7 +19,8 @@ namespace sigao.api.Mappers
                 Stage = projectHistory.Stage,
                 Details = projectHistory.Details,
                 ActionDate = projectHistory.ActionDate,
-                EndDate = projectHistory.EndDate != null ? projectHistory.EndDate : null
+                EndDate = projectHistory.EndDate != null ? projectHistory.EndDate : null,
+                MarketId = projectHistory.MarketId
             };
 
             return projectHistoryDto;
@@ -41,7 +42,8 @@ namespace sigao.api.Mappers
                 Stage = dto.Stage,
                 ActionDate = dto.ActionDate,
                 Details = dto.Details ?? string.Empty,
-                EndDate = dto.EndDate
+                EndDate = dto.EndDate,
+                MarketId = dto.MarketId
             };
         }
         public static List<ProjectHistory> ToModelList(IEnumerable<ProjectHistoryDto> dtos, string? projectId = null)

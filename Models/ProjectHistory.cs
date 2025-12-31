@@ -7,6 +7,8 @@ public class ProjectHistory : BaseEntity
     public Project? Project { get; set;}
     public string? UserId { get; set; }
     public User? User { get; set;}
+    public string? MarketId { get; set; }
+    public Market? Market { get; set; }
     public string Action { get; set; } = string.Empty;
     public string Stage { get; set; } = string.Empty;
     public DateTime ActionDate { get; set; }

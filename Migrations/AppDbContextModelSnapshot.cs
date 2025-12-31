@@ -251,6 +251,9 @@ namespace sigao.api.Migrations
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("MarketId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("ProjectId")
                         .HasColumnType("nvarchar(450)");
 
@@ -268,6 +271,8 @@ namespace sigao.api.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MarketId");
 
                     b.HasIndex("ProjectId");
 
@@ -762,6 +767,10 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("ProjectHistory", b =>
                 {
+                    b.HasOne("sigao.api.Models.Market", "Market")
+                        .WithMany()
+                        .HasForeignKey("MarketId");
+
                     b.HasOne("sigao.api.Models.Project", "Project")
                         .WithMany("History")
                         .HasForeignKey("ProjectId");
@@ -769,6 +778,8 @@ namespace sigao.api.Migrations
                     b.HasOne("User", "User")
                         .WithMany()
                         .HasForeignKey("UserId");
+
+                    b.Navigation("Market");
 
                     b.Navigation("Project");
 
