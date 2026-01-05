@@ -36,6 +36,12 @@ namespace sigao.api.Services
             {
                 try
                 {
+                    // Replace AUTO_GENERATE in Action with the DAO reference
+                    if (historyDto.Action.Contains("AUTO_GENERATE"))
+                    {
+                        historyDto.Action = historyDto.Action.Replace("AUTO_GENERATE", projectDto.Dao?.Reference ?? string.Empty);
+                    }
+                    
                     var model = ProjectHistoryMapper.ToModel(historyDto);
                     model.ProjectId = projectDto.Id;
                     await _historyRepository.AddAsync(model);

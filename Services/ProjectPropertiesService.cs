@@ -34,7 +34,16 @@ namespace sigao.api.Services
                 project.Dao.Description = projectDto.Dao.Description;
                 project.Dao.Stage = projectDto.Dao.Stage;
                 project.Dao.ExpectedLaunchDate = projectDto.Dao.ExpectedLaunchDate;
-                project.Dao.Reference = projectDto.Dao.Reference;
+                if (projectDto.Dao.Reference == "AUTO_GENERATE")
+                {
+                    var generatedReference = GenerateDaoReference();
+                    project.Dao.Reference = generatedReference;
+                    projectDto.Dao.Reference = generatedReference; // Sync back to DTO for history
+                }
+                else
+                {
+                    project.Dao.Reference = projectDto.Dao.Reference;
+                }
                 project.Dao.IsPublished = projectDto.Dao.IsPublished;
                 project.Dao.CommissionTransmission = projectDto.Dao.CommissionTransmission;
                 project.Dao.DaoSigned = projectDto.Dao.DaoSigned;
@@ -50,6 +59,28 @@ namespace sigao.api.Services
             }
 
             _logger.LogInformation("Successfully updated properties for project {ProjectId}", project.Id);
+        }
+
+        private string GenerateDaoReference()
+        {
+            var currentYear = DateTime.Now.Year;
+            var yearSuffix = $"/{currentYear}";
+            
+            var count = _context.Set<Dao>()
+                .Count(d => d.Reference != null && d.Reference.EndsWith(yearSuffix));
+            
+            return $"{count + 1:D2}/{currentYear}";
+        }
+
+        private string GenerateMarketReference()
+        {
+            var currentYear = DateTime.Now.Year;
+            var yearSuffix = $"/{currentYear}";
+            
+            var count = _context.Set<Market>()
+                .Count(m => m.Reference != null && m.Reference.EndsWith(yearSuffix));
+            
+            return $"{count + 1:D2}/{currentYear}";
         }
 
         private void UpdateLots(Project project, ProjectDto projectDto)
@@ -189,7 +220,9 @@ namespace sigao.api.Services
                     // Create new market
                     var newMarket = new Market
                     {
-                        Reference = marketDto.Reference,
+                        Reference = marketDto.Reference == "AUTO_GENERATE" 
+                            ? GenerateMarketReference() 
+                            : marketDto.Reference,
                         Stage = marketDto.Stage,
                         Contract = new Contract
                         {
@@ -224,7 +257,9 @@ namespace sigao.api.Services
                 else if (existingMarkets.TryGetValue(marketDto.Id, out var existingMarket))
                 {
                     // Update existing market
-                    existingMarket.Reference = marketDto.Reference;
+                    existingMarket.Reference = marketDto.Reference == "AUTO_GENERATE" 
+                        ? GenerateMarketReference() 
+                        : marketDto.Reference;
                     existingMarket.Stage = marketDto.Stage;
                     
                     // Update contract
