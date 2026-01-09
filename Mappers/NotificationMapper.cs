@@ -14,7 +14,7 @@ namespace sigao.api.Mappers
                 ActorRole = notification.Actor?.Role ?? string.Empty,
                 ActorId= notification.ActorId ?? string.Empty,
                 ProjectId = notification.ProjectId ?? string.Empty,
-                ProjectName = notification.Project?.Dao.Title ?? string.Empty,
+                ProjectName = notification.Project?.Dao?.Title ?? string.Empty,
                 Message = notification.Message,
                 IsRead = notification.IsRead,
                 CreatedAt = notification.CreatedAt
