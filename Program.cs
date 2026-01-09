@@ -6,11 +6,23 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using sigao.api.Data;
+using sigao.api.Data.SeedData;
 using sigao.api.Extensions;
 using sigao.api.Interfaces;
 using sigao.api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Check for command-line arguments
+if (args.Contains("--generate-seed-sql"))
+{
+    using var loggerFactory = LoggerFactory.Create(b => b.AddConsole());
+    var logger = loggerFactory.CreateLogger<Program>();
+    
+    await SeedScriptGenerator.GenerateSqlScriptAsync(logger);
+    Console.WriteLine("SQL seed script generated successfully at: Data/SeedData/seed_data.sql");
+    return;
+}
 
 // Configure Serilog for ASP.NET Core
 builder.Host.UseSerilog(

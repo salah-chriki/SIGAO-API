@@ -34,7 +34,7 @@ namespace sigao.api.Data
                 
                 entity.Property(d => d.Abbreviation)
                     .IsRequired()
-                    .HasMaxLength(10);
+                    .HasMaxLength(50);
             });
 
             // Configure Division entity
@@ -46,7 +46,7 @@ namespace sigao.api.Data
                 
                 entity.Property(d => d.Abbreviation)
                     .IsRequired()
-                    .HasMaxLength(10);
+                    .HasMaxLength(50);
                 
                 entity.Property(d => d.DirectionId)
                     .IsRequired(false);
