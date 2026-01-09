@@ -15,6 +15,9 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Where(d => d.DirectionId == directionId)
+                .OrderByDescending(d => d.CreatedAt)
+                .ThenBy(d => d.Type)
+                .ThenBy(d => d.Name)
                 .ToListAsync();
         }
 
@@ -41,7 +44,12 @@ namespace sigao.api.Repositories
 
         public override async Task<IEnumerable<Division>> GetAllAsync()
         {
-            return await _dbSet.ToListAsync();
+            return await _dbSet
+                .OrderByDescending(d => d.CreatedAt)
+                .ThenBy(d => d.Type)
+                .ThenBy(d => d.DirectionId)
+                .ThenBy(d => d.Name)
+                .ToListAsync();
         }
 
         public override async Task<Division?> GetByIdAsync(string id)
@@ -54,6 +62,10 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include(d => d.Direction)
+                .OrderByDescending(d => d.CreatedAt)
+                .ThenBy(d => d.Type)
+                .ThenBy(d => d.DirectionId)
+                .ThenBy(d => d.Name)
                 .ToListAsync();
         }
 

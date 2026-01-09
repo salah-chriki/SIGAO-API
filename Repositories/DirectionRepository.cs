@@ -11,6 +11,15 @@ namespace sigao.api.Repositories
         {
         }
 
+        public override async Task<IEnumerable<Direction>> GetAllAsync()
+        {
+            return await _dbSet
+                .OrderByDescending(d => d.CreatedAt)
+                .ThenBy(d => d.Type)
+                .ThenBy(d => d.Name)
+                .ToListAsync();
+        }
+
         public async Task<Direction?> GetByAbbreviationAsync(string abbreviation)
         {
             return await _dbSet
