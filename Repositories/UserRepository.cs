@@ -66,8 +66,8 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<User>> GetAllWithDetailsAsync()
         {
             return await _dbSet
-                .Include(u => u.Division)
-                    .ThenInclude(d => d.Direction)
+                .Include(d => d.Direction)
+                .Include(u => u.Division)            
                 .Include(u => u.ProjectAccesses)
                 .OrderByDescending(u => u.UpdatedAt)
                 .ToListAsync();
