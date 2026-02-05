@@ -69,10 +69,10 @@ namespace sigao.api.Services
                 throw new ArgumentException("Either User ID or Actor Role must be provided for notification creation.");
             }
 
-            if (!targetUserIds.Any())
-            {
-                throw new InvalidOperationException("No target users found for notification.");
-            }
+            // if (!targetUserIds.Any())
+            // {
+            //     throw new InvalidOperationException("No target users found for notification.");
+            // }
 
             List<NotificationDto> createdNotifications = new List<NotificationDto>();
             foreach (var userId in targetUserIds)
