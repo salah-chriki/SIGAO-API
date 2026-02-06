@@ -51,13 +51,8 @@ namespace sigao.api.Services
             }
             else if (!string.IsNullOrWhiteSpace(notificationDto.UserRole))
             {
-                var project = await _projectRepository.GetByIdAsync(notificationDto.ProjectId);
-                if (project == null)
-                {
-                    throw new KeyNotFoundException($"Project with ID {notificationDto.ProjectId} not found.");
-                }
-
-                var usersWithRole = await _userRepository.GetUsersByRoleAndDirectionAsync(notificationDto.UserRole, project.DirectionId);
+                var usersWithAccess = await _userRepository.GetUsersWithAccessToProjectAsync(notificationDto.ProjectId);
+                var usersWithRole = usersWithAccess.Where(u => u.Role == notificationDto.UserRole);
 
                 foreach (var user in usersWithRole)
                 {
