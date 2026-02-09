@@ -18,8 +18,8 @@ namespace sigao.api.Repositories
         public async Task<User?> GetByEmailWithDetailsAsync(string email)
         {
             return await _dbSet
+                .Include(d => d.Direction)
                 .Include(u => u.Division)
-                    .ThenInclude(d => d.Direction)
                 .Include(u => u.ProjectAccesses)
                 .FirstOrDefaultAsync(u => u.Email == email);
         }
@@ -57,8 +57,8 @@ namespace sigao.api.Repositories
         public async Task<User?> GetByIdWithDetailsAsync(string id)
         {
             return await _dbSet
+                .Include(d => d.Direction)
                 .Include(u => u.Division)
-                    .ThenInclude(d => d.Direction)
                 .Include(u => u.ProjectAccesses)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
@@ -66,8 +66,8 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<User>> GetAllWithDetailsAsync()
         {
             return await _dbSet
-                .Include(u => u.Division)
-                    .ThenInclude(d => d.Direction)
+                .Include(d => d.Direction)
+                .Include(u => u.Division)            
                 .Include(u => u.ProjectAccesses)
                 .OrderByDescending(u => u.UpdatedAt)
                 .ToListAsync();
@@ -117,8 +117,8 @@ namespace sigao.api.Repositories
 
             var users = await _dbSet
                 .Where(u => usersIds.Select(upa => upa.UserId).Contains(u.Id))
-                .Include(u => u.Division)
-                    .ThenInclude(d => d.Direction)
+                .Include(d => d.Direction)
+                .Include(u => u.Division)                    
                 .ToListAsync();
                 
             return users;
