@@ -94,6 +94,8 @@ namespace sigao.api.Mappers
                     Content = market.Contract.Content,
                     SignedByST = market.Contract.SignedByST,
                     SignedByHolder = market.Contract.SignedByHolder,
+                    OsNotificationDate = market.Contract.OsNotificationDate,
+                    OsEffectiveDate = market.Contract.OsEffectiveDate,
                     BudgetApproved = market.Contract.BudgetApproved,
                     MarketApproved = market.Contract.MarketApproved,
                     MarketVisa = market.Contract.MarketVisa,

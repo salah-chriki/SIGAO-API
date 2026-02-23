@@ -873,6 +873,12 @@ namespace sigao.api.Migrations
                             b1.Property<bool?>("MarketVisa")
                                 .HasColumnType("bit");
 
+                            b1.Property<DateTime?>("OsEffectiveDate")
+                                .HasColumnType("datetime2");
+
+                            b1.Property<DateTime?>("OsNotificationDate")
+                                .HasColumnType("datetime2");
+
                             b1.Property<bool?>("PrestataireSigned")
                                 .HasColumnType("bit");
 

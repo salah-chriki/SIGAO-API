@@ -229,6 +229,8 @@ namespace sigao.api.Services
                             Content = marketDto.Contract?.Content ?? string.Empty,
                             SignedByST = marketDto.Contract?.SignedByST ?? false,
                             SignedByHolder = marketDto.Contract?.SignedByHolder,
+                            OsNotificationDate = marketDto.Contract?.OsNotificationDate,
+                            OsEffectiveDate = marketDto.Contract?.OsEffectiveDate,
                             BudgetApproved = marketDto.Contract?.BudgetApproved,
                             MarketApproved = marketDto.Contract?.MarketApproved,
                             MarketVisa = marketDto.Contract?.MarketVisa,
@@ -268,6 +270,8 @@ namespace sigao.api.Services
                         existingMarket.Contract.Content = marketDto.Contract.Content;
                         existingMarket.Contract.SignedByST = marketDto.Contract.SignedByST;
                         existingMarket.Contract.SignedByHolder = marketDto.Contract.SignedByHolder;
+                        existingMarket.Contract.OsNotificationDate = marketDto.Contract.OsNotificationDate;
+                        existingMarket.Contract.OsEffectiveDate = marketDto.Contract.OsEffectiveDate;
                         existingMarket.Contract.BudgetApproved = marketDto.Contract.BudgetApproved;
                         existingMarket.Contract.MarketApproved = marketDto.Contract.MarketApproved;
                         existingMarket.Contract.MarketVisa = marketDto.Contract.MarketVisa;
