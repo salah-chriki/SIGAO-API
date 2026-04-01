@@ -1,0 +1,172 @@
+using Microsoft.EntityFrameworkCore;
+using sigao.api.Data;
+using sigao.api.Interfaces;
+using sigao.api.Models;
+
+namespace sigao.api.Services;
+
+/// <summary>
+/// Service for managing user permissions with role-based defaults and user-specific overrides.
+/// </summary>
+public class UserPermissionService : IUserPermissionService
+{
+    private readonly AppDbContext _context;
+    private readonly ILogger<UserPermissionService> _logger;
+
+    public UserPermissionService(AppDbContext context, ILogger<UserPermissionService> logger)
+    {
+        _context = context;
+        _logger = logger;
+    }
+
+    public async Task<bool> HasPermissionAsync(string userId, string permission)
+    {
+        var user = await _context.Users
+            .Include(u => u.Permissions)
+            .FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (user == null)
+        {
+            _logger.LogWarning("User {UserId} not found when checking permission {Permission}", userId, permission);
+            return false;
+        }
+
+        // Admin has all permissions
+        if (user.Role == "Admin")
+        {
+            return true;
+        }
+
+        var effectivePermissions = GetEffectivePermissions(user.Role, user.Permissions);
+        return effectivePermissions.Contains(permission);
+    }
+
+    public async Task<IReadOnlyList<string>> GetUserPermissionsAsync(string userId)
+    {
+        var user = await _context.Users
+            .Include(u => u.Permissions)
+            .FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (user == null)
+        {
+            _logger.LogWarning("User {UserId} not found when getting permissions", userId);
+            return Array.Empty<string>();
+        }
+
+        // Admin has all permissions
+        if (user.Role == "Admin")
+        {
+            return Permissions.All;
+        }
+
+        return GetEffectivePermissions(user.Role, user.Permissions);
+    }
+
+    public IReadOnlyList<string> GetEffectivePermissions(string role, IEnumerable<UserPermission>? userOverrides)
+    {
+        // Admin has all permissions
+        if (role == "Admin")
+        {
+            return Permissions.All;
+        }
+
+        // Start with role defaults
+        var permissions = new HashSet<string>(Permissions.GetDefaultPermissionsForRole(role));
+
+        // Apply user overrides
+        if (userOverrides != null)
+        {
+            foreach (var overridePermission in userOverrides)
+            {
+                if (overridePermission.IsGranted)
+                {
+                    permissions.Add(overridePermission.Permission);
+                }
+                else
+                {
+                    permissions.Remove(overridePermission.Permission);
+                }
+            }
+        }
+
+        return permissions.ToList();
+    }
+
+    public async Task GrantPermissionAsync(string userId, string permission)
+    {
+        if (!Permissions.IsValidPermission(permission))
+        {
+            throw new ArgumentException($"Invalid permission: {permission}", nameof(permission));
+        }
+
+        var existingOverride = await _context.UserPermissions
+            .FirstOrDefaultAsync(up => up.UserId == userId && up.Permission == permission);
+
+        if (existingOverride != null)
+        {
+            existingOverride.IsGranted = true;
+            existingOverride.UpdatedAt = DateTime.UtcNow;
+        }
+        else
+        {
+            _context.UserPermissions.Add(new UserPermission
+            {
+                UserId = userId,
+                Permission = permission,
+                IsGranted = true
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Granted permission {Permission} to user {UserId}", permission, userId);
+    }
+
+    public async Task RevokePermissionAsync(string userId, string permission)
+    {
+        if (!Permissions.IsValidPermission(permission))
+        {
+            throw new ArgumentException($"Invalid permission: {permission}", nameof(permission));
+        }
+
+        var existingOverride = await _context.UserPermissions
+            .FirstOrDefaultAsync(up => up.UserId == userId && up.Permission == permission);
+
+        if (existingOverride != null)
+        {
+            existingOverride.IsGranted = false;
+            existingOverride.UpdatedAt = DateTime.UtcNow;
+        }
+        else
+        {
+            _context.UserPermissions.Add(new UserPermission
+            {
+                UserId = userId,
+                Permission = permission,
+                IsGranted = false
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Revoked permission {Permission} from user {UserId}", permission, userId);
+    }
+
+    public async Task RemovePermissionOverrideAsync(string userId, string permission)
+    {
+        var existingOverride = await _context.UserPermissions
+            .FirstOrDefaultAsync(up => up.UserId == userId && up.Permission == permission);
+
+        if (existingOverride != null)
+        {
+            _context.UserPermissions.Remove(existingOverride);
+            await _context.SaveChangesAsync();
+            _logger.LogInformation("Removed permission override {Permission} for user {UserId}", permission, userId);
+        }
+    }
+
+    public async Task<IReadOnlyList<UserPermission>> GetUserPermissionOverridesAsync(string userId)
+    {
+        return await _context.UserPermissions
+            .Where(up => up.UserId == userId)
+            .ToListAsync();
+    }
+}

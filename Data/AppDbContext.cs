@@ -22,6 +22,7 @@ namespace sigao.api.Data
         public DbSet<Document> Documents { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
         public DbSet<UserProjectAccess> UserProjectAccess { get; set; }
+        public DbSet<UserPermission> UserPermissions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -219,6 +220,23 @@ namespace sigao.api.Data
                       .WithMany()
                       .HasForeignKey(d => d.UploadedBy)
                       .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            // Configure UserPermission entity
+            modelBuilder.Entity<UserPermission>(entity =>
+            {
+                entity.Property(up => up.Permission)
+                      .IsRequired()
+                      .HasMaxLength(100);
+
+                entity.HasOne(up => up.User)
+                      .WithMany(u => u.Permissions)
+                      .HasForeignKey(up => up.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // Ensure unique permission per user
+                entity.HasIndex(up => new { up.UserId, up.Permission })
+                      .IsUnique();
             });
 
         }

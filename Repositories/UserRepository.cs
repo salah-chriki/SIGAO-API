@@ -21,6 +21,7 @@ namespace sigao.api.Repositories
                 .Include(d => d.Direction)
                 .Include(u => u.Division)
                 .Include(u => u.ProjectAccesses)
+                .Include(u => u.Permissions)
                 .FirstOrDefaultAsync(u => u.Email == email);
         }
 
@@ -60,6 +61,7 @@ namespace sigao.api.Repositories
                 .Include(d => d.Direction)
                 .Include(u => u.Division)
                 .Include(u => u.ProjectAccesses)
+                .Include(u => u.Permissions)
                 .FirstOrDefaultAsync(u => u.Id == id);
         }
 
@@ -69,6 +71,7 @@ namespace sigao.api.Repositories
                 .Include(d => d.Direction)
                 .Include(u => u.Division)            
                 .Include(u => u.ProjectAccesses)
+                .Include(u => u.Permissions)
                 .OrderByDescending(u => u.UpdatedAt)
                 .ToListAsync();
         }
