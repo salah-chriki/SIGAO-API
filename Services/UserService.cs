@@ -181,6 +181,15 @@ namespace sigao.api.Services
             return UserMapper.ToDtos(users);
         }
 
+        public async Task<IEnumerable<UserDto>> GetAllWithDetailsByUserAccessAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw new ArgumentException("User id is required", nameof(userId));
+
+            var users = await _repository.GetAllWithDetailsByUserAccessAsync(userId);
+            return UserMapper.ToDtos(users);
+        }
+
         public async Task FillDirectionIdInUsersAsync()
         {
             _logger.LogInformation("Filling DirectionId for users");

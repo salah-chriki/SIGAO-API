@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using sigao.api.Interfaces;
 using sigao.api.Data;
+using sigao.api.Utilities;
 
 namespace sigao.api.Repositories
 {
@@ -70,6 +71,32 @@ namespace sigao.api.Repositories
             return await _dbSet
                 .Include(d => d.Direction)
                 .Include(u => u.Division)            
+                .Include(u => u.ProjectAccesses)
+                .Include(u => u.Permissions)
+                .OrderByDescending(u => u.UpdatedAt)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<User>> GetAllWithDetailsByUserAccessAsync(string userId)
+        {
+            var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
+
+            if (!directionIds.Any() && !divisionIds.Any())
+            {
+                return new List<User>();
+            }
+
+            var query = _dbSet.AsQueryable();
+
+            query = query.Where(u =>
+                (directionIds.Any() &&
+                    ((u.DirectionId != null && directionIds.Contains(u.DirectionId)) ||
+                     (u.Division != null && u.Division.DirectionId != null && directionIds.Contains(u.Division.DirectionId)))) ||
+                (divisionIds.Any() && u.DivisionId != null && divisionIds.Contains(u.DivisionId)));
+
+            return await query
+                .Include(d => d.Direction)
+                .Include(u => u.Division)
                 .Include(u => u.ProjectAccesses)
                 .Include(u => u.Permissions)
                 .OrderByDescending(u => u.UpdatedAt)
