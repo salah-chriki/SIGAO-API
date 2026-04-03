@@ -10,13 +10,21 @@ namespace sigao.api.Services
         private readonly IUserRepository _repository;
         private readonly IPasswordService _passwordService;
         private readonly IUserProjectAccessService _userProjectAccessService;
+        private readonly IUserPermissionService _userPermissionService;
         private readonly IProjectService _projectService;
         private readonly ILogger<UserService> _logger;
-        public UserService(IUserRepository repository, IPasswordService passwordService, IUserProjectAccessService userProjectAccessService, IProjectService projectService, ILogger<UserService> logger)
+        public UserService(
+            IUserRepository repository,
+            IPasswordService passwordService,
+            IUserProjectAccessService userProjectAccessService,
+            IUserPermissionService userPermissionService,
+            IProjectService projectService,
+            ILogger<UserService> logger)
         {
             _repository = repository;
             _passwordService = passwordService;
             _userProjectAccessService = userProjectAccessService;
+            _userPermissionService = userPermissionService;
             _projectService = projectService;
             _logger = logger;
         }
@@ -124,6 +132,11 @@ namespace sigao.api.Services
             existing.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(existing);
+
+            await _userPermissionService.SyncPermissionsForRoleUpdateAsync(
+                id,
+                updateUserRequest.Role,
+                updateUserRequest.Permissions);
 
             await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
 

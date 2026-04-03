@@ -44,4 +44,9 @@ public interface IUserPermissionService
     /// Gets all permission overrides for a user.
     /// </summary>
     Task<IReadOnlyList<UserPermission>> GetUserPermissionOverridesAsync(string userId);
+
+    /// <summary>
+    /// Synchronizes user permission overrides for an update payload based on role defaults.
+    /// </summary>
+    Task SyncPermissionsForRoleUpdateAsync(string userId, string role, IEnumerable<string>? requestedPermissions);
 }

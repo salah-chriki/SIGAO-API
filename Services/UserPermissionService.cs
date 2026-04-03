@@ -169,4 +169,85 @@ public class UserPermissionService : IUserPermissionService
             .Where(up => up.UserId == userId)
             .ToListAsync();
     }
+
+    public async Task SyncPermissionsForRoleUpdateAsync(string userId, string role, IEnumerable<string>? requestedPermissions)
+    {
+        var normalizedRequestedPermissions = (requestedPermissions ?? Array.Empty<string>())
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var permission in normalizedRequestedPermissions)
+        {
+            if (!Permissions.IsValidPermission(permission))
+            {
+                throw new ArgumentException($"Invalid permission: {permission}", nameof(requestedPermissions));
+            }
+        }
+
+        var roleDefaultPermissions = Permissions.GetDefaultPermissionsForRole(role)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var existingOverrides = await _context.UserPermissions
+            .Where(up => up.UserId == userId)
+            .ToDictionaryAsync(up => up.Permission, StringComparer.Ordinal);
+
+        foreach (var permission in Permissions.All)
+        {
+            var isDefaultForRole = roleDefaultPermissions.Contains(permission);
+            var isSelected = normalizedRequestedPermissions.Contains(permission);
+
+            if (isDefaultForRole)
+            {
+                if (isSelected)
+                {
+                    if (existingOverrides.TryGetValue(permission, out var defaultOverrideToRemove))
+                    {
+                        _context.UserPermissions.Remove(defaultOverrideToRemove);
+                    }
+                }
+                else if (existingOverrides.TryGetValue(permission, out var defaultOverrideToRevoke))
+                {
+                    defaultOverrideToRevoke.IsGranted = false;
+                    defaultOverrideToRevoke.UpdatedAt = DateTime.UtcNow;
+                }
+                else
+                {
+                    _context.UserPermissions.Add(new UserPermission
+                    {
+                        UserId = userId,
+                        Permission = permission,
+                        IsGranted = false
+                    });
+                }
+
+                continue;
+            }
+
+            if (isSelected)
+            {
+                if (existingOverrides.TryGetValue(permission, out var nonDefaultOverrideToGrant))
+                {
+                    nonDefaultOverrideToGrant.IsGranted = true;
+                    nonDefaultOverrideToGrant.UpdatedAt = DateTime.UtcNow;
+                }
+                else
+                {
+                    _context.UserPermissions.Add(new UserPermission
+                    {
+                        UserId = userId,
+                        Permission = permission,
+                        IsGranted = true
+                    });
+                }
+            }
+            else if (existingOverrides.TryGetValue(permission, out var nonDefaultOverrideToRemove))
+            {
+                _context.UserPermissions.Remove(nonDefaultOverrideToRemove);
+            }
+        }
+
+        await _context.SaveChangesAsync();
+    }
 }
