@@ -170,7 +170,7 @@ public class UserPermissionService : IUserPermissionService
             .ToListAsync();
     }
 
-    public async Task SyncPermissionsForRoleUpdateAsync(string userId, string role, IEnumerable<string>? requestedPermissions)
+    public async Task SyncPermissionsForRoleAsync(string userId, string role, IEnumerable<string>? requestedPermissions)
     {
         var normalizedRequestedPermissions = (requestedPermissions ?? Array.Empty<string>())
             .Where(p => !string.IsNullOrWhiteSpace(p))

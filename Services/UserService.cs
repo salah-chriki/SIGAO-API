@@ -79,6 +79,11 @@ namespace sigao.api.Services
 
             var created = await _repository.AddAsync(user);
 
+            await _userPermissionService.SyncPermissionsForRoleAsync(
+                created.Id,
+                createUserRequest.Role,
+                createUserRequest.Permissions);
+
             // Sync user project access if provided
             if (createUserRequest.ProjectAccesses.Any())
             {
@@ -133,7 +138,7 @@ namespace sigao.api.Services
 
             await _repository.UpdateAsync(existing);
 
-            await _userPermissionService.SyncPermissionsForRoleUpdateAsync(
+            await _userPermissionService.SyncPermissionsForRoleAsync(
                 id,
                 updateUserRequest.Role,
                 updateUserRequest.Permissions);
