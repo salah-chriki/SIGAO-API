@@ -12,6 +12,7 @@ public class User : BaseEntity
     public string? DivisionId { get; set; }
     public Division? Division { get; set; }
     public ICollection<UserProjectAccess>? ProjectAccesses { get; set; } = new List<UserProjectAccess>();
+    public ICollection<UserPermission>? Permissions { get; set; } = new List<UserPermission>();
     public DateTime? LastLoginAt { get; set; }
     public int FailedLoginAttempts { get; set; }
     public DateTime? LockedUntil { get; set; }

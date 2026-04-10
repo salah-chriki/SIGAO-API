@@ -12,8 +12,8 @@ using sigao.api.Data;
 namespace sigao.api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260223104114_AddOsDatesToContract")]
-    partial class AddOsDatesToContract
+    [Migration("20260327141209_AddUserPermissions")]
+    partial class AddUserPermissions
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -690,6 +690,37 @@ namespace sigao.api.Migrations
                     b.ToTable("Revisions");
                 });
 
+            modelBuilder.Entity("sigao.api.Models.UserPermission", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsGranted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Permission")
+                        .IsUnique();
+
+                    b.ToTable("UserPermissions");
+                });
+
             modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
                 {
                     b.Property<string>("Id")
@@ -944,6 +975,17 @@ namespace sigao.api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("sigao.api.Models.UserPermission", b =>
+                {
+                    b.HasOne("User", "User")
+                        .WithMany("Permissions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("sigao.api.Models.UserProjectAccess", b =>
                 {
                     b.HasOne("Direction", "Direction")
@@ -989,6 +1031,8 @@ namespace sigao.api.Migrations
 
             modelBuilder.Entity("User", b =>
                 {
+                    b.Navigation("Permissions");
+
                     b.Navigation("ProjectAccesses");
                 });
 

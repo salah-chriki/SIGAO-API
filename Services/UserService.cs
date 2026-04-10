@@ -10,13 +10,21 @@ namespace sigao.api.Services
         private readonly IUserRepository _repository;
         private readonly IPasswordService _passwordService;
         private readonly IUserProjectAccessService _userProjectAccessService;
+        private readonly IUserPermissionService _userPermissionService;
         private readonly IProjectService _projectService;
         private readonly ILogger<UserService> _logger;
-        public UserService(IUserRepository repository, IPasswordService passwordService, IUserProjectAccessService userProjectAccessService, IProjectService projectService, ILogger<UserService> logger)
+        public UserService(
+            IUserRepository repository,
+            IPasswordService passwordService,
+            IUserProjectAccessService userProjectAccessService,
+            IUserPermissionService userPermissionService,
+            IProjectService projectService,
+            ILogger<UserService> logger)
         {
             _repository = repository;
             _passwordService = passwordService;
             _userProjectAccessService = userProjectAccessService;
+            _userPermissionService = userPermissionService;
             _projectService = projectService;
             _logger = logger;
         }
@@ -70,6 +78,11 @@ namespace sigao.api.Services
             };
 
             var created = await _repository.AddAsync(user);
+
+            await _userPermissionService.SyncPermissionsForRoleAsync(
+                created.Id,
+                createUserRequest.Role,
+                createUserRequest.Permissions);
 
             // Sync user project access if provided
             if (createUserRequest.ProjectAccesses.Any())
@@ -125,6 +138,11 @@ namespace sigao.api.Services
 
             await _repository.UpdateAsync(existing);
 
+            await _userPermissionService.SyncPermissionsForRoleAsync(
+                id,
+                updateUserRequest.Role,
+                updateUserRequest.Permissions);
+
             await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
 
             _logger.LogInformation("Successfully updated user {UserId}", id);
@@ -160,6 +178,15 @@ namespace sigao.api.Services
         public async Task<IEnumerable<UserDto>> GetAllWithDetailsAsync()
         {
             var users = await _repository.GetAllWithDetailsAsync();
+            return UserMapper.ToDtos(users);
+        }
+
+        public async Task<IEnumerable<UserDto>> GetAllWithDetailsByUserAccessAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw new ArgumentException("User id is required", nameof(userId));
+
+            var users = await _repository.GetAllWithDetailsByUserAccessAsync(userId);
             return UserMapper.ToDtos(users);
         }
 

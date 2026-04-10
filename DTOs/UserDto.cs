@@ -12,6 +12,7 @@ namespace sigao.api.DTOs
         public string? DivisionId { get; set; }
         public string? DivisionAbbreviation { get; set; }
         public List<UserProjectAccessDto> ProjectAccesses { get; set; } = new List<UserProjectAccessDto>();
+        public List<string> Permissions { get; set; } = new List<string>();
 
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

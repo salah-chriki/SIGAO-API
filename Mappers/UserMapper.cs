@@ -1,4 +1,5 @@
 using sigao.api.DTOs;
+using sigao.api.Models;
 
 
 namespace sigao.api.Mappers
@@ -19,7 +20,8 @@ namespace sigao.api.Mappers
                 DivisionId = user.DivisionId,
                 DivisionAbbreviation = user.Division?.Abbreviation,
                 CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt
+                UpdatedAt = user.UpdatedAt,
+                Permissions = Permissions.GetEffectivePermissions(user.Role, user.Permissions).ToList()
             };
 
             // Safely get DirectionId from Division if available
