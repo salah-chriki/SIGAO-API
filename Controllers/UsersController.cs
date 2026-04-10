@@ -158,7 +158,6 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
-        [RequireRole("Admin")]
         public async Task<IActionResult> Create(CreateUserRequest createUserRequest)
         {
             try
