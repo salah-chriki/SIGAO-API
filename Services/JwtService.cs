@@ -60,6 +60,12 @@ namespace sigao.api.Services
                     claims.Add(new Claim("DirectionId", user.DirectionId));
                 }
 
+                // Add permissions claims
+                // foreach (var permission in user.Permissions)
+                // {
+                //     claims.Add(new Claim("Permission", permission));
+                // }
+
                 var token = new JwtSecurityToken(
                     issuer: _issuer,
                     audience: _audience,

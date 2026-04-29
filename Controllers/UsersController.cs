@@ -24,7 +24,20 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var userDtos = await _userService.GetAllWithDetailsAsync();
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                if (currentUserRole == "Admin")
+                {
+                    var allUserDtos = await _userService.GetAllWithDetailsAsync();
+                    return Ok(allUserDtos);
+                }
+
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrWhiteSpace(currentUserId))
+                {
+                    return BadRequest("Invalid user token");
+                }
+
+                var userDtos = await _userService.GetAllWithDetailsByUserAccessAsync(currentUserId);
                 return Ok(userDtos);
             }
             catch (Exception ex)
@@ -145,7 +158,6 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
-        [RequireRole("Admin")]
         public async Task<IActionResult> Create(CreateUserRequest createUserRequest)
         {
             try
