@@ -5,7 +5,10 @@ public class Dao : BaseEntity
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string Stage { get; set; } = "ELABORATION";
+    public string Priority { get; set; } = string.Empty;
     public DateTime ExpectedLaunchDate { get; set; }
+    public string Nature { get; set; } = string.Empty;
+    public string PassationMode { get; set; } = string.Empty;
     public string? Reference { get; set; }
     public bool? IsPublished { get; set; }
     public bool? CommissionTransmission { get; set; }

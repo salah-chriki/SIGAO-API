@@ -41,6 +41,12 @@ namespace sigao.api.DTOs
 
         public string? Stage { get; set; }
         
+        public string Priority { get; set; } = string.Empty;
+        
+        public string Nature { get; set; } = string.Empty;
+        
+        public string PassationMode { get; set; } = string.Empty;
+        
         public bool? IsPublished { get; set; }
         
         public bool? CommissionTransmission { get; set; }
