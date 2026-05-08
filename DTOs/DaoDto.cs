@@ -7,7 +7,10 @@ namespace sigao.api.DTOs
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string Stage { get; set; } = "ELABORATION";
+        public string Priority { get; set; } = string.Empty;
         public DateTime ExpectedLaunchDate { get; set; }
+        public string Nature { get; set; } = string.Empty;
+        public string PassationMode { get; set; } = string.Empty;
         
         // Computed from Lots - not stored in DB
         public decimal EstimatedBudget => Lots?.Sum(l => l.EstimatedBudget) ?? 0;
