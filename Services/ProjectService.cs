@@ -524,16 +524,7 @@ namespace sigao.api.Services
             }
             else
             {
-                // var totalBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget);
-                // if (totalBudget <= 0)
-                // {
-                //     validationErrors.Add("Total estimated budget (sum of lots) must be greater than zero");
-                // }
-
-                if (string.IsNullOrWhiteSpace(project.Dao.Description))
-                {
-                    validationErrors.Add("DAO description is required");
-                }
+                // Description is optional, so we removed the validation check here
             }
 
             if (validationErrors.Count > 0)
