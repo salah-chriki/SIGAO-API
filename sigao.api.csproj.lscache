@@ -54,7 +54,7 @@ TemporaryDependencyNodeTargetIdentifier=net9.0
 
 [sourceFiles]
 <NUGET>/microsoft.net.test.sdk/17.14.1/build/net8.0/Microsoft.NET.Test.Sdk.Program.cs
- @folderNames=..,..,..,..,..,.nuget,packages,microsoft.net.test.sdk,17.14.1,build,net8.0
+ @folderNames=..,..,..,..,..,..,.nuget,packages,microsoft.net.test.sdk,17.14.1,build,net8.0
 Attributes/
  RequirePermissionAttribute.cs
  RequireRoleAttribute.cs
