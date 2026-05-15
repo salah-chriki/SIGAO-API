@@ -522,10 +522,6 @@ namespace sigao.api.Services
             {
                 validationErrors.Add("Project must have a DAO (Dossier d'Appel d'Offres)");
             }
-            else
-            {
-                // Description is optional, so we removed the validation check here
-            }
 
             if (validationErrors.Count > 0)
             {
