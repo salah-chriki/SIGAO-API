@@ -21,7 +21,7 @@ ProjectAssetsFile=<PATH>obj/project.assets.json
 RootNamespace=sigao.api
 RunAnalyzers=
 RunAnalyzersDuringLiveAnalysis=
-SolutionPath=*Undefined*
+SolutionPath=<PATH>sigao.api.sln
 TargetFrameworkIdentifier=.NETCoreApp
 TargetPath=<PATH>bin/Debug/net9.0/sigao.api.dll
 TargetRefPath=<PATH>obj/Debug/net9.0/ref/sigao.api.dll
@@ -54,7 +54,7 @@ TemporaryDependencyNodeTargetIdentifier=net9.0
 
 [sourceFiles]
 <NUGET>/microsoft.net.test.sdk/17.14.1/build/net8.0/Microsoft.NET.Test.Sdk.Program.cs
- @folderNames=..,..,..,..,..,.nuget,packages,microsoft.net.test.sdk,17.14.1,build,net8.0
+ @folderNames=..,..,..,..,..,..,.nuget,packages,microsoft.net.test.sdk,17.14.1,build,net8.0
 Attributes/
  RequirePermissionAttribute.cs
  RequireRoleAttribute.cs
