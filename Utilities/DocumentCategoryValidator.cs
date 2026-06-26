@@ -67,6 +67,9 @@ namespace sigao.api.Utilities
                 { "marche", DocumentCategory.Marche },
                 { "contract", DocumentCategory.Marche },
                 { "os", DocumentCategory.Os },
+                { "accord du dg", DocumentCategory.AccordDg },
+                { "accord dg", DocumentCategory.AccordDg },
+                { "accorddg", DocumentCategory.AccordDg },
                 { "autre", DocumentCategory.Autre },
                 { "other", DocumentCategory.Autre }
             };
