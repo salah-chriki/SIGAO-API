@@ -522,19 +522,6 @@ namespace sigao.api.Services
             {
                 validationErrors.Add("Project must have a DAO (Dossier d'Appel d'Offres)");
             }
-            else
-            {
-                // var totalBudget = project.Dao.Lots.Sum(l => l.EstimatedBudget);
-                // if (totalBudget <= 0)
-                // {
-                //     validationErrors.Add("Total estimated budget (sum of lots) must be greater than zero");
-                // }
-
-                if (string.IsNullOrWhiteSpace(project.Dao.Description))
-                {
-                    validationErrors.Add("DAO description is required");
-                }
-            }
 
             if (validationErrors.Count > 0)
             {

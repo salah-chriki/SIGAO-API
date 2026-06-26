@@ -147,6 +147,7 @@ namespace sigao.api.Services
                 DocumentCategory.AvisDeLAppelDOffre => "Avis de l'appel d'offre",
                 DocumentCategory.Marche => "Marché",
                 DocumentCategory.Os => "OS",
+                DocumentCategory.AccordDg => "Accord du DG",
                 DocumentCategory.Autre => "Autre",
                 _ => category.ToString()
             };
@@ -167,6 +168,7 @@ namespace sigao.api.Services
                 DocumentCategory.AvisDeLAppelDOffre => "Documents relatifs au dossier d'appel d'offres",
                 DocumentCategory.Marche => "Documents contractuels et accords",
                 DocumentCategory.Os => "Plans techniques et schémas du projet",
+                DocumentCategory.AccordDg => "Accord du Directeur Général requis avant publication de l'appel d'offres",
                 DocumentCategory.Autre => "Autres documents non classifiés",
                 _ => $"Documents de catégorie {category}"
             };

@@ -34,6 +34,11 @@ namespace sigao.api.Services
                 project.Dao.Description = projectDto.Dao.Description;
                 project.Dao.Stage = projectDto.Dao.Stage;
                 project.Dao.ExpectedLaunchDate = projectDto.Dao.ExpectedLaunchDate;
+                
+                project.Dao.Priority = projectDto.Dao.Priority;
+                project.Dao.Nature = projectDto.Dao.Nature;
+                project.Dao.PassationMode = projectDto.Dao.PassationMode;
+
                 if (projectDto.Dao.Reference == "AUTO_GENERATE")
                 {
                     var generatedReference = GenerateDaoReference();

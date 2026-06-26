@@ -47,5 +47,6 @@ public enum DocumentCategory
     AvisDeLAppelDOffre,
     Marche,
     Os,
+    AccordDg,
     Autre,
 }
