@@ -467,6 +467,11 @@ namespace sigao.api.Services
             return ProjectHistoryMapper.ToDtos(filtered);
         }
 
+        public async Task<int> DeleteHistoryForStage(string projectId, string stage)
+        {
+            return await _historyService.DeleteHistoryForStage(projectId, stage);
+        }
+
         public async Task FixDirectionAndDivisionIdAsync()
         {
             try

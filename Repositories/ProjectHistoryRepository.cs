@@ -31,5 +31,18 @@ namespace sigao.api.Repositories
                 .Take(limit)
                 .ToListAsync();
         }
+
+        public async Task<int> DeleteByProjectAndStageAsync(string projectId, string stage)
+        {
+            var entries = await _dbSet
+                .Where(n => n.ProjectId == projectId && n.Stage == stage)
+                .ToListAsync();
+
+            if (entries.Count == 0) return 0;
+
+            _dbSet.RemoveRange(entries);
+            await _context.SaveChangesAsync();
+            return entries.Count;
+        }
     }
 }

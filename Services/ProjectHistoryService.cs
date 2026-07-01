@@ -9,6 +9,7 @@ namespace sigao.api.Services
     {
         Task UpdateProjectHistory(ProjectDto projectDto);
         Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit);
+        Task<int> DeleteHistoryForStage(string projectId, string stage);
     }
 
     public class ProjectHistoryService : IProjectHistoryService
@@ -59,6 +60,14 @@ namespace sigao.api.Services
         public async Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit)
         {
             return await _historyRepository.GetRecentHistory(limit);
+        }
+
+        public async Task<int> DeleteHistoryForStage(string projectId, string stage)
+        {
+            var deleted = await _historyRepository.DeleteByProjectAndStageAsync(projectId, stage);
+            _logger.LogInformation("Deleted {Count} history entries for project {ProjectId} at stage {Stage}",
+                deleted, projectId, stage);
+            return deleted;
         }
     }
 }
