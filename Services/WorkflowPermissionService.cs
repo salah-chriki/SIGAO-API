@@ -322,6 +322,7 @@ namespace sigao.api.Services
                             "ELABORATION" => WorkflowSteps.Draft,
                             "VALIDATION_SM" => WorkflowSteps.Review,
                             "VALIDATION_CE" => WorkflowSteps.Approval,
+                            "VALIDATION_ESTIMATION_SB" => WorkflowSteps.Approval,
                             "READY_FOR_PUBLICATION" => WorkflowSteps.Approval,
                             "TENDERING" => WorkflowSteps.Published,
                             "AWARDING" => WorkflowSteps.Published,
