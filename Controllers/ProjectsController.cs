@@ -18,16 +18,19 @@ namespace sigao.api.Controllers
         private readonly IProjectService _projectService;
         private readonly IUserService _userService;
         private readonly ILogger<ProjectsController> _logger;
+        private readonly IWebHostEnvironment _environment;
 
         public ProjectsController(
             IProjectService projectService,
             IUserService userService,
-            ILogger<ProjectsController> logger
+            ILogger<ProjectsController> logger,
+            IWebHostEnvironment environment
         )
         {
             _projectService = projectService;
             _userService = userService;
             _logger = logger;
+            _environment = environment;
         }
 
         [HttpGet]
@@ -578,6 +581,37 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // DEV-ONLY: delete all history entries a project accumulated at a given stage.
+        // Used by the frontend "Étape précédente" step-back so a reverted stage leaves
+        // no trace in history. Gated to the Development environment.
+        [HttpDelete("{id}/history")]
+        public async Task<IActionResult> DeleteHistoryForStage(string id, [FromQuery] string stage)
+        {
+            if (!_environment.IsDevelopment())
+            {
+                return NotFound();
+            }
+
+            if (string.IsNullOrWhiteSpace(stage))
+            {
+                return BadRequest("A 'stage' query parameter is required.");
+            }
+
+            try
+            {
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
+                _logger.LogInformation("[User: {UserId}] [DEV] Deleting history for project {ProjectId} at stage {Stage}",
+                    currentUserId, id, stage);
+                var deleted = await _projectService.DeleteHistoryForStage(id, stage);
+                return Ok(new { deleted });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "[DEV] Error deleting history for project {ProjectId} at stage {Stage}", id, stage);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }

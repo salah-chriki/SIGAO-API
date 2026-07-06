@@ -4,5 +4,6 @@ namespace sigao.api.Interfaces
     {
         Task<IEnumerable<ProjectHistory>> GetByProjectAsync(string projectId);
         Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit);
+        Task<int> DeleteByProjectAndStageAsync(string projectId, string stage);
     }
 }

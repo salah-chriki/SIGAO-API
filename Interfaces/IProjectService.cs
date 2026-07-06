@@ -21,6 +21,7 @@ namespace sigao.api.Interfaces
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
         Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId);
         Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null);
+        Task<int> DeleteHistoryForStage(string projectId, string stage);
         Task FixDirectionAndDivisionIdAsync();
         Task<ProjectDto> CreateWithDocumentsAsync(Project project, IFormFileCollection files, string[]? documentCategories = null);
     }
