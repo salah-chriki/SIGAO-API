@@ -157,7 +157,7 @@ namespace sigao.api.Data
                 entity.HasOne(pa => pa.User)
                       .WithMany(u => u.ProjectAccesses)
                       .HasForeignKey(pa => pa.UserId)
-                      .OnDelete(DeleteBehavior.Restrict);
+                      .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Configure Market entity

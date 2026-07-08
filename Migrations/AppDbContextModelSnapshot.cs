@@ -1008,7 +1008,7 @@ namespace sigao.api.Migrations
                     b.HasOne("User", "User")
                         .WithMany("ProjectAccesses")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Direction");
