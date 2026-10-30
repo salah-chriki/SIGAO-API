@@ -8,6 +8,7 @@ see VOLATILE. Run against a freshly rebuilt SIGAO_DB_PERF (datagen/run.sh) so da
 Usage:
   PERF_PASSWORD=... python api_snapshot.py take <dir>
   python api_snapshot.py diff <dir-a> <dir-b>
+  python api_snapshot.py check <dir> perf/contract/reference-index.json   # contract test vs the pre-migration API
 """
 import gzip
 import hashlib
@@ -124,9 +125,23 @@ def diff(a, b):
     return differ == 0
 
 
+def check(folder, reference):
+    """Contract check: every response in a fresh snapshot must hash to the committed reference
+    (perf/contract/reference-index.json), i.e. be identical in content to the pre-migration API."""
+    ref = json.loads(pathlib.Path(reference).read_text(encoding="utf-8"))
+    got = json.loads((pathlib.Path(folder) / "index.json").read_text(encoding="utf-8"))
+    bad = [k for k in ref if k not in got or got[k]["sha256"] != ref[k]["sha256"] or got[k]["status"] != ref[k]["status"]]
+    for k in bad:
+        print(f"CONTRACT BROKEN: {k}")
+    print(f"{len(ref) - len(bad)}/{len(ref)} responses match the reference")
+    return not bad
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "take":
         take(sys.argv[2])
     elif cmd == "diff":
         sys.exit(0 if diff(sys.argv[2], sys.argv[3]) else 1)
+    elif cmd == "check":
+        sys.exit(0 if check(sys.argv[2], sys.argv[3]) else 1)

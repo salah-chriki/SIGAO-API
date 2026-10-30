@@ -1,6 +1,6 @@
 # ADR 0002 — Per-view data instead of a global "all projects" store
 
-**Status:** proposed, awaiting approval · **Date:** 2026-10-30 · **Covers:** S2 + S3 in `../diagnosis/REDIAGNOSIS.md`
+**Status:** **accepted** (2026-10-30) · **Date:** 2026-10-30 · **Covers:** S2 + S3 in `../diagnosis/REDIAGNOSIS.md`
 
 ## Problem and evidence
 
@@ -40,7 +40,7 @@ Keep loading the full aggregate. Possible local additions: virtualise the `/daos
 
 ### Option 2 — Per-view endpoints; each page fetches what it shows (recommended)
 
-1. **`withAuth` renders as soon as `validate` succeeds.** It stops waiting for the dataset bootstrap (S3). Small reference datasets (directions, divisions, users, project masters, notifications) stay in the bootstrap; `projects` leaves it.
+1. **`projects` leaves the start-up datasets.** Small reference datasets (directions, divisions, users, project masters, notifications) stay. `withAuth` needs no change: it already renders after `validate`. The wait on `/daos` comes from the browser not committing the page until the in-flight `projects` Server Action finishes (`../diagnosis/s3-mount-probe.md`), so taking that action out of the start-up removes the wait.
 2. **New read endpoints, each returning exactly what one view renders, with the user's access scope applied on the server:**
 
    | Endpoint | Used by | Content |
@@ -81,10 +81,11 @@ Keep loading the full aggregate. Possible local additions: virtualise the `/daos
 **Cost:** none (no infrastructure).
 
 **Migration effort.**
+- `withAuth` needs no change (see S3 correction above).
 - 26 frontend files reference the store. The six role DAO views keep receiving a `Project`, now from `…/full`, so their internals don't change.
 - Estimate:
   - backend: 3 endpoints;
-  - frontend: `withAuth`, the store's fetch layer, `/daos` (paging and filters), the Admin widget, 6 role dashboards, the detail page.
+  - frontend: the store's fetch layer and start-up datasets, `/daos` (paging and filters), the Admin widget, 6 role dashboards, the detail page.
 - Done one page at a time.
 
 **Reversibility:** high. A `PER_VIEW_DATA` feature flag, per page and in the store, keeps the old bootstrap-and-derive path until each page is proven (Phase 6).
@@ -118,7 +119,7 @@ Scored against the ranked attributes, best = 3:
 **Recommendation: Option 2.** It is the only option that meets all budgets, including Admin INP without virtualisation, which you declined. It also improves the top-ranked attribute instead of trading it away.
 
 **Delivery order** (each step behind `PER_VIEW_DATA`, measured, and reversible):
-1. `/daos` with server-side paging; `withAuth` stops waiting for `projects`.
+1. `/daos` with server-side paging, and `projects` out of the start-up for pages that don't use it.
 2. Admin dashboard pending-actions.
 3. Detail by id.
 4. Role dashboards.
