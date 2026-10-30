@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
-using sigao.api.Models;
-using sigao.api.Attributes;
 
 namespace sigao.api.Controllers
 {
@@ -59,7 +57,7 @@ namespace sigao.api.Controllers
                     return BadRequest("Invalid user token");
                 }
 
-                var notifications = await _notificationService.GetByUserAsync(currentUserId);
+                var notifications = await _notificationService.GetByUserWithProjectAccessAsync(currentUserId);
                 return Ok(notifications);
             }
             catch (Exception ex)
@@ -79,7 +77,7 @@ namespace sigao.api.Controllers
                     return BadRequest("Invalid user token");
                 }
 
-                var notifications = await _notificationService.GetUnreadByUserAsync(currentUserId);
+                var notifications = await _notificationService.GetUnreadByUserWithProjectAccessAsync(currentUserId);
                 return Ok(notifications);
             }
             catch (Exception ex)
@@ -154,7 +152,7 @@ namespace sigao.api.Controllers
             try
             {
                 var created = await _notificationService.CreateAsync(notificationDto);
-                return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+                return Ok(created);
             }
             catch (ArgumentException ex)
             {

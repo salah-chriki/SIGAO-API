@@ -11,7 +11,7 @@ namespace sigao.api.Mappers
                 Id = projectHistory.Id,
                 Timestamp = projectHistory.Timestamp,
                 ProjectId = projectHistory.ProjectId ?? string.Empty,
-                ProjectName = projectHistory.Project?.Name ?? string.Empty,
+                ProjectName = projectHistory.Project?.Dao?.Title ?? string.Empty,
                 UserId = projectHistory.User?.Id ?? string.Empty,
                 UserName = projectHistory.User?.FullName ?? string.Empty,
                 Role = projectHistory.User?.Role ?? string.Empty,
@@ -19,7 +19,8 @@ namespace sigao.api.Mappers
                 Stage = projectHistory.Stage,
                 Details = projectHistory.Details,
                 ActionDate = projectHistory.ActionDate,
-                EndDate = projectHistory.EndDate != null ? projectHistory.EndDate : null
+                EndDate = projectHistory.EndDate != null ? projectHistory.EndDate : null,
+                MarketId = projectHistory.MarketId
             };
 
             return projectHistoryDto;
@@ -33,17 +34,16 @@ namespace sigao.api.Mappers
         public static ProjectHistory ToModel(ProjectHistoryDto dto, string? projectId = null)
         {
             return new ProjectHistory
-            {
-                Id = dto.Id,
+            {                
                 Timestamp = dto.Timestamp,
                 UserId = dto.UserId ?? string.Empty,
                 ProjectId = projectId ?? string.Empty,
                 Action = dto.Action,
                 Stage = dto.Stage,
                 ActionDate = dto.ActionDate,
-                // Optional fields can be set as needed
-                Details = string.Empty,
-                EndDate = null
+                Details = dto.Details ?? string.Empty,
+                EndDate = dto.EndDate,
+                MarketId = dto.MarketId
             };
         }
         public static List<ProjectHistory> ToModelList(IEnumerable<ProjectHistoryDto> dtos, string? projectId = null)

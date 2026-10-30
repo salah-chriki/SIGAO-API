@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Mappers;
@@ -26,7 +27,22 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var projectMasterDtos = await _projectMasterService.GetAllAsync();
+                // Get current user role to determine access level
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                
+                IEnumerable<ProjectMasterDto> projectMasterDtos;
+                
+                // If user is admin, get all project masters; otherwise, get project masters based on access
+                if (currentUserRole == "Admin")
+                {
+                    projectMasterDtos = await _projectMasterService.GetAllAsync();
+                }
+                else
+                {
+                    projectMasterDtos = await _projectMasterService.GetAllAsync(currentUserId ?? "");
+                }
+                
                 return Ok(projectMasterDtos);
             }
             catch (Exception ex)

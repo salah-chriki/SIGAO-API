@@ -1,0 +1,47 @@
+Id,Name,Abbreviation,DirectionId,Type
+div-dcc,Division de la Communication et de la Coopération ,DCC,dir-dg,Central
+div-dia,Division des Inspections et des Audits,DIA,dir-dg,Central
+div-drn,Division de la Règlementation et de la Normalisation,DRN,dir-sg,Central
+div-dcgq,Division du contrôle de Gestion et de la Qualité,DCGQ,dir-sg,Central
+div-dsi,Division des Systèmes d’Information,DSI,dir-sg,Central
+div-dvslcma,Division de la Veille Sanitaire et de la Lutte contre les maladies animales,DVSLCMA,dir-dsa,Central
+div-dcsibea,Division de la Certification sanitaire de l'identification et du bien être des animaux,DCSIBEA,dir-dsa,Central
+div-dpv-1,Division de la Protection des végétaux,DPV,dir-dsvcsp,Central
+div-dcsp,Division de Contrôle des semences et plants,DCSP,dir-dsvcsp,Central
+div-dppa,Division des produits de la pêche et de l'aquaculture,DPPA,dir-dca,Central
+div-dpv-2,Division des produits végétaux,DPV,dir-dca,Central
+div-dpa,Division des produits animaux,DPA,dir-dca,Central
+div-dpiv,Division de la Pharmacie et des Intrants Vétérinaires,DPIV,dir-diva,Central
+div-dpp,Division des Produits Phytopharmaceutiques,DPP,dir-diva,Central
+div-dfsc,Division des Fertilisants et Supports de Cultures,DFSC,dir-diva,Central
+div-dcf-1,Division de contrôle aux frontières,DCF,dir-dcfasp,Central
+div-dasp,Division des Accords sanitaires et phytosanitaires,DASP,dir-dcfasp,Central
+div-der,Division de l'Evaluation des Risques,DER,dir-dler,Central
+div-dl,Division des Laboratoires,DL,dir-dler,Central
+div-dcf-2,Division Comptable et Financière,DCF,dir-daf,Central
+div-drh,Division Ressources Humaines,DRH,dir-daf,Central
+div-daplc,"Division des Achats, du patrimoine, de la Logistique et du Contentieux",DAPLC,dir-daf,Central
+div-dr1-dv,Division Véterinaire,DR1 DV,dir-dr-rsk,Régional
+div-dr1-dcpv,Division des Contrôles et de la Protection des Végétaux de Rabat,DR1 DCPV,dir-dr-rsk,Régional
+div-dr2-dv,Division Véterinaire,DR2 DV,dir-dr-tth,Régional
+div-dr2-dcpv,Division des Contrôles et de la Protection des Végétaux de Meknès,DR2 DCPV,dir-dr-tth,Régional
+div-dv-casablanca,Division Vétérinaire de Casablanca,DV Casablanca,dir-dr-casablanca-settat,Régional
+div-dcpv-casablanca,Division des Contrôles et de la Protection des Végétaux de Casablanca,DCPV Casablanca,dir-dr-casablanca-settat,Régional
+div-dv-oujda,Division Vétérinaire d'Oujda,DV Oujda,dir-dr-oriental,Régional
+div-dcpv-oujda,Division des Contrôle et de la Protection des Végétaux d'Oujda,DCPV Oujda,dir-dr-oriental,Régional
+div-dv-errachidia,Division Vétérinaire d'Errachidia,DV Errachidia,dir-dr-darâa-tafilelt,Régional
+div-dcpv-errachidia,Division des Contrôles et de la Protection des Végétaux d'Errachidia,DCPV Errachidia,dir-dr-darâa-tafilelt,Régional
+div-dv-agadir,Division Vétérinaire d'Agadir,DV Agadir,dir-dr-souss-massa,Régional
+div-dcpv-agadir,Division des Contrôle et de la Protection des Végétaux d'Agadir,DCPV Agadir,dir-dr-souss-massa,Régional
+div-dv-laayoune,Division Vétérinaire de Laayoune,DV Laayoune,dir-dr-laayoune,Régional
+div-dcpv-laayoune,Division des Contrôles et de la Protection des Végétaux de Laayoune,DCPV Laayoune,dir-dr-laayoune,Régional
+div-dv-marrakech,Division Vétérinaire de Marrakech,DV Marrakech,dir-dr-marrakech-safi,Régional
+div-dcpv-marrakech,Division des Contrôles et de la Protection des Végétaux de Marrakech,DCPV Marrakech,dir-dr-marrakech-safi,Régional
+div-dv-beni-mellal,Division Vétérinaire de Beni Mellal,DV Beni Mellal,dir-dr-beni-mellal-khénifra,Régional
+div-dcpv-beni-mellal,Division des Contrôle et de la Protection des Végétaux de Beni Mellal,DCPV Beni Mellal,dir-dr-beni-mellal-khénifra,Régional
+div-dv-meknès,Division Vétérinaire de Meknès,DV Meknès,dir-dr-fès-meknès,Régional
+div-dcpv-meknès,Division des Contrôles et de la Protection des Végétaux de Meknès,DCPV Meknès,dir-dr-fès-meknès,Régional
+div-dv-guelmim-oued-ennoun,Division vétérinaire de Guelmim-Ouad Noun,DV Guelmim Oued Ennoun,dir-dr-g-on,Régional
+div-dcpv-guelmim-oued-ennoun,Division du Contrôle et de la protection des végétaux de Guelmim-Ouad Noun,DCPV Guelmim Oued Ennoun,dir-dr-g-on,Régional
+div-dv-dakhla-oued-dahhab,Division vétérinaire de Dakhla Oued Dahhab,DV de Dakhla Oued Dahhab,dir-dr-d-od,Régional
+div-dcpv-dakhla-oued-dahhab,Division du Controle et de la protection des végétaux de Dakhla Oued Dahhab,DCPV de Dakhla Oued Dahhab,dir-dr-d-od,Régional

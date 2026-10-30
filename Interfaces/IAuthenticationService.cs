@@ -47,5 +47,20 @@ namespace sigao.api.Interfaces
         /// <param name="newPassword">New password to set</param>
         /// <returns>True if password was reset successfully, false otherwise</returns>
         Task<bool> ResetPasswordAsync(string userId, string newPassword);
+        
+        /// <summary>
+        /// Requests a password reset for a user by email
+        /// </summary>
+        /// <param name="email">Email of the user requesting password reset</param>
+        /// <returns>Task representing the password reset request operation</returns>
+        Task RequestPasswordResetAsync(string email);
+
+        /// <summary>
+        /// Resets a user's password using a reset token
+        /// </summary>
+        /// <param name="token">Password reset token</param>
+        /// <param name="newPassword">New password to set</param>
+        /// <returns>True if password was reset successfully, false otherwise</returns>
+        Task<bool> ResetPasswordWithTokenAsync(string token, string newPassword);
     }
 }

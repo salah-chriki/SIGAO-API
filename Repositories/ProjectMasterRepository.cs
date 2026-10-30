@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using sigao.api.Interfaces;
 using sigao.api.Data;
+using sigao.api.Utilities;
 
 namespace sigao.api.Repositories
 {
@@ -59,6 +60,33 @@ namespace sigao.api.Repositories
                 .Include(pm => pm.Division)
                     .ThenInclude(d => d != null ? d.Direction : null)
                 .Include(pm => pm.Projects)
+                .ToListAsync();
+        }
+        
+        public async Task<IEnumerable<ProjectMaster>> GetByUserAccessAsync(string userId)
+        {
+            // Get user access lists using shared helper
+            var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
+
+            // If user has no access at all, return empty list
+            if (!directionIds.Any() && !divisionIds.Any())
+                return new List<ProjectMaster>();
+
+            // Build query with OR conditions for direction-level access and division-level access
+            var query = _dbSet.AsQueryable();
+
+            // Apply OR condition: user can access projects through either directions OR divisions
+            query = query.Where(pm =>
+                (directionIds.Any() && pm.Division != null &&
+                 pm.Division.DirectionId != null &&
+                 directionIds.Contains(pm.Division.DirectionId)) ||
+                (divisionIds.Any() && pm.DivisionId != null &&
+                 divisionIds.Contains(pm.DivisionId)));
+
+            return await query
+                .Include(pm => pm.Division)
+                    .ThenInclude(d => d != null ? d.Direction : null)
+                .OrderByDescending(pm => pm.CreatedAt)
                 .ToListAsync();
         }
     }

@@ -24,7 +24,19 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var directions = await _directionService.GetAllAsync();
+                var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                IEnumerable<Direction> directions;
+                if (currentUserRole == "Admin")
+                {
+                    directions = await _directionService.GetAllAsync();
+                }
+                else
+                {
+                    directions = await _directionService.GetAllAsync(currentUserId ?? "");
+                }
+
                 return Ok(directions);
             }
             catch (Exception ex)

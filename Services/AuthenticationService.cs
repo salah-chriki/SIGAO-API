@@ -3,6 +3,9 @@ using Microsoft.Extensions.Logging;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace sigao.api.Services
 {
@@ -13,17 +16,21 @@ namespace sigao.api.Services
         private readonly IJwtService _jwtService;
         private readonly ILogger<AuthenticationService> _logger;
         private readonly IConfiguration _configuration;
+        private readonly IEmailService _emailService;
 
         // Configuration values for rate limiting and lockout
         private readonly int _maxFailedAttempts;
         private readonly int _lockoutDurationMinutes;
+        private readonly int _passwordExpirationDays;
+        private readonly int _passwordExpirationWarningDays;
 
         public AuthenticationService(
             IUserRepository userRepository,
             IPasswordService passwordService,
             IJwtService jwtService,
             ILogger<AuthenticationService> logger,
-            IConfiguration configuration
+            IConfiguration configuration,
+            IEmailService emailService
         )
         {
             _userRepository = userRepository;
@@ -31,6 +38,7 @@ namespace sigao.api.Services
             _jwtService = jwtService;
             _logger = logger;
             _configuration = configuration;
+            _emailService = emailService;
 
             // Load configuration values with defaults
             _maxFailedAttempts = _configuration.GetValue<int>(
@@ -40,6 +48,14 @@ namespace sigao.api.Services
             _lockoutDurationMinutes = _configuration.GetValue<int>(
                 "Authentication:LockoutDurationMinutes",
                 15
+            );
+            _passwordExpirationDays = _configuration.GetValue<int>(
+                "Authentication:PasswordExpirationDays",
+                90
+            );
+            _passwordExpirationWarningDays = _configuration.GetValue<int>(
+                "Authentication:PasswordExpirationWarningDays",
+                7
             );
         }
 
@@ -96,11 +112,29 @@ namespace sigao.api.Services
                     throw new UnauthorizedAccessException("Invalid email or password");
                 }
 
+                // Check if password has expired
+                if (IsPasswordExpired(user))
+                {
+                    _logger.LogWarning(
+                        "Authentication failed: Password expired for user {Email}",
+                        request.Email
+                    );
+                    // Set force password change flag
+                    user.ForcePasswordChange = true;
+                    await _userRepository.UpdateAsync(user);
+                    // throw new UnauthorizedAccessException("Password has expired. Please change your password.");
+                }
+
                 // Reset failed login attempts on successful login
                 await ResetFailedLoginAttemptsAsync(user);
 
                 // Update last login time
                 user.LastLoginAt = DateTime.UtcNow;
+                // Update password last changed time if not set
+                if (!user.PasswordLastChangedAt.HasValue)
+                {
+                    user.PasswordLastChangedAt = DateTime.UtcNow;
+                }
                 await _userRepository.UpdateAsync(user);
 
                 // Generate JWT token
@@ -163,6 +197,12 @@ namespace sigao.api.Services
                 var user = await _userRepository.GetByIdAsync(userIdClaim);
                 if (user == null || !user.IsActive)
                     return false;
+
+                // Check if password has expired
+                if (IsPasswordExpired(user))
+                {
+                    return false;
+                }
 
                 return true;
             }
@@ -240,12 +280,26 @@ namespace sigao.api.Services
                     );
                 }
 
+                // Check if new password is the same as current password
+                if (_passwordService.VerifyPassword(request.NewPassword, user.PasswordHash))
+                {
+                    _logger.LogWarning(
+                        "Password change failed: New password is the same as current password for user {UserId}",
+                        userId
+                    );
+                    throw new ArgumentException(
+                        "New password must be different from current password"
+                    );
+                }
+
                 // Hash new password
                 var newPasswordHash = _passwordService.HashPassword(request.NewPassword);
 
                 // Update user password
                 user.PasswordHash = newPasswordHash;
                 user.UpdatedAt = DateTime.UtcNow;
+                user.PasswordLastChangedAt = DateTime.UtcNow;
+                user.ForcePasswordChange = false; // Reset force password change flag
 
                 await _userRepository.UpdateAsync(user);
 
@@ -308,6 +362,7 @@ namespace sigao.api.Services
                     DivisionId = request.DivisionId,
                     IsActive = true,
                     FailedLoginAttempts = 0,
+                    PasswordLastChangedAt = DateTime.UtcNow, // Set password change time on creation
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow,
                 };
@@ -367,6 +422,18 @@ namespace sigao.api.Services
                     );
                 }
 
+                // Check if new password is the same as current password
+                if (_passwordService.VerifyPassword(newPassword, user.PasswordHash))
+                {
+                    _logger.LogWarning(
+                        "Password reset failed: New password is the same as current password for user {UserId}",
+                        userId
+                    );
+                    throw new ArgumentException(
+                        "New password must be different from current password"
+                    );
+                }
+
                 // Hash new password
                 var newPasswordHash = _passwordService.HashPassword(newPassword);
 
@@ -375,6 +442,11 @@ namespace sigao.api.Services
                 user.FailedLoginAttempts = 0;
                 user.LockedUntil = null;
                 user.UpdatedAt = DateTime.UtcNow;
+                user.PasswordLastChangedAt = DateTime.UtcNow; // Update password change time
+                user.ForcePasswordChange = false; // Reset force password change flag
+                // Clear any existing password reset token
+                user.PasswordResetToken = null;
+                user.PasswordResetTokenExpiry = null;
 
                 await _userRepository.UpdateAsync(user);
 
@@ -396,51 +468,191 @@ namespace sigao.api.Services
             }
         }
 
+        public async Task RequestPasswordResetAsync(string email)
+        {
+            _logger.LogInformation("Password reset requested for email: {Email}", email);
+
+            try
+            {
+                // Get user by email
+                var user = await _userRepository.GetByEmailAsync(email);
+                if (user == null)
+                {
+                    // We don't reveal if the email exists or not for security reasons
+                    _logger.LogInformation("Password reset requested for non-existent email: {Email}", email);
+                    return;
+                }
+
+                // Check if user is active
+                if (!user.IsActive)
+                {
+                    _logger.LogWarning("Password reset requested for inactive user: {Email}", email);
+                    return;
+                }
+
+                // Generate a secure reset token
+                var resetToken = GenerateSecureToken();
+                
+                // Set token expiration (1 hour from now)
+                var tokenExpiry = DateTime.UtcNow.AddHours(1);
+
+                // Update user with reset token
+                user.PasswordResetToken = resetToken;
+                user.PasswordResetTokenExpiry = tokenExpiry;
+                user.UpdatedAt = DateTime.UtcNow;
+
+                await _userRepository.UpdateAsync(user);
+
+                // Send email with reset token
+                await _emailService.SendPasswordResetEmailAsync(email, resetToken);
+
+                _logger.LogInformation("Password reset token generated and sent to email: {Email}", email);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error occurred during password reset request for email: {Email}",
+                    email
+                );
+                throw new InvalidOperationException("An error occurred during password reset request");
+            }
+        }
+
+        public async Task<bool> ResetPasswordWithTokenAsync(string token, string newPassword)
+        {
+            _logger.LogInformation("Password reset with token requested");
+
+            try
+            {
+                // Validate new password complexity
+                if (!_passwordService.ValidatePasswordComplexity(newPassword))
+                {
+                    _logger.LogWarning("Password reset failed: New password does not meet complexity requirements");
+                    throw new ArgumentException("New password does not meet complexity requirements");
+                }
+
+                // Find user by reset token
+                // Note: This is a simplified approach. In a production environment, you might want to use a separate table for tokens.
+                var user = await _userRepository.GetAllAsync();
+                var targetUser = user.FirstOrDefault(u => u.PasswordResetToken == token);
+
+                if (targetUser == null)
+                {
+                    _logger.LogWarning("Password reset failed: Invalid or expired token");
+                    return false;
+                }
+
+                // Check if token has expired
+                if (!targetUser.PasswordResetTokenExpiry.HasValue || targetUser.PasswordResetTokenExpiry < DateTime.UtcNow)
+                {
+                    _logger.LogWarning("Password reset failed: Token has expired");
+                    return false;
+                }
+
+                // Check if new password is the same as current password
+                if (_passwordService.VerifyPassword(newPassword, targetUser.PasswordHash))
+                {
+                    _logger.LogWarning("Password reset failed: New password is the same as current password for user {UserId}", targetUser.Id);
+                    throw new ArgumentException("New password must be different from current password");
+                }
+
+                // Hash new password
+                var newPasswordHash = _passwordService.HashPassword(newPassword);
+
+                // Update user password and clear reset token
+                targetUser.PasswordHash = newPasswordHash;
+                targetUser.FailedLoginAttempts = 0;
+                targetUser.LockedUntil = null;
+                targetUser.UpdatedAt = DateTime.UtcNow;
+                targetUser.PasswordLastChangedAt = DateTime.UtcNow;
+                targetUser.ForcePasswordChange = false;
+                // Clear the reset token
+                targetUser.PasswordResetToken = null;
+                targetUser.PasswordResetTokenExpiry = null;
+
+                await _userRepository.UpdateAsync(targetUser);
+
+                _logger.LogInformation("Password reset successfully for user: {UserId}", targetUser.Id);
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                throw; // Re-throw validation exceptions
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred during password reset with token");
+                throw new InvalidOperationException("An error occurred during password reset");
+            }
+        }
+
         #region Private Helper Methods
+
+        private string GenerateSecureToken()
+        {
+            // Generate a cryptographically secure random token
+            var tokenBytes = new byte[32];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(tokenBytes);
+            }
+            return Convert.ToBase64String(tokenBytes);
+        }
 
         private bool IsAccountLocked(User user)
         {
-            if (user.LockedUntil == null)
-                return false;
-
-            // Check if lockout period has expired
-            if (user.LockedUntil <= DateTime.UtcNow)
+            // Check if account is locked and if the lockout period has expired
+            if (user.LockedUntil.HasValue && user.LockedUntil > DateTime.UtcNow)
             {
-                // Lockout has expired, reset the lockout
+                return true; // Still locked
+            }
+            else if (user.LockedUntil.HasValue && user.LockedUntil <= DateTime.UtcNow)
+            {
+                // Lockout period has expired, reset lockout status
+                user.LockedUntil = null;
+                user.FailedLoginAttempts = 0;
                 return false;
             }
 
-            return true;
+            return false; // Not locked
         }
 
         private async Task IncrementFailedLoginAttemptsAsync(User user)
         {
             user.FailedLoginAttempts++;
 
-            // Lock account if max attempts reached
+            // Check if we should lock the account
             if (user.FailedLoginAttempts >= _maxFailedAttempts)
             {
                 user.LockedUntil = DateTime.UtcNow.AddMinutes(_lockoutDurationMinutes);
                 _logger.LogWarning(
-                    "Account locked for user {UserId} due to {FailedAttempts} failed login attempts",
+                    "Account locked for user {UserId} after {FailedAttempts} failed attempts. Lockout until {LockedUntil}",
                     user.Id,
-                    user.FailedLoginAttempts
+                    user.FailedLoginAttempts,
+                    user.LockedUntil
                 );
             }
 
-            user.UpdatedAt = DateTime.UtcNow;
             await _userRepository.UpdateAsync(user);
         }
 
         private async Task ResetFailedLoginAttemptsAsync(User user)
         {
-            if (user.FailedLoginAttempts > 0 || user.LockedUntil != null)
-            {
-                user.FailedLoginAttempts = 0;
-                user.LockedUntil = null;
-                user.UpdatedAt = DateTime.UtcNow;
-                await _userRepository.UpdateAsync(user);
-            }
+            user.FailedLoginAttempts = 0;
+            user.LockedUntil = null;
+            await _userRepository.UpdateAsync(user);
+        }
+
+        private bool IsPasswordExpired(User user)
+        {
+            // If password last changed date is not set, consider it as never expired
+            if (!user.PasswordLastChangedAt.HasValue)
+                return false;
+
+            // Check if password has expired based on configuration
+            var passwordAge = DateTime.UtcNow - user.PasswordLastChangedAt.Value;
+            return passwordAge.TotalDays >= _passwordExpirationDays;
         }
 
         #endregion

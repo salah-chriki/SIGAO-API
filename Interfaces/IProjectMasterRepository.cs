@@ -6,5 +6,6 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<ProjectMaster>> GetByDivisionAsync(string divisionId);
         Task<ProjectMaster?> GetByIdentifierAsync(string identifier);
         Task<IEnumerable<ProjectMaster>> GetAllWithProjectsAsync();
+        Task<IEnumerable<ProjectMaster>> GetByUserAccessAsync(string userId);
     }
 }

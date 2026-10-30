@@ -2,7 +2,7 @@ namespace sigao.api.Interfaces
 {
     public interface IDivisionService
     {
-        Task<IEnumerable<Division>> GetAllAsync();
+        Task<IEnumerable<Division>> GetAllAsync(string? userId = null);
         Task<Division?> GetByIdAsync(string id);
         Task<Division> CreateAsync(Division division);
         Task UpdateAsync(string id, Division division);

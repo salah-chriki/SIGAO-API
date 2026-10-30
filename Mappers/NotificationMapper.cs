@@ -14,7 +14,7 @@ namespace sigao.api.Mappers
                 ActorRole = notification.Actor?.Role ?? string.Empty,
                 ActorId= notification.ActorId ?? string.Empty,
                 ProjectId = notification.ProjectId ?? string.Empty,
-                ProjectName = notification.Project?.Name ?? string.Empty,
+                ProjectName = notification.Project?.Dao?.Title ?? string.Empty,
                 Message = notification.Message,
                 IsRead = notification.IsRead,
                 CreatedAt = notification.CreatedAt
@@ -30,13 +30,10 @@ namespace sigao.api.Mappers
         {
             return new Notification
             {
-                Id = dto.Id,
                 UserId = dto.UserId,
                 ProjectId = dto.ProjectId,
                 ActorId = dto.ActorId,
-                Message = dto.Message,
-                IsRead = dto.IsRead,
-                CreatedAt = dto.CreatedAt
+                Message = dto.Message
             };
         }
     }

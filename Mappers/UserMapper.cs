@@ -1,4 +1,5 @@
 using sigao.api.DTOs;
+using sigao.api.Models;
 
 
 namespace sigao.api.Mappers
@@ -14,15 +15,31 @@ namespace sigao.api.Mappers
                 Email = user.Email,
                 Role = user.Role,
                 IsActive = user.IsActive,
+                DirectionId = user.DirectionId,
+                DirectionAbbreviation = user.Direction?.Abbreviation,
                 DivisionId = user.DivisionId,
+                DivisionAbbreviation = user.Division?.Abbreviation,
                 CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt
+                UpdatedAt = user.UpdatedAt,
+                Permissions = Permissions.GetEffectivePermissions(user.Role, user.Permissions).ToList()
             };
 
             // Safely get DirectionId from Division if available
             if (user.Division != null)
             {
                 userDto.DirectionId = user.Division.DirectionId;
+            }
+
+            // Map ProjectAccesses
+            if (user.ProjectAccesses != null)
+            {
+                userDto.ProjectAccesses = user.ProjectAccesses.Select(pa => new UserProjectAccessDto
+                {
+                    Id = pa.Id,
+                    UserId = pa.UserId,
+                    DirectionId = pa.DirectionId,
+                    DivisionId = pa.DivisionId
+                }).ToList();
             }
 
             return userDto;
@@ -43,6 +60,7 @@ namespace sigao.api.Mappers
                 Email = dto.Email,
                 Role = dto.Role,
                 IsActive = dto.IsActive,
+                DirectionId = dto.DirectionId,
                 DivisionId = dto.DivisionId,
                 CreatedAt = dto.CreatedAt,
                 UpdatedAt = dto.UpdatedAt

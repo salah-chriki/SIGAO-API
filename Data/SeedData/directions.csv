@@ -1,0 +1,27 @@
+Id,Name,Abbreviation,Type
+dir-dg,Direction Générale,DG,Central
+dir-sg,Secrétariat Général,SG,Central
+dir-dsa,Direction de la Santé Animale,DSA,Central
+dir-dsvcsp,Direction de la Santé Végétale et du Contrôle des semences et plants,DSVCSP,Central
+dir-dca,Direction de Contrôle de l'Alimentation,DCA,Central
+dir-diva,Direction des Intrants Vétérinaires et Agricoles,DIVA,Central
+dir-dcfasp,Direction de Contrôle aux frontières et des Accords Sanitaires et Phytosanitaires,DCFASP,Central
+dir-dler,Direction des Laboratoires et de l'Evaluation des Risques,DLER,Central
+dir-daf,Direction Administrative et Financière,DAF,Central
+dir-dr-rsk,Direction Régionale de Rabat-Salé-Kénitra,DR RSK,Régional
+dir-dr-tth,Direction Régionale de Tanger-Tetouan-Alhoceima,DR TTH,Régional
+dir-dr-casablanca-settat,Direction Régionale de Casablanca-Settat,DR Casablanca-Settat,Régional
+dir-dr-oriental,Direction Régionale de l'Oriental,DR Oriental,Régional
+dir-dr-darâa-tafilelt,Direction Régionale de Darâa-Tafilelt,DR Darâa-Tafilelt,Régional
+dir-dr-souss-massa,Direction Régionale de Souss-Massa,DR Souss-Massa,Régional
+dir-dr-laayoune,Direction Régionale de Laayoune-Sakia Hamra,DR Laayoune,Régional
+dir-dr-marrakech-safi,Direction Régionale de Marrakech-Safi,DR Marrakech-Safi,Régional
+dir-dr-beni-mellal-khénifra,Direction Régionale de Beni Mellal-Khénifra,DR Beni Mellal-Khénifra,Régional
+dir-dr-fès-meknès,Direction Régionale de Fès-Meknès,DR Fès-Meknès,Régional
+dir-dr-g-on,Direction Régionale de Guelmim-Ouad Noun,DR G-ON,Régional
+dir-dr-d-od,Direction Régionale de Dakhla Oued Dahhab,DR D-OD,Régional
+dir-dcsp-casablanca,La Direction du Contrôle sanitaire et Phytosanitaire de Casablanca,DCSP Casablanca,Régional
+dir-dcsp-tanger,Direction de Contrôle Sanitaire et Phytosanitaire de Tanger,DCSP Tanger,Régional
+dir-dcsp-agadir,La Direction du Contrôle Sanitaire et phytosanitaire d'Agadir,DCSP Agadir,Régional
+dir-dcsp-nador,Direction de Contrôle Sanitaire et Phtosanitaire de Nador,DCSP Nador,Régional
+dir-dcsp-oued-eddahab,Direction de Contrôle Sanitaire et Phtosanitaire d'Oued Eddahab,DCSP Oued Eddahab ,Régional

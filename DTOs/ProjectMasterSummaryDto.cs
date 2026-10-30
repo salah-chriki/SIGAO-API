@@ -10,7 +10,7 @@ namespace sigao.api.DTOs
         public string DirectionId { get; set; } = string.Empty;
         public string DivisionId { get; set; } = string.Empty;
         public string Priority { get; set; } = string.Empty;
-        public DateTime StartDate { get; set; }
+        public DateTime ExpectedLaunchDate { get; set; }
         public string Nature { get; set; } = string.Empty;
         public string PassationMode { get; set; } = string.Empty;
         public bool IsPpm { get; set; }

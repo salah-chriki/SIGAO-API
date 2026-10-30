@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using sigao.api.Core.BusinessLogic;
-using sigao.api.Core.Interfaces;
+using sigao.api.Interfaces;
 using sigao.api.Services;
 
 namespace sigao.api.Extensions

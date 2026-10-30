@@ -13,10 +13,16 @@ namespace sigao.api.Services
             _repository = repository;
         }
 
-        public async Task<IEnumerable<ProjectMasterDto>> GetAllAsync()
+        public async Task<IEnumerable<ProjectMasterDto>> GetAllAsync(string? userId = null)
         {
-            var projectMasters = await _repository.GetAllAsync();
-            return ProjectMasterMapper.ToDtos(projectMasters);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                var projectMasters = await _repository.GetAllAsync();
+                return ProjectMasterMapper.ToDtos(projectMasters);
+            }
+
+            var userProjectMasters = await _repository.GetByUserAccessAsync(userId);
+            return ProjectMasterMapper.ToDtos(userProjectMasters);
         }
 
         public async Task<ProjectMasterDto?> GetByIdAsync(string id)
@@ -55,7 +61,7 @@ namespace sigao.api.Services
             // existing.DirectionId = projectMaster.DirectionId;
             existing.DivisionId = projectMaster.DivisionId;
             existing.Priority = projectMaster.Priority;
-            existing.StartDate = projectMaster.StartDate;
+            existing.ExpectedLaunchDate = projectMaster.ExpectedLaunchDate;
             existing.Nature = projectMaster.Nature;
             existing.PassationMode = projectMaster.PassationMode;
             existing.IsPpm = projectMaster.IsPpm;
@@ -89,5 +95,13 @@ namespace sigao.api.Services
             var projectMasters = await _repository.GetAllWithProjectsAsync();
             return ProjectMasterMapper.ToSummaryDtos(projectMasters);
         }
+        
+        public async Task<IEnumerable<ProjectMasterDto>> GetProjectMastersForUserAsync(string userId)
+        {
+            var projectMasters = await _repository.GetByUserAccessAsync(userId);
+            return ProjectMasterMapper.ToDtos(projectMasters);
+        }
+
+        // Use GetAllAsync(userId) for per-user results
     }
 }
