@@ -34,14 +34,15 @@ If the generator changes, the reference must be re-taken from code known to be u
 - **`total`** == the size of F.
 - **Item shape.** Each item is the same `ProjectSummaryDto` the unpaged call returns, field for field.
 
-**`GET /projects/summary/facets`** returns, for the user's whole scope (not the filtered list), the values the dropdowns offer today:
-- direction ids present in the data, excluding `dir-admin`;
-- stages present, in workflow order;
-- project master ids present.
+**`GET /projects/summary/facets`** returns, for the user's whole scope (not the filtered list), the values present in the data:
+- `directionIds`, `stages` and `projectMasterIds`: the distinct values in the unpaged summary.
+
+The client applies today's dropdown rules to these exactly as it does now: hide `dir-admin`, order the stages by workflow, and list store entries whose id is present. Those rules stay in one place, pinned by the characterization tests.
 
 The Phase 6 comparison harness checks both against the unpaged call for every user and a sample of filter combinations.
 
-**Known quirk, open decision.**
+**Known quirk, decided 2026-10-30.**
 - **What happens:** the UI rejects the whole list when any item has `projectMasterId: null`, which the API sends for a project without a master (`isProjectSummary` in `SIGAO-3/src/models/project.ts`), so `/daos` shows its error state.
 - **Old path:** pinned by the characterization tests and kept.
-- **New path:** whether it keeps this behaviour (a bug) is an open decision. The server contract above is unaffected: items keep `projectMasterId: null` as today.
+- **New path (`PER_VIEW_DATA` on):** shows such projects like any other. This is the one intended behaviour difference between the paths.
+- **Server contract:** unaffected; items keep `projectMasterId: null` as today.

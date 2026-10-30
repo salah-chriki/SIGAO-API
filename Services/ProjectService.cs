@@ -298,25 +298,7 @@ namespace sigao.api.Services
             try
             {
                 var rows = await _repository.GetSummaryRowsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
-                var summaryDtos = rows.Select(ProjectMapper.ToProjectSummaryDto).ToList();
-
-                // Get document counts for every project's DAO in one query (was one query per project)
-                Dictionary<string, int> documentCounts;
-                try
-                {
-                    documentCounts = await _documentService.GetDaoDocumentCountsAsync(summaryDtos.Select(s => s.Id));
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get documents counts for {ProjectCount} projects, using default value", summaryDtos.Count);
-                    documentCounts = new Dictionary<string, int>();
-                }
-                foreach (var summary in summaryDtos)
-                {
-                    summary.Dao.DocumentsCount = summary.Id != null && documentCounts.TryGetValue(summary.Id, out var count) ? count : 0;
-                }
-
-                return summaryDtos;
+                return await WithDocumentCountsAsync(rows.Select(ProjectMapper.ToProjectSummaryDto).ToList());
             }
             catch (Exception ex)
             {
@@ -325,6 +307,86 @@ namespace sigao.api.Services
                     : "Failed to retrieve projects summary for user {UserId}", userId);
                 throw;
             }
+        }
+
+        // The /daos list filtered and paged on the server (perf/adr/0002). Same items, in the same order, as the
+        // page's client-side filtering of the unpaged summary (rules: perf/contract/README.md).
+        public async Task<ProjectSummaryPageDto> GetProjectsSummaryPageAsync(string? userId, ProjectSummaryQuery query)
+        {
+            var rows = await _repository.GetSummaryRowsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+            var matching = rows.Where(r => MatchesSummaryQuery(r, query)).ToList(); // rows come newest first
+
+            IEnumerable<ProjectSummaryRow> pageRows = matching;
+            if (query.PageSize is > 0)
+            {
+                var page = Math.Max(query.Page ?? 1, 1);
+                pageRows = matching.Skip((page - 1) * query.PageSize.Value).Take(query.PageSize.Value);
+            }
+
+            return new ProjectSummaryPageDto
+            {
+                Items = await WithDocumentCountsAsync(pageRows.Select(ProjectMapper.ToProjectSummaryDto).ToList()),
+                Total = matching.Count
+            };
+        }
+
+        public async Task<ProjectSummaryFacetsDto> GetProjectsSummaryFacetsAsync(string? userId)
+        {
+            var rows = await _repository.GetSummaryRowsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+            return new ProjectSummaryFacetsDto
+            {
+                DirectionIds = rows.Select(r => r.DirectionId ?? string.Empty).Distinct().ToList(),
+                Stages = rows.Select(r => r.DaoStage ?? string.Empty).Distinct().ToList(),
+                ProjectMasterIds = rows.Where(r => !string.IsNullOrEmpty(r.ProjectMasterId)).Select(r => r.ProjectMasterId!).Distinct().ToList(),
+            };
+        }
+
+        // Mirrors the /daos page filter (SIGAO-3 src/app/daos/page.tsx), on the values the DTO carries:
+        // search is lower-cased then trimmed and matches name, DAO reference or initiator name; "all" or no value
+        // skips a filter; projectMaster "none" keeps projects without a master.
+        private static bool MatchesSummaryQuery(ProjectSummaryRow r, ProjectSummaryQuery q)
+        {
+            var search = q.Search?.ToLowerInvariant().Trim();
+            if (!string.IsNullOrEmpty(search))
+            {
+                var nameMatch = (r.DaoTitle ?? string.Empty).ToLowerInvariant().Contains(search, StringComparison.Ordinal);
+                var refMatch = r.DaoReference?.ToLowerInvariant().Contains(search, StringComparison.Ordinal) ?? false;
+                var initiatorMatch = (r.InitiatorName ?? string.Empty).ToLowerInvariant().Contains(search, StringComparison.Ordinal);
+                if (!nameMatch && !refMatch && !initiatorMatch) return false;
+            }
+            if (IsSet(q.DirectionId) && (r.DirectionId ?? string.Empty) != q.DirectionId) return false;
+            if (IsSet(q.Stage) && (r.DaoStage ?? string.Empty) != q.Stage) return false;
+            if (IsSet(q.ProjectMaster))
+            {
+                if (q.ProjectMaster == "none")
+                {
+                    if (!string.IsNullOrEmpty(r.ProjectMasterId)) return false;
+                }
+                else if (r.ProjectMasterId != q.ProjectMaster) return false;
+            }
+            return true;
+        }
+
+        private static bool IsSet(string? filter) => !string.IsNullOrEmpty(filter) && filter != "all";
+
+        private async Task<List<ProjectSummaryDto>> WithDocumentCountsAsync(List<ProjectSummaryDto> summaryDtos)
+        {
+            // Get document counts for every project's DAO in one query (was one query per project)
+            Dictionary<string, int> documentCounts;
+            try
+            {
+                documentCounts = await _documentService.GetDaoDocumentCountsAsync(summaryDtos.Select(s => s.Id));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to get documents counts for {ProjectCount} projects, using default value", summaryDtos.Count);
+                documentCounts = new Dictionary<string, int>();
+            }
+            foreach (var summary in summaryDtos)
+            {
+                summary.Dao.DocumentsCount = summary.Id != null && documentCounts.TryGetValue(summary.Id, out var count) ? count : 0;
+            }
+            return summaryDtos;
         }
 
         public async Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(

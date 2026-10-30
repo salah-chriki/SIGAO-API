@@ -222,8 +222,10 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Without query parameters: the full list, unchanged. With any of them: { items, total }, filtered and
+        // paged on the server the way the /daos page filters (perf/adr/0002, perf/contract/README.md).
         [HttpGet("summary")]
-        public async Task<IActionResult> GetProjectsSummary()
+        public async Task<IActionResult> GetProjectsSummary([FromQuery] ProjectSummaryQuery query)
         {
             try
             {
@@ -232,6 +234,12 @@ namespace sigao.api.Controllers
                 // Get current user role to determine access level
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                if (!query.IsEmpty)
+                {
+                    return Ok(await _projectService.GetProjectsSummaryPageAsync(
+                        currentUserRole == "Admin" ? null : currentUserId ?? "", query));
+                }
 
                 IEnumerable<ProjectSummaryDto> projectsSummary;
 
@@ -254,6 +262,24 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving projects summary");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
+        // Values present in the user's summary, for the /daos filter dropdowns (perf/adr/0002)
+        [HttpGet("summary/facets")]
+        public async Task<IActionResult> GetProjectsSummaryFacets()
+        {
+            try
+            {
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                return Ok(await _projectService.GetProjectsSummaryFacetsAsync(
+                    currentUserRole == "Admin" ? null : currentUserId ?? ""));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving projects summary facets");
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
