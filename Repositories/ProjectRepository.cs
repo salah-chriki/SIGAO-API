@@ -16,19 +16,39 @@ namespace sigao.api.Repositories
 
         public override async Task<IEnumerable<Project>> GetAllAsync()
         {
-            return await _dbSet
+            var projects = await _dbSet
                 .Include("ProjectMaster")
                 .Include("Dao")
                 .Include(p => p.Dao.Lots.OrderBy(l => l.CreatedAt))
                 .Include("Dao.Lots.Bids")
                 .Include("Dao.Lots.Market")
-                .Include(p => p.History.OrderByDescending(h => h.CreatedAt))
-                .Include("History.User")
                 .Include("Initiator")
                 .Include("Direction")
                 .Include("Division")
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
+            await LoadHistoryAsync(projects, allProjects: true);
+            return projects;
+        }
+
+        // History (with each entry's User) is loaded by its own query instead of an Include. As a split
+        // query, EF re-joins the whole parent chain and sorts the joined rows, which made SQL Server ask
+        // for a ~2 GB memory grant at 50k history rows and starve every other query (perf/FIXES.md, L2).
+        // The projects are tracked, so EF fixes up project.History; the order matches the old Include.
+        private async Task LoadHistoryAsync(List<Project> projects, bool allProjects)
+        {
+            if (projects.Count == 0) return;
+
+            var query = _context.ProjectHistories.Include(h => h.User).AsQueryable();
+            if (!allProjects)
+            {
+                var projectIds = projects.Select(p => p.Id).ToList();
+                query = query.Where(h => h.ProjectId != null && projectIds.Contains(h.ProjectId));
+            }
+            await query.LoadAsync();
+
+            foreach (var project in projects)
+                project.History = project.History.OrderByDescending(h => h.CreatedAt).ToList();
         }
 
         public async Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis()
@@ -187,7 +207,7 @@ namespace sigao.api.Repositories
                 (divisionIds.Any() && p.DivisionId != null &&
                  divisionIds.Contains(p.DivisionId)));
 
-            return await query
+            var projects = await query
                 .Include("ProjectMaster")
                 .Include("Dao")
                 .Include(p => p.Dao.Lots.OrderBy(l => l.CreatedAt))
@@ -196,10 +216,10 @@ namespace sigao.api.Repositories
                 .Include("Initiator")
                 .Include("Division")
                 .Include("Direction")
-                .Include(p => p.History.OrderByDescending(h => h.CreatedAt))
-                .Include("History.User")
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
+            await LoadHistoryAsync(projects, allProjects: false);
+            return projects;
         }
     }
 }
