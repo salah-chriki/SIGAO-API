@@ -45,6 +45,7 @@ if (!label || !PASSWORD) {
 }
 const REPS = Number(repsArg ?? 5);
 const JOURNEYS = (journeysArg ?? 'J1,J2,J3,J4').split(',');
+const ROLES = process.env.ROLES ? process.env.ROLES.split(',') : null;  // e.g. ROLES=ADMIN to measure one role
 const outDir = path.join(perfDir, 'raw/journeys', label);
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -235,7 +236,7 @@ function plan() {
     ...['ADMIN', 'SM', 'ST'].map(role => ({ journey: 'J2', role })),
     { journey: 'J3', role: 'SM', targets: smTargets },
     { journey: 'J4', role: 'ST', targets: stTargets },
-  ].filter(p => JOURNEYS.includes(p.journey));
+  ].filter(p => JOURNEYS.includes(p.journey) && (!ROLES || ROLES.includes(p.role)));
 }
 
 const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] });

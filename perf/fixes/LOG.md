@@ -24,7 +24,8 @@ Two runs per fix. Columns are p95 and req/s at 50 VUs, then per-endpoint p95 for
 | **L3** narrow root projects query; references loaded by their own queries | 61743eb | 152/152 identical | **282** (289, 275) | 133.8 | projects 580–588, summary 509–588, my-notifications 509–548 | **kept**: outside the noise band in both runs |
 | L3 refinement: track only the referenced users/directions/divisions/masters (as the Includes did) | 37ea44e | 152/152 identical | 296 (1 run) | 133.8 | — | **kept**: correctness; no change beyond noise |
 | **L1** id-only access checks for `my-notifications` and non-admin `recent-history` | d71eac8 | 152/152 identical | **167** (163, 170) | 146.1 | my-notifications **59–60**, recent-history 321–326, projects 475–492, summary 406–465 | **kept**: outside noise in both runs |
-| **L2** `/projects/summary` from one projection query + lot budgets instead of the full graph | *this commit* | 152/152 identical | **120** (120, 120) | 147.4 | summary **58–59**, projects 445–471, my-notifications 49–50, recent-history 273–423 | **kept**: outside noise in both runs |
+| **L2** `/projects/summary` from one projection query + lot budgets instead of the full graph | 490c876 | 152/152 identical | **120** (120, 120) | 147.4 | summary **58–59**, projects 445–471, my-notifications 49–50, recent-history 273–423 | **kept**: outside noise in both runs |
+| L5 compact JSON (`WriteIndented = false`) | — | 152/152 identical (bytes −30 %) | 130 (130, 131) | 147.8 | — | **reverted**: no gain beyond noise, at the API or in the Admin browser journeys (see below) |
 
 ### L3 details
 
@@ -51,3 +52,10 @@ L3 first loaded every Direction and Division (and, for Admin, every User and Pro
 - The null fallbacks are unchanged (`""`, `0`, `DateTime.MinValue`) and live in `ProjectMapper.ToProjectSummaryDto`. The entity-based summary mapper had no other callers and was removed.
 - Isolated, Admin `summary` takes **0.10–0.15 s** (was 1.74–1.94 s), and the busiest SM's takes ~25 ms (`raw/load/l2-isolated-summary.txt`).
 - At 50 VUs: API CPU ~3.5 cores (was ~4.4), allocation ~635 MB/s (was ~765), GC pause ~11 % (was ~14 %).
+
+### L5 (reverted)
+
+- **Content and size.** Equivalent (parsed JSON identical); bytes fell 30 % across the 152 responses, and Admin `/projects` went from 121.3 MB to 84.6 MB.
+- **API at 50 VUs.** p95 130 / 131 ms vs 120 / 120 ms on L2: within noise. k6 discards bodies, and loopback transfer is cheap.
+- **Admin J1/J2 in the browser** (`raw/journeys/l2-admin`, `raw/journeys/l5-admin`, bench API, 5 reps each). The Admin `projects` Server Action is **bimodal on both builds**: either ~3.8–4.0 s or ~4.8–5.0 s per run. Medians depend on which mode the runs land in: L2 `/daos` 8,636 ms (3 of 5 slow) vs L5 6,864 ms (all fast). Comparing fast-mode runs only, `projects` takes 3.83–3.97 s on L2 and 3.72–4.07 s on L5: **no difference**. Whitespace only affects text transfer and `JSON.parse`. The dominant costs are EF materialisation, RSC encoding of the parsed object in Node, and client decoding, none of which depend on whitespace.
+- **Revisit with S1.** It would matter if the API and Next.js sit on separate machines with a slow link between them.
