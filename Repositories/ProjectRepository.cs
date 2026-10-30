@@ -239,22 +239,9 @@ namespace sigao.api.Repositories
         
         public async Task<IEnumerable<Project>> GetByUserAccessAsync(string userId)
         {
-            // Get user access lists using shared helper
-            var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
-
-             // If user has no access at all, return empty list
-            if (!directionIds.Any() && !divisionIds.Any())
+            var query = await AccessibleProjectsAsync(userId);
+            if (query == null)
                 return new List<Project>();
-
-            // Build query with OR conditions for direction-level access and division-level access
-            var query = _dbSet.AsQueryable();
-
-            // Apply OR condition: user can access projects through either directions OR divisions
-            query = query.Where(p =>
-                (directionIds.Any() && p.DirectionId != null &&
-                 directionIds.Contains(p.DirectionId)) ||
-                (divisionIds.Any() && p.DivisionId != null &&
-                 divisionIds.Contains(p.DivisionId)));
 
             var projects = await query
                 .OrderByDescending(p => p.CreatedAt)
@@ -263,6 +250,43 @@ namespace sigao.api.Repositories
             await LoadLotsAsync(projects, allProjects: false);
             await LoadHistoryAsync(projects, allProjects: false);
             return projects;
+        }
+
+        // Same scope as GetByUserAccessAsync, ids only. Callers that only need to know which projects a user
+        // may see used to load the whole project graph (lots, bids, history) for it (perf/fixes/LOG.md, L1).
+        public async Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId)
+        {
+            var query = await AccessibleProjectsAsync(userId);
+            if (query == null)
+                return new HashSet<string>();
+
+            return (await query.Select(p => p.Id).ToListAsync()).ToHashSet();
+        }
+
+        // Tracks the DAOs of these projects so EF fixes up Project.Dao on projects already tracked in this
+        // context. Mappers read Project.Dao.Title through notifications and history entries whose queries
+        // don't include it; the full project graph load used to provide it as a side effect.
+        public async Task LoadDaosAsync(IEnumerable<string> projectIds)
+        {
+            var ids = projectIds.Distinct().ToList();
+            if (ids.Count == 0) return;
+
+            await _context.Daos.Where(d => ids.Contains(d.ProjectId)).LoadAsync();
+        }
+
+        // Projects a user can access through their direction-level or division-level access rows,
+        // or null when the user has no access at all.
+        private async Task<IQueryable<Project>?> AccessibleProjectsAsync(string userId)
+        {
+            var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
+            if (!directionIds.Any() && !divisionIds.Any())
+                return null;
+
+            return _dbSet.Where(p =>
+                (directionIds.Any() && p.DirectionId != null &&
+                 directionIds.Contains(p.DirectionId)) ||
+                (divisionIds.Any() && p.DivisionId != null &&
+                 divisionIds.Contains(p.DivisionId)));
         }
     }
 }

@@ -14,5 +14,7 @@ namespace sigao.api.Interfaces
         Task<Project?> GetWithDetailsAsync(string id);
         Task<IEnumerable<Project>> GetByDirectionAndDivisionAsync(string directionId, string divisionId);
         Task<IEnumerable<Project>> GetByUserAccessAsync(string userId);
+        Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId);
+        Task LoadDaosAsync(IEnumerable<string> projectIds);
     }
 }

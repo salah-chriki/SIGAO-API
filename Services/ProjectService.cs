@@ -462,9 +462,11 @@ namespace sigao.api.Services
             // Get recent history entries and filter by user's project access
             var historyAll = await _historyService.GetRecentHistory(limit * 5); // fetch more, then filter
 
-            var accessibleProjects = (await _repository.GetByUserAccessAsync(userId)).Select(p => p.Id).ToHashSet();
+            var accessibleProjects = await _repository.GetAccessibleProjectIdsAsync(userId);
 
-            var filtered = historyAll.Where(h => h.ProjectId != null && accessibleProjects.Contains(h.ProjectId)).OrderByDescending(h => h.CreatedAt).Take(limit);
+            var filtered = historyAll.Where(h => h.ProjectId != null && accessibleProjects.Contains(h.ProjectId)).OrderByDescending(h => h.CreatedAt).Take(limit).ToList();
+            // The DTO's ProjectName is history.Project.Dao.Title, which the history query doesn't include
+            await _repository.LoadDaosAsync(filtered.Select(h => h.ProjectId!));
 
             return ProjectHistoryMapper.ToDtos(filtered);
         }

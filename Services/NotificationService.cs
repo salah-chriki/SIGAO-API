@@ -129,8 +129,9 @@ namespace sigao.api.Services
             var notifications = await GetByUserAsync(userId);
 
             // Get projects the user has access to
-            var accessibleProjects = await _projectRepository.GetByUserAccessAsync(userId);
-            var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
+            var accessibleProjectIds = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
+            // The DTO's ProjectName is notification.Project.Dao.Title, which the notifications query doesn't include
+            await _projectRepository.LoadDaosAsync(accessibleProjectIds);
 
             // Filter notifications by accessible projects
             return notifications.Where(n => 
