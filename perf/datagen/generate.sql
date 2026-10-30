@@ -100,7 +100,9 @@ INSERT Users (Id, FullName, Email, PasswordHash, Role, IsActive, DirectionId, Di
               PasswordResetToken, PasswordResetTokenExpiry, CreatedAt, UpdatedAt)
 SELECT UserId, FullName, Email, @pwdHash, Role, 1, DirectionId, DivisionId, NULL,
        0, NULL, SYSUTCDATETIME(), 0,      -- password freshly "changed" so the 30-day expiry never kicks in during a run
-       NULL, NULL, DATEADD(day, -@spanDays, @anchor), DATEADD(day, -@spanDays, @anchor)
+       -- one second apart: users are listed by UpdatedAt, so equal stamps would make that order plan-dependent
+       NULL, NULL, DATEADD(second, -CAST(ROW_NUMBER() OVER (ORDER BY UserId) AS int), DATEADD(day, -@spanDays, @anchor)),
+       DATEADD(second, -CAST(ROW_NUMBER() OVER (ORDER BY UserId) AS int), DATEADD(day, -@spanDays, @anchor))
 FROM #u;
 
 INSERT UserProjectAccess (Id, UserId, DirectionId, DivisionId, CreatedAt, UpdatedAt)
@@ -152,6 +154,11 @@ JOIN #w pl ON pl.list = 'place' AND pl.i = 1 + CAST(FLOOR(r.r9 * @nPlace) AS int
 WHERE n.n <= @nMasters;
 CREATE UNIQUE CLUSTERED INDEX ix_m ON #m(k);
 
+-- Unique CreatedAt (see the same step for history below): lists are ordered by CreatedAt alone, so ties
+-- would make response order depend on the query plan and break the equivalence harness.
+WITH t AS (SELECT CreatedAt, rn = ROW_NUMBER() OVER (PARTITION BY CreatedAt ORDER BY k) FROM #m)
+UPDATE t SET CreatedAt = DATEADD(millisecond, -(rn - 1), CreatedAt) WHERE rn > 1;
+
 INSERT ProjectMasters (Id, Identifier, Title, Description, DivisionId, Priority, ExpectedLaunchDate, Nature, PassationMode, IsPpm, CreatedAt, UpdatedAt)
 SELECT MasterId, CONCAT(DirAbbr, N'-', DivAbbr, N'-', RIGHT(CONCAT('000000', k), 6)), Title,
        CONCAT(N'Projet cadre : ', Title, N'. Programme prévisionnel des marchés de la division ', DivAbbr, N'.'),
@@ -187,6 +194,10 @@ CROSS APPLY (SELECT prog = DATEDIFF(day, c.CreatedAt, @anchor) / 200.0 * (0.4 + 
 WHERE n.n <= @nProjects;
 CREATE UNIQUE CLUSTERED INDEX ix_p ON #p(k);
 CREATE UNIQUE INDEX ix_p_id ON #p(ProjectId);
+
+-- Unique CreatedAt: ~270 projects are capped at @anchor, and "newest first" among them would depend on the plan
+WITH t AS (SELECT CreatedAt, rn = ROW_NUMBER() OVER (PARTITION BY CreatedAt ORDER BY k) FROM #p)
+UPDATE t SET CreatedAt = DATEADD(millisecond, -(rn - 1), CreatedAt) WHERE rn > 1;
 
 INSERT Projects (Id, ProjectMasterId, InitiatorId, DirectionId, DivisionId, CreatedAt, UpdatedAt)
 SELECT ProjectId, MasterId, InitiatorId, DirectionId, DivisionId, CreatedAt, CreatedAt FROM #p;
@@ -418,6 +429,12 @@ JOIN #pr act ON act.ProjectId = a.ProjectId AND act.Role = ma.ActorRole
 LEFT JOIN #pr nt ON nt.ProjectId = a.ProjectId AND nt.Role = ma.NotifyRole;
 
 UPDATE #h SET Ts = @anchor WHERE Ts > @anchor;
+
+-- Make every history timestamp unique (real ones are sub-millisecond apart; ties here come from minute
+-- rounding and the anchor cap). The API orders history by timestamp alone, so ties would make response
+-- order nondeterministic and the equivalence harness (scripts/api_snapshot.py) flaky.
+WITH t AS (SELECT Ts, rn = ROW_NUMBER() OVER (PARTITION BY Ts ORDER BY HistId) FROM #h)
+UPDATE t SET Ts = DATEADD(millisecond, rn - 1, Ts) WHERE rn > 1;
 
 INSERT ProjectHistories (Id, Timestamp, ProjectId, UserId, Action, Stage, ActionDate, Details, EndDate, CreatedAt, UpdatedAt, MarketId)
 SELECT HistId, Ts, ProjectId, ActorId, Action, Stage, Ts, Details, NULL, Ts, Ts, MarketId FROM #h;

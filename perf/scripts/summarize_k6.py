@@ -11,13 +11,14 @@ import csv
 import datetime as dt
 import gzip
 import io
+import os
 import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from stats import pct  # noqa: E402
 
-STEPS = [1, 5, 10, 20, 35, 50, 75, 100]
+STEPS = [int(s) for s in os.environ.get("STEPS", "1,5,10,20,35,50,75,100").split(",")]  # same env var as k6-stepped.js
 PLATEAU_SKIP_S = 15  # ignore each step's ramp
 
 

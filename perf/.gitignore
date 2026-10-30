@@ -12,3 +12,4 @@ dotnet.csv
 raw/journeys/*/J*-*.json
 raw/architecture/web-deps.json
 load/users.json
+raw/load/*/os.csv

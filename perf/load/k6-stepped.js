@@ -37,6 +37,9 @@ export const options = {
     },
   },
   setupTimeout: '300s',
+  // Same page/think-time sequence every run: unseeded, run-to-run p95 at 50 VUs spread 365–672 ms
+  // depending on how often the Admin VU drew its 121 MB pages (perf/raw/load/head-noise-*).
+  randomSeed: Number(__ENV.SEED || 1),
   summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max'],
   discardResponseBodies: true,
 };
