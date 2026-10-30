@@ -1,0 +1,4 @@
+perf.sm.0017@sigao.test      unread=  68 bytes=   36,569    146 ms | equals my-notifications filtered: True | DB count 68: True | all have projectName: True
+perf.st.0064@sigao.test      unread=  33 bytes=   17,676     44 ms | equals my-notifications filtered: True | DB count 33: True | all have projectName: True
+perf.ce.0008@sigao.test      unread=   1 bytes=      569     42 ms | equals my-notifications filtered: True | DB count 1: True | all have projectName: True
+admin@onssa.gov.ma           unread=   0 bytes=        2      3 ms | equals my-notifications filtered: True | DB count 0: True | all have projectName: True

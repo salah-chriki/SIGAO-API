@@ -13,7 +13,7 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<NotificationDto>> GetByUserWithProjectAccessAsync(string userId);
         Task<IEnumerable<Notification>> GetByProjectAsync(string projectId);
         Task<IEnumerable<Notification>> GetUnreadByUserAsync(string userId);
-        Task<IEnumerable<Notification>> GetUnreadByUserWithProjectAccessAsync(string userId);
+        Task<IEnumerable<NotificationDto>> GetUnreadByUserWithProjectAccessAsync(string userId);
         Task MarkAsReadAsync(string id);
         Task MarkAllAsReadByUserAsync(string userId);
     }

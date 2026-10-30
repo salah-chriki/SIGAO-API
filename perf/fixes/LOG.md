@@ -27,6 +27,7 @@ Two runs per fix. Columns are p95 and req/s at 50 VUs, then per-endpoint p95 for
 | **L2** `/projects/summary` from one projection query + lot budgets instead of the full graph | 490c876 | 152/152 identical | **120** (120, 120) | 147.4 | summary **58–59**, projects 445–471, my-notifications 49–50, recent-history 273–423 | **kept**: outside noise in both runs |
 | L5 compact JSON (`WriteIndented = false`) | — | 152/152 identical (bytes −30 %) | 130 (130, 131) | 147.8 | — | **reverted**: no gain beyond noise, at the API or in the Admin browser journeys (see below) |
 | **L8** `/daos` table follows the filters via `useDeferredValue` (SIGAO-3) | SIGAO-3 e98d501 | final UI unchanged; Vitest + e2e gate | INP SM **32** (was 80), ST 48 (was 56), Admin 752 (was 720) | — | J2 `/daos` only | **kept**: SM gain beyond noise, no regressions; Admin INP **not** fixed (see below) |
+| **Unread** `my-notifications/unread` returns the unread subset of `my-notifications` (approved contract change) | *this commit* | other 152 responses identical; new output = `my-notifications` filtered to unread, count = DB count (4 users) | — | — | busiest SM: **585 MB / 821 ms → 36.6 KB / 146 ms** | **kept** (approved in the Phase 0 addendum) |
 | L7 dedupe `password-status` | — | — | — | — | — | **not applied**: calls are 3–6 ms and mostly overlap others; no budget affected |
 | L6 indexes on `Notifications(UserId)`, `Projects(DivisionId/DirectionId)` | — | — | — | — | — | **not applied**: after L1 `my-notifications` p95 is 50–60 ms and API p95 120 ms (budget 300); revisit if growth pushes it back |
 | L4 no-tracking read paths | — | — | — | — | — | **not applied**: the repositories rely on tracking fix-up (lots, history, and the DAO titles found in L1); risk without a budget need |
@@ -79,3 +80,10 @@ L3 first loaded every Direction and Division (and, for Admin, every User and Pro
 Deferring moves the cost; it doesn't remove it. Reaching ≤ 200 ms for Admin means rendering fewer DOM rows, by either:
 - **virtualising the table.** This is local: the table already sits in a fixed-height scroll area. But it adds a dependency and changes the DOM (find-in-page, row-counting tests).
 - **filtering and paging on the server.** This is part of S2.
+
+### `my-notifications/unread`
+
+- **Before:** the endpoint returned the `Notification` entities themselves, after loading the user's whole project graph into the same context to check access. Each notification therefore serialised its project with DAO, lots, bids and history.
+- **Now:** it returns the unread subset of `my-notifications` (`NotificationDto`), with the same access filter, actor and project names, and newest-first order.
+- **Contract change**, approved: nothing in the UI uses this endpoint (`raw/unread-fix-check.txt`).
+- **Test gate:** Playwright was not re-run for this commit. A parallel session was using the e2e suite and the shared servers, and the e2e suite doesn't reach this endpoint.

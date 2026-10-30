@@ -140,20 +140,13 @@ namespace sigao.api.Services
             );
         }
 
-        public async Task<IEnumerable<Notification>> GetUnreadByUserWithProjectAccessAsync(string userId)
+        // The unread subset of my-notifications. It used to return the notification entities themselves, after
+        // loading the user's whole project graph into the same context to check access, so each notification
+        // serialised its project with DAO, lots, bids and history: 585 MB for a busy SM (perf/fixes/LOG.md).
+        public async Task<IEnumerable<NotificationDto>> GetUnreadByUserWithProjectAccessAsync(string userId)
         {
-            // Get user's unread notifications
-            var notifications = await GetUnreadByUserAsync(userId);
-
-            // Get projects the user has access to
-            var accessibleProjects = await _projectRepository.GetByUserAccessAsync(userId);
-            var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
-
-            // Filter notifications by accessible projects
-            return notifications.Where(n => 
-                n.ProjectId == null || // Keep notifications not tied to any project
-                accessibleProjectIds.Contains(n.ProjectId)
-            );
+            var notifications = await GetByUserWithProjectAccessAsync(userId);
+            return notifications.Where(n => !n.IsRead);
         }
 
         public async Task MarkAsReadAsync(string id)
