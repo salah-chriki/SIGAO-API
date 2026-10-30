@@ -46,6 +46,8 @@ if (!label || !PASSWORD) {
 const REPS = Number(repsArg ?? 5);
 const JOURNEYS = (journeysArg ?? 'J1,J2,J3,J4').split(',');
 const ROLES = process.env.ROLES ? process.env.ROLES.split(',') : null;  // e.g. ROLES=ADMIN to measure one role
+// e.g. FLAGS='{"PER_VIEW_DATA":true}': feature flags for this browser (window.__SIGAO_FLAGS__), so one build serves both paths
+const FLAGS = process.env.FLAGS ? JSON.parse(process.env.FLAGS) : null;
 const outDir = path.join(perfDir, 'raw/journeys', label);
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -249,6 +251,7 @@ for (const p of plan()) {
     const target = p.targets?.[rep];
     if (p.targets && !target) { console.warn(`${p.journey}/${p.role}: no target DAO for rep ${rep}`); break; }
     const context = await browser.newContext(p.journey === 'J1' ? {} : { storageState: storageState(tokens[p.role]) });
+    if (FLAGS) await context.addInitScript(flags => { window.__SIGAO_FLAGS__ = flags; }, FLAGS);
     await context.addInitScript(OBSERVERS);
     const page = await context.newPage();
     const run = new Run(page, `${p.journey}-${p.role}`);
@@ -268,7 +271,7 @@ for (const p of plan()) {
       fs.writeFileSync(`${tracePath}.gz`, zlib.gzipSync(fs.readFileSync(tracePath)));
       fs.unlinkSync(tracePath);
     }
-    const result = { journey: p.journey, role: p.role, rep, warmup: rep === 0, target: target ?? null, startedAt: t0,
+    const result = { journey: p.journey, role: p.role, rep, warmup: rep === 0, flags: FLAGS, target: target ?? null, startedAt: t0,
       error, steps: run.steps, vitalsAfterLoad: run.vitalsAfterLoad ?? null, vitals, requests: run.requests.sort((a, b) => a.start - b.start) };
     fs.writeFileSync(path.join(outDir, `${p.journey}-${p.role}-${rep}.json`), JSON.stringify(result, null, 1));
     console.log(`${p.journey} ${p.role} rep ${rep}: ${error ? 'ERROR ' + error.split('\n')[0] : run.steps.map(s => `${s.name}=${s.ms}ms`).join(' ')}`);

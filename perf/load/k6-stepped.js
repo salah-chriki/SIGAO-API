@@ -87,9 +87,14 @@ function run(batch) {
 
 // Hard page load bootstrap, as observed: validate → password-status → directions → divisions → users →
 // projects, then projectMasters ∥ notifications. Sequential calls are sequential here too.
-function bootstrap(slot) {
+// PER_VIEW_DATA=1 models ADR 0002 step 1 on the /daos page view (other page views load the same data either way:
+// with the flag, dashboards and the detail page fetch the project list themselves instead of at start-up)
+const PER_VIEW_DATA = __ENV.PER_VIEW_DATA === '1';
+
+function bootstrap(slot, withProjects = true) {
   for (const [p, n] of [['auth/validate', 'validate'], ['auth/password-status', 'password-status'],
                         ['directions', 'directions'], ['divisions', 'divisions'], ['users', 'users'], ['projects', 'projects']]) {
+    if (p === 'projects' && !withProjects) continue;
     run([get(slot, p, n)]);
   }
   run([get(slot, 'projectMasters', 'projectMasters'), get(slot, 'notifications/my-notifications', 'my-notifications')]);
@@ -104,6 +109,14 @@ const pages = {
     }
   },
   daos(slot) {
+    if (PER_VIEW_DATA) {
+      // perf/adr/0002 step 1: no project list at start-up on a hard load; one page of the summary + facets
+      bootstrap(slot, false);
+      run([get(slot, 'auth/password-status', 'password-status'),
+           get(slot, 'projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=50', 'summary-page'),
+           get(slot, 'projects/summary/facets', 'summary-facets')]);
+      return;
+    }
     bootstrap(slot);
     run([get(slot, 'auth/password-status', 'password-status'), get(slot, 'projects/summary', 'summary')]);
   },
