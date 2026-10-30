@@ -309,18 +309,20 @@ namespace sigao.api.Services
 
                 var summaryDtos = ProjectMapper.ToProjectSummaryDtos(projects).ToList();
 
-                // Get document counts for each project's DAO
+                // Get document counts for every project's DAO in one query (was one query per project)
+                Dictionary<string, int> documentCounts;
+                try
+                {
+                    documentCounts = await _documentService.GetDaoDocumentCountsAsync(summaryDtos.Select(s => s.Id));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to get documents counts for {ProjectCount} projects, using default value", summaryDtos.Count);
+                    documentCounts = new Dictionary<string, int>();
+                }
                 foreach (var summary in summaryDtos)
                 {
-                    try
-                    {
-                        summary.Dao.DocumentsCount = await _documentService.GetDaoDocumentCountAsync(summary.Id);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to get documents count for project {ProjectId}, using default value", summary.Id);
-                        summary.Dao.DocumentsCount = 0;
-                    }
+                    summary.Dao.DocumentsCount = summary.Id != null && documentCounts.TryGetValue(summary.Id, out var count) ? count : 0;
                 }
 
                 return summaryDtos;

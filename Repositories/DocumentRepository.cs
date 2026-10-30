@@ -179,6 +179,41 @@ namespace sigao.api.Repositories
         }
 
         /// <summary>
+        /// Gets the Dao document count for many projects in one query (same rule as GetDaoDocumentCountAsync).
+        /// Projects without documents are absent from the result. Keys compare case-insensitively, like the
+        /// database collation the single-project query relied on.
+        /// </summary>
+        public async Task<Dictionary<string, int>> GetDaoDocumentCountsAsync(IEnumerable<string> projectIds)
+        {
+            var ids = projectIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
+            if (ids.Count == 0)
+            {
+                return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            try
+            {
+                var counts = await _dbSet
+                    .Where(d => d.DocumentableType == nameof(Dao) && ids.Contains(d.DocumentableId))
+                    .GroupBy(d => d.DocumentableId)
+                    .Select(g => new { ProjectId = g.Key, Count = g.Count() })
+                    .ToListAsync();
+
+                var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var c in counts)
+                {
+                    result[c.ProjectId] = result.GetValueOrDefault(c.ProjectId) + c.Count;
+                }
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting document counts for {ProjectCount} DAO projects", ids.Count);
+                throw new InvalidOperationException("Error getting document counts for DAO projects", ex);
+            }
+        }
+
+        /// <summary>
         /// Gets documents directly associated with a Project entity
         /// </summary>
         /// <param name="projectId">The project ID</param>

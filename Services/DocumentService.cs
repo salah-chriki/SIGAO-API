@@ -325,6 +325,16 @@ namespace sigao.api.Services
         }
 
         /// <summary>
+        /// Gets Dao document counts for many projects in one query; projects without documents are absent
+        /// </summary>
+        public async Task<Dictionary<string, int>> GetDaoDocumentCountsAsync(IEnumerable<string> projectIds)
+        {
+            var counts = await _documentRepository.GetDaoDocumentCountsAsync(projectIds);
+            _logger.LogInformation("Retrieved Dao document counts for {ProjectCount} projects", counts.Count);
+            return counts;
+        }
+
+        /// <summary>
         /// Gets documents directly associated with a Project entity
         /// </summary>
         /// <param name="projectId">The project ID</param>
