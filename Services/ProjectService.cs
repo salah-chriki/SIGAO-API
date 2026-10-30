@@ -297,17 +297,8 @@ namespace sigao.api.Services
         {
             try
             {
-                IEnumerable<Project> projects;
-                if (string.IsNullOrWhiteSpace(userId))
-                {
-                    projects = await _repository.GetAllAsync();
-                }
-                else
-                {
-                    projects = await _repository.GetByUserAccessAsync(userId);
-                }
-
-                var summaryDtos = ProjectMapper.ToProjectSummaryDtos(projects).ToList();
+                var rows = await _repository.GetSummaryRowsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+                var summaryDtos = rows.Select(ProjectMapper.ToProjectSummaryDto).ToList();
 
                 // Get document counts for every project's DAO in one query (was one query per project)
                 Dictionary<string, int> documentCounts;

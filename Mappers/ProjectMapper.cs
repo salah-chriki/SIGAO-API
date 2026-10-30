@@ -256,49 +256,43 @@ namespace sigao.api.Mappers
             return project;
         }
 
-        public static ProjectSummaryDto ToAProjectSummaryDto(Project project)
+        public static ProjectSummaryDto ToProjectSummaryDto(ProjectSummaryRow row)
         {
-            if (project == null) throw new ArgumentNullException(nameof(project));
-
+            var hasDao = row.DaoId != null;
             return new ProjectSummaryDto
             {
-                Id = project.Id,
-                Name = project.Dao?.Title ?? string.Empty,
-                InitiatorId = project.InitiatorId ?? string.Empty,
+                Id = row.Id,
+                Name = row.DaoTitle ?? string.Empty,
+                InitiatorId = row.InitiatorId ?? string.Empty,
                 Initiator = new
                 {
-                    Name = project.Initiator?.FullName ?? string.Empty,
-                    Role = project.Initiator?.Role ?? string.Empty
+                    Name = row.InitiatorName ?? string.Empty,
+                    Role = row.InitiatorRole ?? string.Empty
                 },
-                DirectionId = project.DirectionId ?? string.Empty,
-                DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty,
-                DivisionId = project.DivisionId ?? string.Empty,
-                DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty,
-                Stage = project.Dao?.Stage ?? string.Empty,
-                CreatedAt = project.CreatedAt,
-                UpdatedAt = project.UpdatedAt,
-                ProjectMasterId = project.ProjectMasterId,
+                DirectionId = row.DirectionId ?? string.Empty,
+                DirectionAbbreviation = row.DirectionAbbreviation ?? string.Empty,
+                DivisionId = row.DivisionId ?? string.Empty,
+                DivisionAbbreviation = row.DivisionAbbreviation ?? string.Empty,
+                Stage = row.DaoStage ?? string.Empty,
+                CreatedAt = row.CreatedAt,
+                UpdatedAt = row.UpdatedAt,
+                ProjectMasterId = row.ProjectMasterId,
                 ProjectMaster = new
                 {
-                    Id = project.ProjectMaster?.Id ?? string.Empty,
-                    Title = project.ProjectMaster?.Title ?? string.Empty
+                    Id = row.MasterId ?? string.Empty,
+                    Title = row.MasterTitle ?? string.Empty
                 },
                 Dao = new DaoSummaryDto
                 {
-                    Reference = project.Dao?.Reference,
-                    EstimatedBudget = project.Dao?.Lots?.Sum(l => l.EstimatedBudget) ?? 0,
-                    ExpectedLaunchDate = project.Dao?.ExpectedLaunchDate ?? DateTime.MinValue,
+                    Reference = row.DaoReference,
+                    EstimatedBudget = hasDao ? row.LotBudgets.Sum() : 0,
+                    ExpectedLaunchDate = row.DaoExpectedLaunchDate ?? DateTime.MinValue,
                     DocumentsCount = 0,
-                    LotsCount = project.Dao?.Lots?.Count() ?? 0
+                    LotsCount = hasDao ? row.LotBudgets.Count : 0
                 },
                 AwardedBid = null, // TODO: Get from Lot.AwardedBidId after multi-lot implementation
                 Execution = null // TODO: Add execution status when Execution model is implemented
             };
-        }
-
-        public static IEnumerable<ProjectSummaryDto> ToProjectSummaryDtos(IEnumerable<Project> projects)
-        {
-            return projects.Select(ToAProjectSummaryDto);
         }
 
         public static DirectionDaoSummaryDto ToDirectionDaoSummaryDto(Project project)

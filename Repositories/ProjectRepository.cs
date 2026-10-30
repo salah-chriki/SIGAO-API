@@ -252,6 +252,60 @@ namespace sigao.api.Repositories
             return projects;
         }
 
+        // The /projects/summary columns for all projects (userId null) or those the user can access, newest
+        // first. Reads ~20 columns and the lot budgets instead of the whole project graph (perf/fixes/LOG.md, L2).
+        public async Task<List<ProjectSummaryRow>> GetSummaryRowsAsync(string? userId)
+        {
+            var query = _dbSet.AsQueryable();
+            if (userId != null)
+            {
+                var accessible = await AccessibleProjectsAsync(userId);
+                if (accessible == null)
+                    return new List<ProjectSummaryRow>();
+                query = accessible;
+            }
+
+            var rows = await query.AsNoTracking()
+                .Select(p => new ProjectSummaryRow
+                {
+                    Id = p.Id,
+                    InitiatorId = p.InitiatorId,
+                    InitiatorName = p.Initiator != null ? p.Initiator.FullName : null,
+                    InitiatorRole = p.Initiator != null ? p.Initiator.Role : null,
+                    DirectionId = p.DirectionId,
+                    DirectionAbbreviation = p.Direction != null ? p.Direction.Abbreviation : null,
+                    DivisionId = p.DivisionId,
+                    DivisionAbbreviation = p.Division != null ? p.Division.Abbreviation : null,
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt,
+                    ProjectMasterId = p.ProjectMasterId,
+                    MasterId = p.ProjectMaster != null ? p.ProjectMaster.Id : null,
+                    MasterTitle = p.ProjectMaster != null ? p.ProjectMaster.Title : null,
+                    DaoId = p.Dao != null ? p.Dao.Id : null,
+                    DaoTitle = p.Dao != null ? p.Dao.Title : null,
+                    DaoStage = p.Dao != null ? p.Dao.Stage : null,
+                    DaoReference = p.Dao != null ? p.Dao.Reference : null,
+                    DaoExpectedLaunchDate = p.Dao != null ? p.Dao.ExpectedLaunchDate : null,
+                })
+                .ToListAsync();
+            // Ordered here rather than in SQL so the text columns stay out of a sort (and its memory grant)
+            rows = rows.OrderByDescending(r => r.CreatedAt).ToList();
+
+            var daoIds = rows.Where(r => r.DaoId != null).Select(r => r.DaoId!).ToList();
+            var lots = _context.Lots.AsNoTracking().AsQueryable();
+            if (userId != null)
+                lots = lots.Where(l => daoIds.Contains(l.DaoId));
+            var budgetsByDao = (await lots.Select(l => new { l.DaoId, l.EstimatedBudget }).ToListAsync())
+                .GroupBy(l => l.DaoId)
+                .ToDictionary(g => g.Key, g => g.Select(l => l.EstimatedBudget).ToList());
+            foreach (var row in rows)
+            {
+                if (row.DaoId != null && budgetsByDao.TryGetValue(row.DaoId, out var budgets))
+                    row.LotBudgets = budgets;
+            }
+            return rows;
+        }
+
         // Same scope as GetByUserAccessAsync, ids only. Callers that only need to know which projects a user
         // may see used to load the whole project graph (lots, bids, history) for it (perf/fixes/LOG.md, L1).
         public async Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId)
