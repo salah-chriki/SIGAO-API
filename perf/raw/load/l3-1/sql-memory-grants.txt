@@ -1,0 +1,7 @@
+execs|max_grant_mb|avg_grant_mb|avg_elapsed_ms|avg_cpu_ms|stmt
+-----|------------|------------|--------------|----------|----
+2492|11|11|16|7|SELECT [n].[Id], [n].[ActorId], [n].[CreatedAt], [n].[IsRead], [n].[Message], [n].[Project
+3659|5|5|141|65|SELECT [p].[Id], [p].[Action], [p].[ActionDate], [p].[CreatedAt], [p].[Details], [p].[EndD
+4934|3|3|4|2|SELECT [p].[Id], [p].[CreatedAt], [p].[DirectionId], [p].[DivisionId], [p].[InitiatorId], 
+2295|5|5|43|18|SELECT [p].[Id], [p].[Action], [p].[ActionDate], [p].[CreatedAt], [p].[Details], [p].[EndD
+1020|6|6|5|3|SELECT [p].[Id], [p].[CreatedAt], [p].[DirectionId], [p].[DivisionId], [p].[InitiatorId], 

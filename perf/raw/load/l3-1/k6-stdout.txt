@@ -1,0 +1,29 @@
+time="2026-10-30T20:37:32Z" level=warning msg="There were unknown fields in the options exported in the script" error="json: unknown field \"randomSeed\""
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 23574   120.862189/s
+    checks_succeeded...: 100.00% 23574 out of 23574
+    checks_failed......: 0.00%   0 out of 23574
+
+    ✓ status 2xx
+
+    HTTP
+    http_req_duration..............: med=3.28ms p(95)=282.68ms p(99)=609.86ms max=5.55s 
+      { expected_response:true }...: med=3.28ms p(95)=282.68ms p(99)=609.86ms max=5.55s 
+    http_req_failed................: 0.00% 0 out of 23624
+    http_reqs......................: 23624 121.118535/s
+
+    EXECUTION
+    iteration_duration.............: med=3.5s   p(95)=4.64s    p(99)=5.87s    max=12.07s
+    iterations.....................: 2459  12.607115/s
+    vus............................: 1     min=0          max=50
+    vus_max........................: 50    min=50         max=50
+
+    NETWORK
+    data_received..................: 14 GB 71 MB/s
+    data_sent......................: 20 MB 101 kB/s
+
+
+
