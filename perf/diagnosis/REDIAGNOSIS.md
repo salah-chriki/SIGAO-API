@@ -47,12 +47,12 @@
 |---|---|---|---|
 | L1, L2, L3 | full-graph loads where ids or summaries were enough; memory-grant queueing | LOCAL | **fixed** |
 | L8 | `/daos` input waits on the table render | LOCAL | partly fixed (SM/ST); Admin needs fewer DOM rows |
-| L8b (new) | virtualise the `/daos` table (it already sits in a fixed-height scroll area) | LOCAL, **needs your call** | adds a dependency (e.g. `@tanstack/react-virtual`) and changes the DOM: off-screen rows aren't in the page, which affects find-in-page and row-counting tests. Would likely bring Admin INP under 200 ms on its own |
+| L8b (new) | virtualise the `/daos` table (it already sits in a fixed-height scroll area) | LOCAL, **declined**: handle in ADR 0002 | adds a dependency (e.g. `@tanstack/react-virtual`) and changes the DOM: off-screen rows aren't in the page, which affects find-in-page and row-counting tests. Would likely bring Admin INP under 200 ms on its own |
 | **S1** | data path through Next.js Server Actions: queued one at a time, parsed and re-encoded as RSC in Node, decoded on the client main thread | STRUCTURAL | **open → ADR** |
 | **S2** | every page loads the user's whole project aggregate into a global store; views are derived client-side (Admin: 5,000 projects, 121 MB) | STRUCTURAL | **open → ADR** (the main cause of the remaining Admin time) |
 | **S3** | page-specific data waits for the global bootstrap (`withAuth`) | STRUCTURAL (follows from S2) | **open → same ADR as S2** |
-| S4 | CPU / SQL memory contention on one box | environmental | **no longer binding** at the target load (60 % machine CPU at 50 VUs); depends on production hardware |
-| `my-notifications/unread` | 585 MB response; not used by the UI | LOCAL | waiting on your answer (fix or remove) |
+| S4 | CPU / SQL memory contention on one box | environmental, **matches production** (one server, SQL Express) | not binding at the target load (60 % machine CPU at 50 VUs, SQL grants fixed by L3); the ADRs must not add load that competes on the same box |
+| `my-notifications/unread` | 585 MB response; not used by the UI | LOCAL | **approved: fix** (return `NotificationDto`s) |
 
 ## Proposed Phase 4 ADRs
 

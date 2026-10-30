@@ -41,3 +41,20 @@ Each figure is the median and p95 over repeated runs, with spread. A change coun
 - **Infrastructure:** no new infrastructure to operate (no Redis, no message queue, no CDN change). Only in-process cache and the existing SQL Server.
 - **Team:** small. Changes must stay readable for the existing team.
 - **Earlier work:** the perf commits already on `perf/optimization` in both repos count as part of the baseline. ADR 0001, the batched session bootstrap behind `SESSION_BOOTSTRAP` (off by default), will be measured both flag-off and flag-on.
+
+## Addendum: answers after Phase 3 (2026-10-30)
+
+- **J1 login → dashboard settled:** held to **2.5 s**, like LCP.
+- **Production** runs on **one server with SQL Server Express** (API, Next.js and SQL Server together), like this test machine. So the shared-CPU contention and Express's ~1.4 GB memory cap (S4) are real in production, and absolute numbers here are closer to production than first assumed. Hardware size still differs.
+- **Staleness tolerances:**
+
+  | Data | May be stale for |
+  |---|---|
+  | Workflow stage and approvals | never (always fresh) |
+  | Permissions and scope | until the next request |
+  | Dashboards (KPIs, summary, recent history) | 30–60 s |
+  | Notifications | a few seconds |
+  | Directions and divisions | minutes |
+
+- **`/notifications/my-notifications/unread`:** fix it. Return the same DTOs as `my-notifications`; the response shape changes, but the UI doesn't use it.
+- **Virtualising the Admin `/daos` table:** not as a local fix. Admin INP is handled in ADR 0002 (server-side filtering and paging).
