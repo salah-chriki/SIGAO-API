@@ -26,6 +26,10 @@ Two runs per fix. Columns are p95 and req/s at 50 VUs, then per-endpoint p95 for
 | **L1** id-only access checks for `my-notifications` and non-admin `recent-history` | d71eac8 | 152/152 identical | **167** (163, 170) | 146.1 | my-notifications **59–60**, recent-history 321–326, projects 475–492, summary 406–465 | **kept**: outside noise in both runs |
 | **L2** `/projects/summary` from one projection query + lot budgets instead of the full graph | 490c876 | 152/152 identical | **120** (120, 120) | 147.4 | summary **58–59**, projects 445–471, my-notifications 49–50, recent-history 273–423 | **kept**: outside noise in both runs |
 | L5 compact JSON (`WriteIndented = false`) | — | 152/152 identical (bytes −30 %) | 130 (130, 131) | 147.8 | — | **reverted**: no gain beyond noise, at the API or in the Admin browser journeys (see below) |
+| **L8** `/daos` table follows the filters via `useDeferredValue` (SIGAO-3) | SIGAO-3 e98d501 | final UI unchanged; Vitest + e2e gate | INP SM **32** (was 80), ST 48 (was 56), Admin 752 (was 720) | — | J2 `/daos` only | **kept**: SM gain beyond noise, no regressions; Admin INP **not** fixed (see below) |
+| L7 dedupe `password-status` | — | — | — | — | — | **not applied**: calls are 3–6 ms and mostly overlap others; no budget affected |
+| L6 indexes on `Notifications(UserId)`, `Projects(DivisionId/DirectionId)` | — | — | — | — | — | **not applied**: after L1 `my-notifications` p95 is 50–60 ms and API p95 120 ms (budget 300); revisit if growth pushes it back |
+| L4 no-tracking read paths | — | — | — | — | — | **not applied**: the repositories rely on tracking fix-up (lots, history, and the DAO titles found in L1); risk without a budget need |
 
 ### L3 details
 
@@ -59,3 +63,19 @@ L3 first loaded every Direction and Division (and, for Admin, every User and Pro
 - **API at 50 VUs.** p95 130 / 131 ms vs 120 / 120 ms on L2: within noise. k6 discards bodies, and loopback transfer is cheap.
 - **Admin J1/J2 in the browser** (`raw/journeys/l2-admin`, `raw/journeys/l5-admin`, bench API, 5 reps each). The Admin `projects` Server Action is **bimodal on both builds**: either ~3.8–4.0 s or ~4.8–5.0 s per run. Medians depend on which mode the runs land in: L2 `/daos` 8,636 ms (3 of 5 slow) vs L5 6,864 ms (all fast). Comparing fast-mode runs only, `projects` takes 3.83–3.97 s on L2 and 3.72–4.07 s on L5: **no difference**. Whitespace only affects text transfer and `JSON.parse`. The dominant costs are EF materialisation, RSC encoding of the parsed object in Node, and client decoding, none of which depend on whitespace.
 - **Revisit with S1.** It would matter if the API and Next.js sit on separate machines with a slow link between them.
+
+### L8 details (J2, 5 runs each, measured before and after on the same backend: `raw/journeys/pre-l8`, `raw/journeys/l8`)
+
+| Role | INP before | INP after |
+|---|---|---|
+| Admin | 720 / 752 | 752 / 832 |
+| SM | 80 / 88 | **32 / 40** |
+| ST | 56 / 72 | 48 / 56 |
+
+**Admin's per-interaction latencies explain why it didn't improve.**
+- **First interaction:** the click and first keystroke drop from ~750 to ~190 ms.
+- **Second keystroke:** it now takes 750–830 ms. The deferred render of the 5,000-row table is still one non-interruptible DOM commit (unmount, mount and ~700 ms of layout), and a keystroke 120 ms later waits for it.
+
+Deferring moves the cost; it doesn't remove it. Reaching ≤ 200 ms for Admin means rendering fewer DOM rows, by either:
+- **virtualising the table.** This is local: the table already sits in a fixed-height scroll area. But it adds a dependency and changes the DOM (find-in-page, row-counting tests).
+- **filtering and paging on the server.** This is part of S2.
