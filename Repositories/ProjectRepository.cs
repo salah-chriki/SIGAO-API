@@ -19,16 +19,40 @@ namespace sigao.api.Repositories
             var projects = await _dbSet
                 .Include("ProjectMaster")
                 .Include("Dao")
-                .Include(p => p.Dao.Lots.OrderBy(l => l.CreatedAt))
-                .Include("Dao.Lots.Bids")
-                .Include("Dao.Lots.Market")
                 .Include("Initiator")
                 .Include("Direction")
                 .Include("Division")
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
+            await LoadLotsAsync(projects, allProjects: true);
             await LoadHistoryAsync(projects, allProjects: true);
             return projects;
+        }
+
+        // Lots (with Market) and Bids are loaded by their own queries for the same reason as History below:
+        // the split Includes re-joined the parent chain and sorted it (316 MB grants each at 2,000 lots).
+        // Order matches the old queries: lots by CreatedAt then Id, bids by Id.
+        private async Task LoadLotsAsync(List<Project> projects, bool allProjects)
+        {
+            var daoIds = projects.Where(p => p.Dao != null).Select(p => p.Dao!.Id).ToList();
+            if (daoIds.Count == 0) return;
+
+            var lots = _context.Lots.Include(l => l.Market).AsQueryable();
+            var bids = _context.Bids.AsQueryable();
+            if (!allProjects)
+            {
+                lots = lots.Where(l => daoIds.Contains(l.DaoId));
+                bids = bids.Where(b => _context.Lots.Any(l => l.Id == b.LotId && daoIds.Contains(l.DaoId)));
+            }
+            await lots.LoadAsync();
+            await bids.LoadAsync();
+
+            foreach (var dao in projects.Where(p => p.Dao != null).Select(p => p.Dao!))
+            {
+                dao.Lots = dao.Lots.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList();
+                foreach (var lot in dao.Lots)
+                    lot.Bids = lot.Bids.OrderBy(b => b.Id, StringComparer.Ordinal).ToList();
+            }
         }
 
         // History (with each entry's User) is loaded by its own query instead of an Include. As a split
@@ -210,14 +234,12 @@ namespace sigao.api.Repositories
             var projects = await query
                 .Include("ProjectMaster")
                 .Include("Dao")
-                .Include(p => p.Dao.Lots.OrderBy(l => l.CreatedAt))
-                .Include("Dao.Lots.Bids")
-                .Include("Dao.Lots.Market")
                 .Include("Initiator")
                 .Include("Division")
                 .Include("Direction")
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
+            await LoadLotsAsync(projects, allProjects: false);
             await LoadHistoryAsync(projects, allProjects: false);
             return projects;
         }
