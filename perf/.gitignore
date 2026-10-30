@@ -1,0 +1,14 @@
+# Raw .nettrace is reproducible from load/k6-stepped.js + dotnet-trace; the gzipped Speedscope export is kept.
+*.nettrace
+# Per-run error screenshots from journeys.mjs smoke runs
+raw/journeys/*/*.error.png
+# Bulky raw captures stay on disk only (summaries next to them are committed and say how to regenerate)
+*.trace.json.gz
+*.speedscope.json.gz
+k6.csv.gz
+dotnet.csv
+*.jsonl
+*.sqlplan
+raw/journeys/*/J*-*.json
+raw/architecture/web-deps.json
+load/users.json
