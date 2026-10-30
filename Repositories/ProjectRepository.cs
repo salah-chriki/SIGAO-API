@@ -29,29 +29,29 @@ namespace sigao.api.Repositories
         // Includes on the root query. As Includes, every nvarchar(max) column of those rows (user password
         // hash and tokens, descriptions) went through the root query's sorts: SQL Server reserved ~605 MB
         // per execution and used 6 MB, so under load requests queued for memory (perf/fixes/LOG.md, L3).
-        // The projects are tracked, so EF fixes up the navigations exactly as the Includes did.
+        // The projects are tracked, so EF fixes up the navigations exactly as the Includes did. Only the rows
+        // the Includes referenced are tracked: other navigations resolve through whatever is tracked (e.g. the
+        // non-admin KPIs read ProjectMaster.Division), so tracking more rows would change those results.
         private async Task LoadReferencesAsync(List<Project> projects, bool allProjects)
         {
             if (projects.Count == 0) return;
 
-            var masters = _context.ProjectMasters.AsQueryable();
+            var masterIds = projects.Where(p => p.ProjectMasterId != null).Select(p => p.ProjectMasterId!).Distinct().ToList();
+            var initiatorIds = projects.Where(p => p.InitiatorId != null).Select(p => p.InitiatorId!).Distinct().ToList();
+            var directionIds = projects.Where(p => p.DirectionId != null).Select(p => p.DirectionId!).Distinct().ToList();
+            var divisionIds = projects.Where(p => p.DivisionId != null).Select(p => p.DivisionId!).Distinct().ToList();
+
             var daos = _context.Daos.AsQueryable();
-            var users = _context.Users.AsQueryable();
             if (!allProjects)
             {
                 var projectIds = projects.Select(p => p.Id).ToList();
-                var masterIds = projects.Where(p => p.ProjectMasterId != null).Select(p => p.ProjectMasterId!).Distinct().ToList();
-                var initiatorIds = projects.Where(p => p.InitiatorId != null).Select(p => p.InitiatorId!).Distinct().ToList();
-                masters = masters.Where(m => masterIds.Contains(m.Id));
                 daos = daos.Where(d => projectIds.Contains(d.ProjectId));
-                users = users.Where(u => initiatorIds.Contains(u.Id));
             }
-            await masters.LoadAsync();
+            await _context.ProjectMasters.Where(m => masterIds.Contains(m.Id)).LoadAsync();
             await daos.LoadAsync();
-            await users.LoadAsync();
-            // Small reference tables (tens of rows): loading them whole is cheaper than filtering
-            await _context.Directions.LoadAsync();
-            await _context.Divisions.LoadAsync();
+            await _context.Users.Where(u => initiatorIds.Contains(u.Id)).LoadAsync();
+            await _context.Directions.Where(d => directionIds.Contains(d.Id)).LoadAsync();
+            await _context.Divisions.Where(d => divisionIds.Contains(d.Id)).LoadAsync();
         }
 
         // Lots (with Market) and Bids are loaded by their own queries for the same reason as History below:

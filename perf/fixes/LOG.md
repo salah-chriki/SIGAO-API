@@ -21,7 +21,9 @@ Two runs per fix. Columns are p95 and req/s at 50 VUs, then per-endpoint p95 for
 | Fix | Commit | Equivalence | p95 ms (runs) | req/s | Targeted endpoints p95 ms | Verdict |
 |---|---|---|---|---|---|---|
 | HEAD (reference) | 858188a | — | 371 (354, 371, 389) | 129.9 | projects 668–727, summary 677–698, my-notifications 616–693, recent-history 396–613 | — |
-| **L3** narrow root projects query; references loaded by their own queries | *this commit* | 152/152 identical | **282** (289, 275) | 133.8 | projects 580–588, summary 509–588, my-notifications 509–548 | **kept**: outside the noise band in both runs |
+| **L3** narrow root projects query; references loaded by their own queries | 61743eb | 152/152 identical | **282** (289, 275) | 133.8 | projects 580–588, summary 509–588, my-notifications 509–548 | **kept**: outside the noise band in both runs |
+
+| L3 refinement: track only the referenced users/directions/divisions/masters (as the Includes did) | *this commit* | 152/152 identical | 296 (1 run) | 133.8 | — | **kept**: correctness; no change beyond noise |
 
 ### L3 details
 
@@ -29,3 +31,7 @@ Two runs per fix. Columns are p95 and req/s at 50 VUs, then per-endpoint p95 for
 - SQL Server CPU at 50 VUs fell from ~3.0 to ~2.4 cores.
 - API CPU is unchanged at ~5.5 cores. The API now does the same work without waiting on SQL memory grants, so it's the next limit.
 - **Side note on `my-notifications/unread`:** the UI doesn't call it and the harness doesn't cover it. Its entity graph now has every Direction/Division tracked, not only the referenced ones, so its (already broken) 585 MB output may differ slightly. Its fix is pending the question in DIAGNOSIS.md.
+
+### L3 refinement
+
+L3 first loaded every Direction and Division (and, for Admin, every User and ProjectMaster). Other navigations resolve through whatever is tracked: the non-admin KPIs read `ProjectMaster.Division.DirectionId`, which was null whenever the master's division wasn't the division of an in-scope project. Tracking everything would have filled those values in, a behaviour change. Generated data can't show it, because masters always share their projects' division. The refinement tracks exactly the rows the Includes tracked.
