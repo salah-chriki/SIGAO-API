@@ -172,6 +172,11 @@ namespace sigao.api.Services
             try
             {
                 // Business logic validation
+                if (project.Dao == null)
+                {
+                    throw new ArgumentException("Project must have a DAO (Dossier d'Appel d'Offres)");
+                }
+
                 if (string.IsNullOrWhiteSpace(project.Dao.Title))
                 {
                     _logger.LogWarning("Attempt to create project with empty Dao.Title");
@@ -188,6 +193,8 @@ namespace sigao.api.Services
                     _logger.LogWarning("Attempt to create project with empty InitiatorId");
                     throw new ArgumentException("Initiator ID is required");
                 }
+
+                await EnsureReferencedRowsExistAsync(project);
 
                 var created = await _repository.AddAsync(project);
                 return ProjectMapper.ToDto(created);
@@ -611,15 +618,32 @@ namespace sigao.api.Services
         /// <summary>
         /// Validates project data for creation with comprehensive error messages
         /// </summary>
+        // A project that points at a master, initiator, direction or division that does not exist used to fail on
+        // the foreign key and come back as a 500; it is a bad request.
+        private async Task EnsureReferencedRowsExistAsync(Project project)
+        {
+            var errors = new List<string>();
+            if (!string.IsNullOrWhiteSpace(project.ProjectMasterId) && !await _context.ProjectMasters.AnyAsync(m => m.Id == project.ProjectMasterId))
+                errors.Add($"Project master '{project.ProjectMasterId}' does not exist");
+            if (!string.IsNullOrWhiteSpace(project.InitiatorId) && !await _context.Users.AnyAsync(u => u.Id == project.InitiatorId))
+                errors.Add($"Initiator '{project.InitiatorId}' does not exist");
+            if (!string.IsNullOrWhiteSpace(project.DirectionId) && !await _context.Directions.AnyAsync(d => d.Id == project.DirectionId))
+                errors.Add($"Direction '{project.DirectionId}' does not exist");
+            if (!string.IsNullOrWhiteSpace(project.DivisionId) && !await _context.Divisions.AnyAsync(d => d.Id == project.DivisionId))
+                errors.Add($"Division '{project.DivisionId}' does not exist");
+            if (errors.Count > 0)
+                throw new ArgumentException($"Project validation failed: {string.Join("; ", errors)}");
+        }
+
         private void ValidateProjectForCreation(Project project)
         {
             var validationErrors = new List<string>();
 
-            if (string.IsNullOrWhiteSpace(project.Dao.Title))
+            if (project.Dao != null && string.IsNullOrWhiteSpace(project.Dao.Title))
             {
                 validationErrors.Add("Project title (Dao.Title) is required and cannot be empty");
             }
-            else if (project.Dao.Title.Length > 200) // Assuming max length
+            else if (project.Dao != null && project.Dao.Title.Length > 200) // Assuming max length
             {
                 validationErrors.Add("Project title cannot exceed 200 characters");
             }
@@ -758,6 +782,7 @@ namespace sigao.api.Services
             {
                 // Comprehensive business logic validation
                 ValidateProjectForCreation(project);
+                await EnsureReferencedRowsExistAsync(project);
 
                 // Create the project first
                 var createdProject = await _repository.AddAsync(project);
@@ -808,8 +833,15 @@ namespace sigao.api.Services
                     _logger.LogError(rollbackEx, "Error during rollback of transaction {TransactionId}", transactionId);
                 }
 
-                // Re-throw with enhanced error information
-                throw new InvalidOperationException($"Failed to create project with file uploads. Transaction {transactionId} was rolled back.", ex);
+                // A validation failure is the caller's to fix: pass it on as it is (the controller answers 400 with
+                // its message) instead of hiding it behind the transaction id.
+                if (ex is ArgumentException)
+                    throw;
+
+                // Re-throw with enhanced error information. The reason is added for exceptions the service raised
+                // itself; anything else (database, IO) is not echoed to the client.
+                var reason = ex is InvalidOperationException ? $" {ex.Message}" : string.Empty;
+                throw new InvalidOperationException($"Failed to create project with file uploads.{reason} Transaction {transactionId} was rolled back.", ex);
             }
         }
 

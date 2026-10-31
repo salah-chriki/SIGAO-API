@@ -150,12 +150,24 @@
     }
   },
   "fewer categories than documents": {
+    "status": "400 BadRequest",
+    "body": "The number of document categories (1) must match the number of documents (2)"
+  },
+  "more categories than documents": {
+    "status": "400 BadRequest",
+    "body": "The number of document categories (2) must match the number of documents (1)"
+  },
+  "an unknown category": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Nope' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled cps": {
     "status": "201 Created",
     "body": {
       "id": "id_10",
       "projectMasterId": "pm-1",
       "projectMaster": null,
-      "name": "Catégories manquantes",
+      "name": "Catégorie cps",
       "initiatorId": "user-st",
       "initiatorName": "ST user-st",
       "stage": "ELABORATION",
@@ -166,7 +178,7 @@
       "dao": {
         "id": "id_11",
         "projectId": "",
-        "title": "Catégories manquantes",
+        "title": "Catégorie cps",
         "description": "",
         "stage": "ELABORATION",
         "priority": "Moyenne",
@@ -199,13 +211,25 @@
       "updatedAt": "<now>"
     }
   },
-  "more categories than documents": {
+  "category spelled Note de présentation": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Note de présentation' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled Avis de l’appel d’offre": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Avis de l’appel d’offre' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled Marché": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Marché' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled OS": {
     "status": "201 Created",
     "body": {
       "id": "id_13",
       "projectMasterId": "pm-1",
       "projectMaster": null,
-      "name": "Catégories en trop",
+      "name": "Catégorie OS",
       "initiatorId": "user-st",
       "initiatorName": "ST user-st",
       "stage": "ELABORATION",
@@ -216,7 +240,7 @@
       "dao": {
         "id": "id_14",
         "projectId": "",
-        "title": "Catégories en trop",
+        "title": "Catégorie OS",
         "description": "",
         "stage": "ELABORATION",
         "priority": "Moyenne",
@@ -249,17 +273,13 @@
       "updatedAt": "<now>"
     }
   },
-  "an unknown category": {
-    "status": "400 BadRequest",
-    "body": "Invalid document category 'Nope' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
-  },
-  "category spelled cps": {
+  "category spelled Accord du DG": {
     "status": "201 Created",
     "body": {
       "id": "id_16",
       "projectMasterId": "pm-1",
       "projectMaster": null,
-      "name": "Catégorie cps",
+      "name": "Catégorie Accord du DG",
       "initiatorId": "user-st",
       "initiatorName": "ST user-st",
       "stage": "ELABORATION",
@@ -270,7 +290,7 @@
       "dao": {
         "id": "id_17",
         "projectId": "",
-        "title": "Catégorie cps",
+        "title": "Catégorie Accord du DG",
         "description": "",
         "stage": "ELABORATION",
         "priority": "Moyenne",
@@ -303,25 +323,13 @@
       "updatedAt": "<now>"
     }
   },
-  "category spelled Note de présentation": {
-    "status": "400 BadRequest",
-    "body": "Invalid document category 'Note de présentation' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
-  },
-  "category spelled Avis de l’appel d’offre": {
-    "status": "400 BadRequest",
-    "body": "Invalid document category 'Avis de l’appel d’offre' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
-  },
-  "category spelled Marché": {
-    "status": "400 BadRequest",
-    "body": "Invalid document category 'Marché' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
-  },
-  "category spelled OS": {
+  "category spelled Autre": {
     "status": "201 Created",
     "body": {
       "id": "id_19",
       "projectMasterId": "pm-1",
       "projectMaster": null,
-      "name": "Catégorie OS",
+      "name": "Catégorie Autre",
       "initiatorId": "user-st",
       "initiatorName": "ST user-st",
       "stage": "ELABORATION",
@@ -332,7 +340,7 @@
       "dao": {
         "id": "id_20",
         "projectId": "",
-        "title": "Catégorie OS",
+        "title": "Catégorie Autre",
         "description": "",
         "stage": "ELABORATION",
         "priority": "Moyenne",
@@ -365,13 +373,13 @@
       "updatedAt": "<now>"
     }
   },
-  "category spelled Accord du DG": {
+  "category spelled NoteDePresentation": {
     "status": "201 Created",
     "body": {
       "id": "id_22",
       "projectMasterId": "pm-1",
       "projectMaster": null,
-      "name": "Catégorie Accord du DG",
+      "name": "Catégorie NoteDePresentation",
       "initiatorId": "user-st",
       "initiatorName": "ST user-st",
       "stage": "ELABORATION",
@@ -382,7 +390,7 @@
       "dao": {
         "id": "id_23",
         "projectId": "",
-        "title": "Catégorie Accord du DG",
+        "title": "Catégorie NoteDePresentation",
         "description": "",
         "stage": "ELABORATION",
         "priority": "Moyenne",
@@ -415,117 +423,17 @@
       "updatedAt": "<now>"
     }
   },
-  "category spelled Autre": {
-    "status": "201 Created",
-    "body": {
-      "id": "id_25",
-      "projectMasterId": "pm-1",
-      "projectMaster": null,
-      "name": "Catégorie Autre",
-      "initiatorId": "user-st",
-      "initiatorName": "ST user-st",
-      "stage": "ELABORATION",
-      "directionId": "dir-a",
-      "directionAbbreviation": "DA",
-      "divisionId": "div-a",
-      "divisionAbbreviation": "DivA",
-      "dao": {
-        "id": "id_26",
-        "projectId": "",
-        "title": "Catégorie Autre",
-        "description": "",
-        "stage": "ELABORATION",
-        "priority": "Moyenne",
-        "expectedLaunchDate": "2026-04-01T00:00:00",
-        "nature": "Travaux",
-        "passationMode": "AO",
-        "estimatedBudget": 10,
-        "reference": null,
-        "isPublished": null,
-        "commissionTransmission": null,
-        "daoSigned": null,
-        "lots": [
-          {
-            "id": "id_27",
-            "daoId": "id_26",
-            "lotNumber": "1",
-            "title": "Lot",
-            "description": "",
-            "estimatedBudget": 10,
-            "awardedBidId": null,
-            "marketId": null,
-            "bids": []
-          }
-        ],
-        "revisions": []
-      },
-      "history": [],
-      "markets": [],
-      "createdAt": "<now>",
-      "updatedAt": "<now>"
-    }
-  },
-  "category spelled NoteDePresentation": {
-    "status": "201 Created",
-    "body": {
-      "id": "id_28",
-      "projectMasterId": "pm-1",
-      "projectMaster": null,
-      "name": "Catégorie NoteDePresentation",
-      "initiatorId": "user-st",
-      "initiatorName": "ST user-st",
-      "stage": "ELABORATION",
-      "directionId": "dir-a",
-      "directionAbbreviation": "DA",
-      "divisionId": "div-a",
-      "divisionAbbreviation": "DivA",
-      "dao": {
-        "id": "id_29",
-        "projectId": "",
-        "title": "Catégorie NoteDePresentation",
-        "description": "",
-        "stage": "ELABORATION",
-        "priority": "Moyenne",
-        "expectedLaunchDate": "2026-04-01T00:00:00",
-        "nature": "Travaux",
-        "passationMode": "AO",
-        "estimatedBudget": 10,
-        "reference": null,
-        "isPublished": null,
-        "commissionTransmission": null,
-        "daoSigned": null,
-        "lots": [
-          {
-            "id": "id_30",
-            "daoId": "id_29",
-            "lotNumber": "1",
-            "title": "Lot",
-            "description": "",
-            "estimatedBudget": 10,
-            "awardedBidId": null,
-            "marketId": null,
-            "bids": []
-          }
-        ],
-        "revisions": []
-      },
-      "history": [],
-      "markets": [],
-      "createdAt": "<now>",
-      "updatedAt": "<now>"
-    }
-  },
   "an empty file": {
     "status": "400 BadRequest",
     "body": "File at index 0 is empty or null"
   },
   "an executable": {
     "status": "400 BadRequest",
-    "body": "Failed to create project with file uploads. Transaction <id> was rolled back."
+    "body": "Failed to create project with file uploads. Failed to process file 'run.exe' (index 0): Failed to store file 'run.exe': File type 'application/x-msdownload' is not allowed. Allowed types: application/pdf, application/msword, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, image/jpe…"
   },
   "a file without a mime type": {
     "status": "400 BadRequest",
-    "body": "Failed to create project with file uploads. Transaction <id> was rolled back."
+    "body": "Failed to create project with file uploads. Failed to process file 'a.pdf' (index 0): Failed to store file 'a.pdf': File type '' is not allowed. Allowed types: application/pdf, application/msword, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, image/jpeg, image/png, text/plain, ap…"
   },
   "project data that is not JSON": {
     "status": "400 BadRequest",
@@ -537,15 +445,15 @@
   },
   "no project title": {
     "status": "400 BadRequest",
-    "body": "Failed to create project with file uploads. Transaction <id> was rolled back."
+    "body": "Project validation failed: Project title (Dao.Title) is required and cannot be empty"
   },
   "a 201-character title": {
     "status": "400 BadRequest",
-    "body": "Failed to create project with file uploads. Transaction <id> was rolled back."
+    "body": "Project validation failed: Project title cannot exceed 200 characters"
   },
   "no initiator": {
     "status": "400 BadRequest",
-    "body": "Failed to create project with file uploads. Transaction <id> was rolled back."
+    "body": "Project validation failed: Initiator ID is required"
   },
   "anonymous": {
     "status": "401 Unauthorized",
@@ -557,7 +465,7 @@
       "success": true,
       "data": [
         {
-          "id": "id_31",
+          "id": "id_25",
           "name": "CPS.pdf",
           "url": "/uploads/documents/<run>/id_1/CPS_<ts>_<rand>.pdf",
           "size": 13,
@@ -572,7 +480,7 @@
           "uploadedByUser": null
         },
         {
-          "id": "id_32",
+          "id": "id_26",
           "name": "RC.pdf",
           "url": "/uploads/documents/<run>/id_1/RC_<ts>_<rand>.pdf",
           "size": 13,

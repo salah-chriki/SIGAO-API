@@ -1,7 +1,53 @@
 ﻿{
   "POST without dao.stage": {
-    "status": "500 InternalServerError",
-    "body": "Internal server error: An error occurred while saving the entity changes. See the inner exception for details."
+    "status": "201 Created",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Création",
+      "initiatorId": "user-st",
+      "initiatorName": null,
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "",
+      "dao": {
+        "id": "id_2",
+        "projectId": "",
+        "title": "Création",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_3",
+            "daoId": "id_2",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>"
+    }
   },
   "POST without a title": {
     "status": "400 BadRequest",
@@ -20,7 +66,7 @@
   "POST without lots": {
     "status": "201 Created",
     "body": {
-      "id": "id_1",
+      "id": "id_4",
       "projectMasterId": "pm-1",
       "projectMaster": null,
       "name": "Création",
@@ -32,7 +78,7 @@
       "divisionId": "div-a",
       "divisionAbbreviation": "",
       "dao": {
-        "id": "id_2",
+        "id": "id_5",
         "projectId": "",
         "title": "Création",
         "description": "",
@@ -58,7 +104,7 @@
   "POST with a reference and an explicit budget": {
     "status": "201 Created",
     "body": {
-      "id": "id_3",
+      "id": "id_6",
       "projectMasterId": "pm-1",
       "projectMaster": null,
       "name": "Création",
@@ -70,7 +116,7 @@
       "divisionId": "div-a",
       "divisionAbbreviation": "",
       "dao": {
-        "id": "id_4",
+        "id": "id_7",
         "projectId": "",
         "title": "Création",
         "description": "",
@@ -86,8 +132,8 @@
         "daoSigned": null,
         "lots": [
           {
-            "id": "id_5",
-            "daoId": "id_4",
+            "id": "id_8",
+            "daoId": "id_7",
             "lotNumber": "1",
             "title": "Lot",
             "description": "",
@@ -106,8 +152,8 @@
     }
   },
   "POST an unknown project master": {
-    "status": "500 InternalServerError",
-    "body": "Internal server error: An error occurred while saving the entity changes. See the inner exception for details."
+    "status": "400 BadRequest",
+    "body": "Project validation failed: Project master 'nope' does not exist"
   },
   "POST an empty body": {
     "status": "400 BadRequest",
@@ -150,7 +196,7 @@
   "GET after that DELETE": {
     "status": "200 OK",
     "body": {
-      "id": "id_6",
+      "id": "id_9",
       "projectMasterId": "pm-1",
       "projectMaster": null,
       "name": "À supprimer",
@@ -162,7 +208,7 @@
       "divisionId": "div-a",
       "divisionAbbreviation": "DivA",
       "dao": {
-        "id": "id_7",
+        "id": "id_10",
         "projectId": "",
         "title": "À supprimer",
         "description": "Nettoyage et désinfection",
@@ -178,8 +224,8 @@
         "daoSigned": null,
         "lots": [
           {
-            "id": "id_8",
-            "daoId": "id_7",
+            "id": "id_11",
+            "daoId": "id_10",
             "lotNumber": "1",
             "title": "Chambres froides A",
             "description": "Bloc A",
@@ -189,8 +235,8 @@
             "bids": []
           },
           {
-            "id": "id_9",
-            "daoId": "id_7",
+            "id": "id_12",
+            "daoId": "id_10",
             "lotNumber": "2",
             "title": "Chambres froides B",
             "description": "Bloc B",
@@ -204,7 +250,7 @@
       },
       "history": [
         {
-          "id": "id_10",
+          "id": "id_13",
           "timestamp": "2026-02-01T08:00:00",
           "userId": "user-st",
           "userName": "ST user-st",
@@ -214,7 +260,7 @@
           "details": "",
           "actionDate": "<now>",
           "endDate": null,
-          "projectId": "id_6",
+          "projectId": "id_9",
           "projectName": "À supprimer",
           "marketId": null
         }

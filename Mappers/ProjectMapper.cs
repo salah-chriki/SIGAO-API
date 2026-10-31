@@ -225,7 +225,8 @@ namespace sigao.api.Mappers
                 {
                     Title = dto.Dao.Title,
                     Description = dto.Dao.Description,
-                    Stage = dto.Dao.Stage,
+                    // a new DAO starts in ELABORATION; the column is not nullable (a missing stage was a 500)
+                    Stage = string.IsNullOrWhiteSpace(dto.Dao.Stage) ? "ELABORATION" : dto.Dao.Stage,
                     Priority = dto.Dao.Priority,
                     ExpectedLaunchDate = dto.Dao.ExpectedLaunchDate,
                     Nature = dto.Dao.Nature,

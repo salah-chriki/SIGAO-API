@@ -82,7 +82,7 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving all projects");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -111,7 +111,7 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving all projects for KPIs");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -138,7 +138,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving project with ID: {ProjectId}", currentUserId, id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -162,7 +162,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving project details with ID: {ProjectId}", currentUserId, id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -183,7 +183,7 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving project {ProjectId} for the detail page", id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -202,7 +202,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving projects for project master: {ProjectMasterId}", currentUserId, projectMasterId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -227,7 +227,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving my projects", currentUserId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -246,7 +246,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving projects for initiator: {InitiatorId}", currentUserId, initiatorId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -265,7 +265,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving projects for stage: {Stage}", currentUserId, stage);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -309,7 +309,7 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving projects summary");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -327,7 +327,7 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving projects summary facets");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -346,7 +346,7 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving pending-action projects");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -379,7 +379,7 @@ namespace sigao.api.Controllers
                     currentUserId,
                     directionId
                 );
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -414,7 +414,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving DAO detail for project {ProjectId}", currentUserId, id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -461,7 +461,7 @@ namespace sigao.api.Controllers
                     directionId,
                     divisionId
                 );
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -489,7 +489,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error creating project", currentUserId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -534,6 +534,11 @@ namespace sigao.api.Controllers
                 // Validate document categories if provided
                 if (request.Documents != null && request.Documents.Count > 0)
                 {
+                    if (request.DocumentCategories != null && request.DocumentCategories.Length != request.Documents.Count)
+                    {
+                        return BadRequest($"The number of document categories ({request.DocumentCategories.Length}) must match the number of documents ({request.Documents.Count})");
+                    }
+
                     for (int i = 0; i < request.Documents.Count; i++)
                     {
                         var file = request.Documents[i];
@@ -591,7 +596,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error creating project with documents", currentUserId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -623,7 +628,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error updating project {ProjectId}", currentUserId, id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -651,7 +656,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error deleting project {ProjectId}", currentUserId, id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -679,7 +684,7 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -711,7 +716,7 @@ namespace sigao.api.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[DEV] Error deleting history for project {ProjectId} at stage {Stage}", id, stage);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -726,7 +731,7 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
 
@@ -759,7 +764,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogError(ex, "[User: {UserId}] Error retrieving users with access to project {ProjectId}", currentUserId, projectId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
         }
     }
