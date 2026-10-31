@@ -143,7 +143,9 @@ namespace sigao.api.Services
         {
             try
             {
-                var project = await _repository.GetByIdAsync(id);
+                // GetByIdAsync does not load the DAO, so GET /projects/{id} used to return a project with an empty
+                // DAO (no title, lots or documents); the details loader includes it.
+                var project = await _repository.GetWithDetailsAsync(id);
                 if (project == null)
                 {
                     _logger.LogWarning("Project {ProjectId} not found", id);
