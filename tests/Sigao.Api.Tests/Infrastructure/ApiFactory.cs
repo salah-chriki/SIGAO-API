@@ -17,13 +17,14 @@ namespace Sigao.Api.Tests.Infrastructure;
 /// with reference data: one user per role with access to direction A, and one user scoped to direction B only.
 ///
 /// Connection string: SIGAO_TEST_DB (defaults to the local SQL Server Express instance, database
-/// SIGAO_DB_CLEANUP_TEST). Never point it at a database you want to keep: it is dropped.
+/// SIGAO_DB_CLEANUP_TEST_{process id}, so parallel runs such as Stryker.NET's don't share one). The database is
+/// dropped at the start and at the end of the run: never point SIGAO_TEST_DB at a database you want to keep.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public static readonly string ConnectionString =
         Environment.GetEnvironmentVariable("SIGAO_TEST_DB")
-        ?? @"Server=.\SQLEXPRESS01;Database=SIGAO_DB_CLEANUP_TEST;Trusted_Connection=True;TrustServerCertificate=True";
+        ?? $@"Server=.\SQLEXPRESS01;Database=SIGAO_DB_CLEANUP_TEST_{Environment.ProcessId};Trusted_Connection=True;TrustServerCertificate=True";
 
     private readonly string _storage = Path.Combine(Path.GetTempPath(), "sigao-cleanup-tests", Guid.NewGuid().ToString("N"));
 
@@ -52,6 +53,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         await db.Database.MigrateAsync();
         Seed.Apply(db);
         await db.SaveChangesAsync();
+    }
+
+    public async Task DropDatabaseAsync()
+    {
+        using var scope = Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
     }
 
     /// <summary>A client authenticated as a seeded user, with a token minted by the app's own JwtService.</summary>
@@ -135,7 +142,11 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     public ApiFactory Factory { get; } = new();
     public Task InitializeAsync() => Factory.InitializeDatabaseAsync();
-    public Task DisposeAsync() { Factory.Dispose(); return Task.CompletedTask; }
+    public async Task DisposeAsync()
+    {
+        await Factory.DropDatabaseAsync();
+        Factory.Dispose();
+    }
 }
 
 [CollectionDefinition(Name)]
