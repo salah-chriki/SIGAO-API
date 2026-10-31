@@ -1,0 +1,109 @@
+# PROPOSED (perf engagement Phase 7, perf/REPORT.md); no pipeline uses this file yet.
+# Create it in Azure DevOps: Pipelines → New pipeline → this repository → Existing YAML file → /azure-pipelines.yml.
+#
+# Stage Checks (every PR, Microsoft-hosted): API build + the layer rules (perf/scripts/check_api_layers.py).
+# Stage Perf (nightly + on demand, self-hosted Windows agent shaped like production: one box with SQL Server
+# Express, as in perf/PHASE0.md): rebuilds SIGAO_DB_PERF, starts the Release API and the SIGAO-3 production build,
+# then runs the contract/equivalence checks, the API latency budget (k6, 50 VUs) and the Lighthouse LCP budgets.
+#
+# Prerequisites for the Perf stage:
+# - an agent pool "SIGAO-Perf" whose agent has SQL Server Express (instance .\SQLEXPRESS01 with SIGAO_DB_MULTI_LOT,
+#   the generator's source), sqlcmd, the .NET SDK, Node 22, Python 3, k6, dotnet-counters and Git Bash;
+# - a variable group "sigao-perf" with the secret PERF_PASSWORD (the perf users' password, never in the repo);
+# - the SIGAO-3 repository reachable as below (change `type`/`name` if it lives on GitHub: type github + endpoint).
+
+trigger:
+  branches:
+    include: [main, dev, test]
+pr:
+  branches:
+    include: [main, dev, test]
+schedules:
+  - cron: '0 2 * * 1-5'
+    displayName: nightly perf budgets
+    branches:
+      include: [dev]
+    always: true
+
+resources:
+  repositories:
+    - repository: web
+      type: git
+      name: SIGAO/SIGAO-3
+      ref: refs/heads/dev
+
+stages:
+  - stage: Checks
+    pool:
+      vmImage: ubuntu-latest
+    jobs:
+      - job: build_and_layers
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              version: '9.x'
+          - script: dotnet build sigao.api.csproj -c Release
+            displayName: API build
+          - script: python3 -I perf/scripts/check_api_layers.py .
+            displayName: Layer rules (controllers off AppDbContext, no new layer-skipping references)
+
+  - stage: Perf
+    dependsOn: Checks
+    condition: and(succeeded(), or(eq(variables['Build.Reason'], 'Schedule'), eq(variables['Build.Reason'], 'Manual')))
+    pool: SIGAO-Perf
+    variables:
+      - group: sigao-perf
+      - name: PER_VIEW_DATA
+        value: '1'   # the k6 page mix of ADR 0002 steps 1–2; drop with the flag (perf/migration/CLEANUP.md)
+      - name: NEXT_PUBLIC_PER_VIEW_DATA
+        value: '1'
+    jobs:
+      - job: budgets
+        timeoutInMinutes: 60
+        steps:
+          - checkout: self
+            path: s/SIGAO-API
+          - checkout: web
+            path: s/SIGAO-3
+
+          - bash: perf/datagen/run.sh
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-API
+            displayName: Rebuild SIGAO_DB_PERF (5,000 projects, 400 users, seed 1)
+
+          - pwsh: |
+              $api = "$(Pipeline.Workspace)/s/SIGAO-API"
+              $docs = "$api/uploads/documents"
+              dotnet build "$api/sigao.api.csproj" -c Release
+              Start-Process dotnet -ArgumentList @("run", "--project", "$api/sigao.api.csproj", "-c", "Release", "--no-build",
+                "--no-launch-profile", "--", "--urls", "http://localhost:5010", "--environment", "Production",
+                "--ConnectionStrings:DefaultConnection=Server=.\SQLEXPRESS01;Database=SIGAO_DB_PERF;Trusted_Connection=True;TrustServerCertificate=True",
+                "--DocumentManagement:StoragePath=$docs", "--FileStorage:StoragePath=$docs") -RedirectStandardOutput "$(Agent.TempDirectory)/api.log"
+              $web = "$(Pipeline.Workspace)/s/SIGAO-3"
+              npm ci --prefix $web
+              npm run build --prefix $web
+              Start-Process npm -ArgumentList @("--prefix", $web, "run", "start") -RedirectStandardOutput "$(Agent.TempDirectory)/web.log"
+              foreach ($url in "http://localhost:5010/api/directions", "http://localhost:3000/login") {
+                for ($i = 0; $i -lt 60; $i++) {
+                  try { Invoke-WebRequest $url -UseBasicParsing -SkipHttpErrorCheck | Out-Null; break } catch { Start-Sleep 2 }
+                }
+              }
+            displayName: Start the Release API and the web production build
+
+          - bash: perf/ci/contract-check.sh "$(Build.ArtifactStagingDirectory)/contract"
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-API
+            env: { PERF_PASSWORD: $(PERF_PASSWORD) }
+            displayName: Contract and equivalence (152 responses, paged summary, pending actions)
+
+          - bash: perf/ci/api-budget.sh "$(Build.ArtifactStagingDirectory)/api-budget"
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-API
+            env: { PERF_PASSWORD: $(PERF_PASSWORD), K6: k6 }
+            displayName: API latency budget (p95 <= 300 ms at 50 VUs)
+
+          - bash: npm run check:lighthouse -- "$(Build.ArtifactStagingDirectory)/lighthouse"
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-3
+            env: { PERF_PASSWORD: $(PERF_PASSWORD) }
+            displayName: Lighthouse LCP budgets (/login, /daos, /dashboard)
+
+          - publish: $(Build.ArtifactStagingDirectory)
+            artifact: perf-budgets
+            condition: always()

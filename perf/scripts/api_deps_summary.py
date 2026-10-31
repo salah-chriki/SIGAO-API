@@ -22,7 +22,8 @@ def folder(root, p):
     return rel[0] if len(rel) > 1 else "(root)"
 
 
-def main(root, out):
+def layer_edges(root):
+    """(edges, detail): references per (from-folder, to-folder), and the "File.cs → Type" behind each edge."""
     root = pathlib.Path(root)
     files = [p for p in root.rglob("*.cs") if not SKIP_DIRS.intersection(p.relative_to(root).parts)]
     text = {p: STRIP.sub("", p.read_text(encoding="utf-8", errors="replace")) for p in files}
@@ -42,7 +43,11 @@ def main(root, out):
             if a != b:
                 edges[(a, b)] += 1
                 detail[(a, b)].add(f"{p.name} → {name}")
+    return files, owner, edges, detail
 
+
+def main(root, out):
+    files, owner, edges, detail = layer_edges(root)
     with open(out, "w", encoding="utf-8") as f:
         f.write("# Backend layer dependencies (SIGAO-API)\n\n")
         f.write(f"{len(files)} files, {len(owner)} declared types. Lexical type references aggregated by folder.\n\n")

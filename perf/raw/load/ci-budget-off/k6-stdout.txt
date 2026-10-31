@@ -1,0 +1,93 @@
+time="2026-10-31T06:02:37Z" level=warning msg="There were unknown fields in the options exported in the script" error="json: unknown field \"randomSeed\""
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{step:0,name:directions}
+    ✓ 'p(95)<=300' p(95)=3.13ms
+
+    http_req_duration{step:0,name:divisions}
+    ✓ 'p(95)<=300' p(95)=2.67ms
+
+    http_req_duration{step:0,name:documents-by-dao}
+    ✓ 'p(95)<=300' p(95)=2.71ms
+
+    http_req_duration{step:0,name:download}
+    ✓ 'p(95)<=300' p(95)=4.75ms
+
+    http_req_duration{step:0,name:kpis}
+    ✓ 'p(95)<=300' p(95)=93.48ms
+
+    http_req_duration{step:0,name:my-notifications}
+    ✓ 'p(95)<=300' p(95)=44.46ms
+
+    http_req_duration{step:0,name:password-status}
+    ✓ 'p(95)<=300' p(95)=2.68ms
+
+    http_req_duration{step:0,name:projectMasters}
+    ✓ 'p(95)<=300' p(95)=34.97ms
+
+    http_req_duration{step:0,name:projects}
+    ✗ 'p(95)<=400' p(95)=440.35ms
+
+    http_req_duration{step:0,name:recent-history}
+    ✓ 'p(95)<=300' p(95)=272.47ms
+
+    http_req_duration{step:0,name:summary}
+    ✓ 'p(95)<=300' p(95)=57.41ms
+
+    http_req_duration{step:0,name:users}
+    ✓ 'p(95)<=300' p(95)=11.76ms
+
+    http_req_duration{step:0,name:validate}
+    ✓ 'p(95)<=300' p(95)=17.73ms
+
+    http_req_duration{step:0}
+    ✓ 'p(95)<=300' p(95)=114.19ms
+
+    http_req_failed{step:0}
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 12345   117.890335/s
+    checks_succeeded...: 100.00% 12345 out of 12345
+    checks_failed......: 0.00%   0 out of 12345
+
+    ✓ status 2xx
+
+    HTTP
+    http_req_duration....................: med=2.11ms   p(95)=121.31ms p(99)=320.77ms max=3.19s   
+      { expected_response:true }.........: med=2.11ms   p(95)=121.31ms p(99)=320.77ms max=3.19s   
+      { step:0,name:directions }.........: med=1.08ms   p(95)=3.13ms   p(99)=8.37ms   max=45.69ms 
+      { step:0,name:divisions }..........: med=1.03ms   p(95)=2.67ms   p(99)=8.62ms   max=33.67ms 
+      { step:0,name:documents-by-dao }...: med=1.03ms   p(95)=2.71ms   p(99)=8.06ms   max=23.9ms  
+      { step:0,name:download }...........: med=1.51ms   p(95)=4.75ms   p(99)=6.38ms   max=35.45ms 
+      { step:0,name:kpis }...............: med=44.46ms  p(95)=93.48ms  p(99)=99.5ms   max=101ms   
+      { step:0,name:my-notifications }...: med=10.06ms  p(95)=44.46ms  p(99)=76.51ms  max=142.76ms
+      { step:0,name:password-status }....: med=810µs    p(95)=2.68ms   p(99)=9.46ms   max=38.16ms 
+      { step:0,name:projectMasters }.....: med=6.99ms   p(95)=34.97ms  p(99)=68.37ms  max=155.02ms
+      { step:0,name:projects }...........: med=107.95ms p(95)=440.35ms p(99)=2.43s    max=3.19s   
+      { step:0,name:recent-history }.....: med=228.46ms p(95)=272.47ms p(99)=277.11ms max=278.27ms
+      { step:0,name:summary }............: med=23.07ms  p(95)=57.41ms  p(99)=91.08ms  max=158.3ms 
+      { step:0,name:users }..............: med=2.85ms   p(95)=11.76ms  p(99)=26.69ms  max=93.68ms 
+      { step:0,name:validate }...........: med=1.56ms   p(95)=17.73ms  p(99)=34.39ms  max=113.39ms
+      { step:0 }.........................: med=2.09ms   p(95)=114.19ms p(99)=321.44ms max=3.19s   
+    http_req_failed......................: 0.00%  0 out of 12395
+      { step:0 }.........................: 0.00%  0 out of 12345
+    http_reqs............................: 12395  118.367817/s
+
+    EXECUTION
+    iteration_duration...................: med=3.26s    p(95)=4.11s    p(99)=5.55s    max=7.22s   
+    iterations...........................: 1294   12.357237/s
+    vus..................................: 1      min=0          max=50
+    vus_max..............................: 50     min=50         max=50
+
+    NETWORK
+    data_received........................: 8.0 GB 76 MB/s
+    data_sent............................: 10 MB  98 kB/s
+
+
+
+time="2026-10-31T06:04:22Z" level=error msg="thresholds on metrics 'http_req_duration{step:0,name:projects}' have been crossed"

@@ -42,7 +42,28 @@ export const options = {
   randomSeed: Number(__ENV.SEED || 1),
   summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max'],
   discardResponseBodies: true,
+  thresholds: budgetThresholds(),
 };
+
+// BUDGET=1: fail the run (k6 exit code 99) when the 50-VU step breaks the Phase 0 budget (perf/PHASE0.md): p95
+// ≤ 300 ms over all calls and per endpoint, and no failed requests. `projects` is the one endpoint still over
+// 300 ms (≈ 345 ms with PER_VIEW_DATA=1, perf/REPORT.md); it holds a ratchet at its current level until ADR 0002
+// steps 3–4 take it off the dashboards and the detail page. Lower it then; never raise it.
+function budgetThresholds() {
+  if (__ENV.BUDGET !== '1') return {};
+  const step = STEPS.indexOf(50);
+  if (step < 0) throw new Error('BUDGET=1 needs a 50-VU step in STEPS');
+  const endpoints = ['validate', 'password-status', 'directions', 'divisions', 'users', 'projectMasters', 'my-notifications',
+    'kpis', 'recent-history', 'documents-by-dao', 'download'].concat(__ENV.PER_VIEW_DATA === '1'
+    ? ['summary-page', 'summary-facets', 'pending-action-projects'] : ['summary']);
+  const t = {
+    [`http_req_duration{step:${step}}`]: ['p(95)<=300'],
+    [`http_req_failed{step:${step}}`]: ['rate==0'],
+    [`http_req_duration{step:${step},name:projects}`]: ['p(95)<=400'],
+  };
+  for (const name of endpoints) t[`http_req_duration{step:${step},name:${name}}`] = ['p(95)<=300'];
+  return t;
+}
 
 function login(email) {
   const r = http.post(`${API}/auth/login`, JSON.stringify({ email, password: PASSWORD }),

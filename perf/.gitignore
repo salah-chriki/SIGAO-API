@@ -13,3 +13,5 @@ raw/journeys/*/J*-*.json
 raw/architecture/web-deps.json
 load/users.json
 raw/load/*/os.csv
+# Contract-check snapshots (152 gzipped responses, ~18 MB); contract.txt and the comparison reports are kept
+raw/contract-ci/snapshot/
