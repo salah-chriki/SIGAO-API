@@ -1,0 +1,1768 @@
+﻿{
+  "ST submits to SM": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.stage": [
+        "ELABORATION",
+        "VALIDATION_SM"
+      ],
+      "history[id_6].action": [
+        "<absent>",
+        "DAO_SUBMITTED_SM"
+      ],
+      "history[id_6].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_6].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_6].id": [
+        "<absent>",
+        "id_6"
+      ],
+      "history[id_6].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_6].projectName": [
+        "<absent>",
+        "Parcours complet"
+      ],
+      "history[id_6].role": [
+        "<absent>",
+        "ST"
+      ],
+      "history[id_6].stage": [
+        "<absent>",
+        "VALIDATION_SM"
+      ],
+      "history[id_6].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_6].userId": [
+        "<absent>",
+        "user-st"
+      ],
+      "history[id_6].userName": [
+        "<absent>",
+        "ST user-st"
+      ],
+      "stage": [
+        "ELABORATION",
+        "VALIDATION_SM"
+      ]
+    }
+  },
+  "SM returns to ST with a revision": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.revisions": [
+        [],
+        "<absent>"
+      ],
+      "dao.revisions[id_7].comment": [
+        "<absent>",
+        "Compléter le CPS"
+      ],
+      "dao.revisions[id_7].date": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "dao.revisions[id_7].from": [
+        "<absent>",
+        "SM"
+      ],
+      "dao.revisions[id_7].id": [
+        "<absent>",
+        "id_7"
+      ],
+      "dao.revisions[id_7].reviewableId": [
+        "<absent>",
+        "id_2"
+      ],
+      "dao.revisions[id_7].reviewableType": [
+        "<absent>",
+        "Dao"
+      ],
+      "dao.revisions[id_7].treated": [
+        "<absent>",
+        false
+      ],
+      "dao.revisions[id_7].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "dao.revisions[id_7].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "dao.stage": [
+        "VALIDATION_SM",
+        "ELABORATION"
+      ],
+      "history[id_8].action": [
+        "<absent>",
+        "DAO_RETURNED_TO_ST"
+      ],
+      "history[id_8].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_8].details": [
+        "<absent>",
+        "Compléter le CPS"
+      ],
+      "history[id_8].id": [
+        "<absent>",
+        "id_8"
+      ],
+      "history[id_8].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_8].projectName": [
+        "<absent>",
+        "Parcours complet"
+      ],
+      "history[id_8].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_8].stage": [
+        "<absent>",
+        "ELABORATION"
+      ],
+      "history[id_8].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_8].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_8].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "stage": [
+        "VALIDATION_SM",
+        "ELABORATION"
+      ]
+    }
+  },
+  "ST edits the draft: title, lot 1 renamed, lot 2 budget, lot 3 added": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.estimatedBudget": [
+        300000.0000,
+        370000.0000
+      ],
+      "dao.lots[id_3].title": [
+        "Chambres froides A",
+        "Chambres froides A+"
+      ],
+      "dao.lots[id_4].estimatedBudget": [
+        100000.0000,
+        120000.0000
+      ],
+      "dao.lots[id_9].bids": [
+        "<absent>",
+        []
+      ],
+      "dao.lots[id_9].daoId": [
+        "<absent>",
+        "id_2"
+      ],
+      "dao.lots[id_9].description": [
+        "<absent>",
+        "Quai de chargement"
+      ],
+      "dao.lots[id_9].estimatedBudget": [
+        "<absent>",
+        50000.0000
+      ],
+      "dao.lots[id_9].id": [
+        "<absent>",
+        "id_9"
+      ],
+      "dao.lots[id_9].lotNumber": [
+        "<absent>",
+        "3"
+      ],
+      "dao.lots[id_9].title": [
+        "<absent>",
+        "Quai"
+      ],
+      "dao.title": [
+        "Parcours complet",
+        "Parcours complet (v2)"
+      ],
+      "history[id_10].action": [
+        "<absent>",
+        "DAO_DRAFT_SAVED"
+      ],
+      "history[id_10].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_10].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_10].id": [
+        "<absent>",
+        "id_10"
+      ],
+      "history[id_10].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_10].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_10].role": [
+        "<absent>",
+        "ST"
+      ],
+      "history[id_10].stage": [
+        "<absent>",
+        "ELABORATION"
+      ],
+      "history[id_10].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_10].userId": [
+        "<absent>",
+        "user-st"
+      ],
+      "history[id_10].userName": [
+        "<absent>",
+        "ST user-st"
+      ],
+      "history[id_5].projectName": [
+        "Parcours complet",
+        "Parcours complet (v2)"
+      ],
+      "history[id_6].projectName": [
+        "Parcours complet",
+        "Parcours complet (v2)"
+      ],
+      "history[id_8].projectName": [
+        "Parcours complet",
+        "Parcours complet (v2)"
+      ],
+      "name": [
+        "Parcours complet",
+        "Parcours complet (v2)"
+      ]
+    }
+  },
+  "ST removes lot 3": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.estimatedBudget": [
+        370000.0000,
+        320000.0000
+      ],
+      "dao.lots[id_9].bids": [
+        [],
+        "<absent>"
+      ],
+      "dao.lots[id_9].daoId": [
+        "id_2",
+        "<absent>"
+      ],
+      "dao.lots[id_9].description": [
+        "Quai de chargement",
+        "<absent>"
+      ],
+      "dao.lots[id_9].estimatedBudget": [
+        50000.0000,
+        "<absent>"
+      ],
+      "dao.lots[id_9].id": [
+        "id_9",
+        "<absent>"
+      ],
+      "dao.lots[id_9].lotNumber": [
+        "3",
+        "<absent>"
+      ],
+      "dao.lots[id_9].title": [
+        "Quai",
+        "<absent>"
+      ],
+      "history[id_11].action": [
+        "<absent>",
+        "DAO_DRAFT_SAVED"
+      ],
+      "history[id_11].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_11].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_11].id": [
+        "<absent>",
+        "id_11"
+      ],
+      "history[id_11].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_11].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_11].role": [
+        "<absent>",
+        "ST"
+      ],
+      "history[id_11].stage": [
+        "<absent>",
+        "ELABORATION"
+      ],
+      "history[id_11].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_11].userId": [
+        "<absent>",
+        "user-st"
+      ],
+      "history[id_11].userName": [
+        "<absent>",
+        "ST user-st"
+      ]
+    }
+  },
+  "ST resubmits, the SM revision marked treated": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.revisions[id_7].treated": [
+        false,
+        true
+      ],
+      "dao.stage": [
+        "ELABORATION",
+        "VALIDATION_SM"
+      ],
+      "history[id_12].action": [
+        "<absent>",
+        "DAO_SUBMITTED_SM"
+      ],
+      "history[id_12].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_12].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_12].id": [
+        "<absent>",
+        "id_12"
+      ],
+      "history[id_12].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_12].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_12].role": [
+        "<absent>",
+        "ST"
+      ],
+      "history[id_12].stage": [
+        "<absent>",
+        "VALIDATION_SM"
+      ],
+      "history[id_12].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_12].userId": [
+        "<absent>",
+        "user-st"
+      ],
+      "history[id_12].userName": [
+        "<absent>",
+        "ST user-st"
+      ],
+      "stage": [
+        "ELABORATION",
+        "VALIDATION_SM"
+      ]
+    }
+  },
+  "SM sends to CE with a reference": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.reference": [
+        null,
+        "07/2026"
+      ],
+      "dao.stage": [
+        "VALIDATION_SM",
+        "VALIDATION_CE"
+      ],
+      "history[id_13].action": [
+        "<absent>",
+        "DAO_SENT_TO_CE Référence: 07/2026"
+      ],
+      "history[id_13].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_13].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_13].id": [
+        "<absent>",
+        "id_13"
+      ],
+      "history[id_13].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_13].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_13].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_13].stage": [
+        "<absent>",
+        "VALIDATION_CE"
+      ],
+      "history[id_13].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_13].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_13].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "stage": [
+        "VALIDATION_SM",
+        "VALIDATION_CE"
+      ]
+    }
+  },
+  "CE validates": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.stage": [
+        "VALIDATION_CE",
+        "VALIDATION_ESTIMATION_SB"
+      ],
+      "history[id_14].action": [
+        "<absent>",
+        "DAO_VALIDATED_CE"
+      ],
+      "history[id_14].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_14].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_14].id": [
+        "<absent>",
+        "id_14"
+      ],
+      "history[id_14].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_14].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_14].role": [
+        "<absent>",
+        "CE"
+      ],
+      "history[id_14].stage": [
+        "<absent>",
+        "VALIDATION_ESTIMATION_SB"
+      ],
+      "history[id_14].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_14].userId": [
+        "<absent>",
+        "user-ce"
+      ],
+      "history[id_14].userName": [
+        "<absent>",
+        "CE user-ce"
+      ],
+      "stage": [
+        "VALIDATION_CE",
+        "VALIDATION_ESTIMATION_SB"
+      ]
+    }
+  },
+  "SB validates the estimation": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.stage": [
+        "VALIDATION_ESTIMATION_SB",
+        "READY_FOR_PUBLICATION"
+      ],
+      "history[id_15].action": [
+        "<absent>",
+        "ESTIMATION_VALIDATED_SB"
+      ],
+      "history[id_15].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_15].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_15].id": [
+        "<absent>",
+        "id_15"
+      ],
+      "history[id_15].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_15].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_15].role": [
+        "<absent>",
+        "SB"
+      ],
+      "history[id_15].stage": [
+        "<absent>",
+        "READY_FOR_PUBLICATION"
+      ],
+      "history[id_15].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_15].userId": [
+        "<absent>",
+        "user-sb"
+      ],
+      "history[id_15].userName": [
+        "<absent>",
+        "SB user-sb"
+      ],
+      "stage": [
+        "VALIDATION_ESTIMATION_SB",
+        "READY_FOR_PUBLICATION"
+      ]
+    }
+  },
+  "SM signs the DAO": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.daoSigned": [
+        null,
+        true
+      ],
+      "history[id_16].action": [
+        "<absent>",
+        "DAO_SIGNED_SM"
+      ],
+      "history[id_16].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_16].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_16].id": [
+        "<absent>",
+        "id_16"
+      ],
+      "history[id_16].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_16].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_16].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_16].stage": [
+        "<absent>",
+        "READY_FOR_PUBLICATION"
+      ],
+      "history[id_16].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_16].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_16].userName": [
+        "<absent>",
+        "SM user-sm"
+      ]
+    }
+  },
+  "SM publishes": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.isPublished": [
+        null,
+        true
+      ],
+      "history[id_17].action": [
+        "<absent>",
+        "TENDER_PUBLISHED"
+      ],
+      "history[id_17].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_17].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_17].id": [
+        "<absent>",
+        "id_17"
+      ],
+      "history[id_17].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_17].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_17].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_17].stage": [
+        "<absent>",
+        "TENDERING"
+      ],
+      "history[id_17].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_17].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_17].userName": [
+        "<absent>",
+        "SM user-sm"
+      ]
+    }
+  },
+  "SM transmits to the commission": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.commissionTransmission": [
+        null,
+        true
+      ],
+      "dao.stage": [
+        "READY_FOR_PUBLICATION",
+        "TENDERING"
+      ],
+      "history[id_18].action": [
+        "<absent>",
+        "DAO_TRANSMITTED_COMMISSION"
+      ],
+      "history[id_18].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_18].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_18].id": [
+        "<absent>",
+        "id_18"
+      ],
+      "history[id_18].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_18].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_18].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_18].stage": [
+        "<absent>",
+        "READY_FOR_PUBLICATION"
+      ],
+      "history[id_18].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_18].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_18].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "stage": [
+        "READY_FOR_PUBLICATION",
+        "TENDERING"
+      ]
+    }
+  },
+  "SM ends bidding": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.stage": [
+        "TENDERING",
+        "AWARDING"
+      ],
+      "history[id_19].action": [
+        "<absent>",
+        "BIDDING_CLOSED_OPENING_PLIS"
+      ],
+      "history[id_19].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_19].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_19].id": [
+        "<absent>",
+        "id_19"
+      ],
+      "history[id_19].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_19].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_19].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_19].stage": [
+        "<absent>",
+        "AWARDING"
+      ],
+      "history[id_19].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_19].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_19].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "stage": [
+        "TENDERING",
+        "AWARDING"
+      ]
+    }
+  },
+  "SM records bids on both lots": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.lots[id_3].awardedBidId": [
+        null,
+        "id_20"
+      ],
+      "dao.lots[id_3].bids": [
+        [],
+        "<absent>"
+      ],
+      "dao.lots[id_3].bids[id_20].amount": [
+        "<absent>",
+        185000.0000
+      ],
+      "dao.lots[id_3].bids[id_20].companyName": [
+        "<absent>",
+        "Beta"
+      ],
+      "dao.lots[id_3].bids[id_20].executionTimeframe": [
+        "<absent>",
+        "3 Mois"
+      ],
+      "dao.lots[id_3].bids[id_20].id": [
+        "<absent>",
+        "id_20"
+      ],
+      "dao.lots[id_3].bids[id_20].lotId": [
+        "<absent>",
+        "id_3"
+      ],
+      "dao.lots[id_3].bids[id_20].observations": [
+        "<absent>",
+        ""
+      ],
+      "dao.lots[id_3].bids[id_20].submissionDate": [
+        "<absent>",
+        "2026-03-01T00:00:00"
+      ],
+      "dao.lots[id_3].bids[id_20].taxId": [
+        "<absent>",
+        "001234567000090"
+      ],
+      "dao.lots[id_3].bids[id_21].amount": [
+        "<absent>",
+        180000.0000
+      ],
+      "dao.lots[id_3].bids[id_21].companyName": [
+        "<absent>",
+        "Alpha"
+      ],
+      "dao.lots[id_3].bids[id_21].executionTimeframe": [
+        "<absent>",
+        "3 Mois"
+      ],
+      "dao.lots[id_3].bids[id_21].id": [
+        "<absent>",
+        "id_21"
+      ],
+      "dao.lots[id_3].bids[id_21].lotId": [
+        "<absent>",
+        "id_3"
+      ],
+      "dao.lots[id_3].bids[id_21].observations": [
+        "<absent>",
+        ""
+      ],
+      "dao.lots[id_3].bids[id_21].submissionDate": [
+        "<absent>",
+        "2026-03-01T00:00:00"
+      ],
+      "dao.lots[id_3].bids[id_21].taxId": [
+        "<absent>",
+        "001234567000089"
+      ],
+      "dao.lots[id_4].awardedBidId": [
+        null,
+        "id_22"
+      ],
+      "dao.lots[id_4].bids": [
+        [],
+        "<absent>"
+      ],
+      "dao.lots[id_4].bids[id_22].amount": [
+        "<absent>",
+        95000.0000
+      ],
+      "dao.lots[id_4].bids[id_22].companyName": [
+        "<absent>",
+        "Gamma"
+      ],
+      "dao.lots[id_4].bids[id_22].executionTimeframe": [
+        "<absent>",
+        "3 Mois"
+      ],
+      "dao.lots[id_4].bids[id_22].id": [
+        "<absent>",
+        "id_22"
+      ],
+      "dao.lots[id_4].bids[id_22].lotId": [
+        "<absent>",
+        "id_4"
+      ],
+      "dao.lots[id_4].bids[id_22].observations": [
+        "<absent>",
+        ""
+      ],
+      "dao.lots[id_4].bids[id_22].submissionDate": [
+        "<absent>",
+        "2026-03-01T00:00:00"
+      ],
+      "dao.lots[id_4].bids[id_22].taxId": [
+        "<absent>",
+        "001234567000091"
+      ],
+      "history[id_23].action": [
+        "<absent>",
+        "Le marché du lot 1 a été attribué à Alpha."
+      ],
+      "history[id_23].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_23].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_23].id": [
+        "<absent>",
+        "id_23"
+      ],
+      "history[id_23].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_23].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_23].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_23].stage": [
+        "<absent>",
+        "AWARDING"
+      ],
+      "history[id_23].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_23].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_23].userName": [
+        "<absent>",
+        "SM user-sm"
+      ]
+    }
+  },
+  "SM awards each lot and moves to contracting with one market per lot (one AUTO_GENERATE reference)": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "dao.lots[id_3].awardedBidId": [
+        "id_20",
+        "id_21"
+      ],
+      "dao.lots[id_3].marketId": [
+        null,
+        "id_24"
+      ],
+      "dao.lots[id_4].marketId": [
+        null,
+        "id_25"
+      ],
+      "dao.stage": [
+        "AWARDING",
+        "CONTRACTING"
+      ],
+      "history[id_26].action": [
+        "<absent>",
+        "AWARD_CONFIRMED"
+      ],
+      "history[id_26].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_26].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_26].id": [
+        "<absent>",
+        "id_26"
+      ],
+      "history[id_26].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_26].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_26].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_26].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_26].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_26].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_26].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets": [
+        [],
+        "<absent>"
+      ],
+      "markets[id_24].contract.content": [
+        "<absent>",
+        ""
+      ],
+      "markets[id_24].contract.signedByST": [
+        "<absent>",
+        false
+      ],
+      "markets[id_24].createdAt": [
+        "<absent>",
+        "<now>"
+      ],
+      "markets[id_24].id": [
+        "<absent>",
+        "id_24"
+      ],
+      "markets[id_24].lots[id_3].awardedBidId": [
+        "<absent>",
+        "id_21"
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].amount": [
+        "<absent>",
+        185000.0000
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].companyName": [
+        "<absent>",
+        "Beta"
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].executionTimeframe": [
+        "<absent>",
+        "3 Mois"
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].id": [
+        "<absent>",
+        "id_20"
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].lotId": [
+        "<absent>",
+        "id_3"
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].observations": [
+        "<absent>",
+        ""
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].submissionDate": [
+        "<absent>",
+        "2026-03-01T00:00:00"
+      ],
+      "markets[id_24].lots[id_3].bids[id_20].taxId": [
+        "<absent>",
+        "001234567000090"
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].amount": [
+        "<absent>",
+        180000.0000
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].companyName": [
+        "<absent>",
+        "Alpha"
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].executionTimeframe": [
+        "<absent>",
+        "3 Mois"
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].id": [
+        "<absent>",
+        "id_21"
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].lotId": [
+        "<absent>",
+        "id_3"
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].observations": [
+        "<absent>",
+        ""
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].submissionDate": [
+        "<absent>",
+        "2026-03-01T00:00:00"
+      ],
+      "markets[id_24].lots[id_3].bids[id_21].taxId": [
+        "<absent>",
+        "001234567000089"
+      ],
+      "markets[id_24].lots[id_3].daoId": [
+        "<absent>",
+        "id_2"
+      ],
+      "markets[id_24].lots[id_3].description": [
+        "<absent>",
+        "Bloc A"
+      ],
+      "markets[id_24].lots[id_3].estimatedBudget": [
+        "<absent>",
+        200000.0000
+      ],
+      "markets[id_24].lots[id_3].id": [
+        "<absent>",
+        "id_3"
+      ],
+      "markets[id_24].lots[id_3].lotNumber": [
+        "<absent>",
+        "1"
+      ],
+      "markets[id_24].lots[id_3].marketId": [
+        "<absent>",
+        "id_24"
+      ],
+      "markets[id_24].lots[id_3].title": [
+        "<absent>",
+        "Chambres froides A+"
+      ],
+      "markets[id_24].reference": [
+        "<absent>",
+        "M-001/2026"
+      ],
+      "markets[id_24].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "markets[id_24].updatedAt": [
+        "<absent>",
+        "<now>"
+      ],
+      "markets[id_25].contract.content": [
+        "<absent>",
+        ""
+      ],
+      "markets[id_25].contract.signedByST": [
+        "<absent>",
+        false
+      ],
+      "markets[id_25].createdAt": [
+        "<absent>",
+        "<now>"
+      ],
+      "markets[id_25].id": [
+        "<absent>",
+        "id_25"
+      ],
+      "markets[id_25].lots[id_4].awardedBidId": [
+        "<absent>",
+        "id_22"
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].amount": [
+        "<absent>",
+        95000.0000
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].companyName": [
+        "<absent>",
+        "Gamma"
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].executionTimeframe": [
+        "<absent>",
+        "3 Mois"
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].id": [
+        "<absent>",
+        "id_22"
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].lotId": [
+        "<absent>",
+        "id_4"
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].observations": [
+        "<absent>",
+        ""
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].submissionDate": [
+        "<absent>",
+        "2026-03-01T00:00:00"
+      ],
+      "markets[id_25].lots[id_4].bids[id_22].taxId": [
+        "<absent>",
+        "001234567000091"
+      ],
+      "markets[id_25].lots[id_4].daoId": [
+        "<absent>",
+        "id_2"
+      ],
+      "markets[id_25].lots[id_4].description": [
+        "<absent>",
+        "Bloc B"
+      ],
+      "markets[id_25].lots[id_4].estimatedBudget": [
+        "<absent>",
+        120000.0000
+      ],
+      "markets[id_25].lots[id_4].id": [
+        "<absent>",
+        "id_4"
+      ],
+      "markets[id_25].lots[id_4].lotNumber": [
+        "<absent>",
+        "2"
+      ],
+      "markets[id_25].lots[id_4].marketId": [
+        "<absent>",
+        "id_25"
+      ],
+      "markets[id_25].lots[id_4].title": [
+        "<absent>",
+        "Chambres froides B"
+      ],
+      "markets[id_25].reference": [
+        "<absent>",
+        "01/2026"
+      ],
+      "markets[id_25].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "markets[id_25].updatedAt": [
+        "<absent>",
+        "<now>"
+      ],
+      "stage": [
+        "AWARDING",
+        "CONTRACTING"
+      ]
+    }
+  },
+  "market M-001/2026: signedByHolder": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_27].action": [
+        "<absent>",
+        "CONTRACT_signedByHolder"
+      ],
+      "history[id_27].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_27].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_27].id": [
+        "<absent>",
+        "id_27"
+      ],
+      "history[id_27].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_27].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_27].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_27].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_27].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_27].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_27].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets[id_24].contract.signedByHolder": [
+        null,
+        true
+      ]
+    }
+  },
+  "market M-001/2026: signedByST": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_28].action": [
+        "<absent>",
+        "CONTRACT_signedByST"
+      ],
+      "history[id_28].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_28].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_28].id": [
+        "<absent>",
+        "id_28"
+      ],
+      "history[id_28].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_28].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_28].role": [
+        "<absent>",
+        "ST"
+      ],
+      "history[id_28].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_28].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_28].userId": [
+        "<absent>",
+        "user-st"
+      ],
+      "history[id_28].userName": [
+        "<absent>",
+        "ST user-st"
+      ],
+      "markets[id_24].contract.signedByST": [
+        false,
+        true
+      ]
+    }
+  },
+  "market M-001/2026: budgetApproved": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_29].action": [
+        "<absent>",
+        "CONTRACT_budgetApproved"
+      ],
+      "history[id_29].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_29].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_29].id": [
+        "<absent>",
+        "id_29"
+      ],
+      "history[id_29].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_29].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_29].role": [
+        "<absent>",
+        "SB"
+      ],
+      "history[id_29].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_29].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_29].userId": [
+        "<absent>",
+        "user-sb"
+      ],
+      "history[id_29].userName": [
+        "<absent>",
+        "SB user-sb"
+      ],
+      "markets[id_24].contract.budgetApproved": [
+        null,
+        true
+      ]
+    }
+  },
+  "market M-001/2026: marketApproved": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_30].action": [
+        "<absent>",
+        "CONTRACT_marketApproved"
+      ],
+      "history[id_30].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_30].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_30].id": [
+        "<absent>",
+        "id_30"
+      ],
+      "history[id_30].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_30].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_30].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_30].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_30].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_30].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_30].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets[id_24].contract.marketApproved": [
+        null,
+        true
+      ]
+    }
+  },
+  "market M-001/2026: marketVisa": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_31].action": [
+        "<absent>",
+        "CONTRACT_marketVisa"
+      ],
+      "history[id_31].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_31].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_31].id": [
+        "<absent>",
+        "id_31"
+      ],
+      "history[id_31].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_31].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_31].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_31].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_31].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_31].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_31].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets[id_24].contract.marketVisa": [
+        null,
+        true
+      ]
+    }
+  },
+  "market M-001/2026: approvalNotified": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_32].action": [
+        "<absent>",
+        "CONTRACT_approvalNotified"
+      ],
+      "history[id_32].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_32].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_32].id": [
+        "<absent>",
+        "id_32"
+      ],
+      "history[id_32].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_32].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_32].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_32].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_32].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_32].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_32].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets[id_24].contract.approvalNotified": [
+        null,
+        true
+      ]
+    }
+  },
+  "market M-001/2026: prestataireSigned": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_33].action": [
+        "<absent>",
+        "CONTRACT_prestataireSigned"
+      ],
+      "history[id_33].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_33].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_33].id": [
+        "<absent>",
+        "id_33"
+      ],
+      "history[id_33].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_33].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_33].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_33].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_33].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_33].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_33].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets[id_24].contract.prestataireSigned": [
+        null,
+        true
+      ]
+    }
+  },
+  "market M-001/2026: finalGuaranteeUrl": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_34].action": [
+        "<absent>",
+        "CONTRACT_finalGuaranteeUrl"
+      ],
+      "history[id_34].actionDate": [
+        "<absent>",
+        "2026-04-15T00:00:00"
+      ],
+      "history[id_34].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_34].id": [
+        "<absent>",
+        "id_34"
+      ],
+      "history[id_34].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_34].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_34].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_34].stage": [
+        "<absent>",
+        "CONTRACTING"
+      ],
+      "history[id_34].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_34].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_34].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets[id_24].contract.finalGuaranteeUrl": [
+        null,
+        "#"
+      ]
+    }
+  },
+  "SM starts execution of M-001/2026": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_35].action": [
+        "<absent>",
+        "SERVICE_ORDER_ISSUED"
+      ],
+      "history[id_35].actionDate": [
+        "<absent>",
+        "2026-04-20T00:00:00"
+      ],
+      "history[id_35].details": [
+        "<absent>",
+        ""
+      ],
+      "history[id_35].id": [
+        "<absent>",
+        "id_35"
+      ],
+      "history[id_35].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_35].projectName": [
+        "<absent>",
+        "Parcours complet (v2)"
+      ],
+      "history[id_35].role": [
+        "<absent>",
+        "SM"
+      ],
+      "history[id_35].stage": [
+        "<absent>",
+        "EXECUTION"
+      ],
+      "history[id_35].timestamp": [
+        "<absent>",
+        "2026-04-15T10:00:00"
+      ],
+      "history[id_35].userId": [
+        "<absent>",
+        "user-sm"
+      ],
+      "history[id_35].userName": [
+        "<absent>",
+        "SM user-sm"
+      ],
+      "markets[id_24].contract.osEffectiveDate": [
+        null,
+        "2026-04-21T00:00:00"
+      ],
+      "markets[id_24].contract.osNotificationDate": [
+        null,
+        "2026-04-20T00:00:00"
+      ],
+      "markets[id_24].contract.serviceOrderUrl": [
+        null,
+        "#"
+      ],
+      "markets[id_24].stage": [
+        "CONTRACTING",
+        "EXECUTION"
+      ]
+    }
+  }
+}
