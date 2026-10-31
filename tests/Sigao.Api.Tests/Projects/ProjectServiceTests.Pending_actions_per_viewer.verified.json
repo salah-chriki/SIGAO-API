@@ -1,0 +1,138 @@
+﻿{
+  "Admin": {
+    "status": 200,
+    "rows": [
+      {
+        "id": "id_6",
+        "name": "Pending CONTRACTING",
+        "stage": "CONTRACTING",
+        "directionId": "dir-b",
+        "markets": [
+          {
+            "id": "id_10",
+            "stage": "CONTRACTING",
+            "contract": {
+              "signedByST": true,
+              "budgetApproved": true
+            }
+          },
+          {
+            "id": "id_11",
+            "stage": "CONTRACTING",
+            "contract": {
+              "signedByST": false,
+              "budgetApproved": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "id_8",
+        "name": "Pending LIQUIDATION",
+        "stage": "LIQUIDATION",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_7",
+        "name": "Pending RECEPTION",
+        "stage": "RECEPTION",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_3",
+        "name": "Pending VALIDATION_CE",
+        "stage": "VALIDATION_CE",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_4",
+        "name": "Pending VALIDATION_ESTIMATION_SB",
+        "stage": "VALIDATION_ESTIMATION_SB",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_2",
+        "name": "Pending VALIDATION_SM",
+        "stage": "VALIDATION_SM",
+        "directionId": "dir-b",
+        "markets": []
+      }
+    ]
+  },
+  "ST in A (projects are in B)": {
+    "status": 200,
+    "rows": []
+  },
+  "ST in B": {
+    "status": 200,
+    "rows": [
+      {
+        "id": "id_6",
+        "name": "Pending CONTRACTING",
+        "stage": "CONTRACTING",
+        "directionId": "dir-b",
+        "markets": [
+          {
+            "id": "id_10",
+            "stage": "CONTRACTING",
+            "contract": {
+              "signedByST": true,
+              "budgetApproved": true
+            }
+          },
+          {
+            "id": "id_11",
+            "stage": "CONTRACTING",
+            "contract": {
+              "signedByST": false,
+              "budgetApproved": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "id_8",
+        "name": "Pending LIQUIDATION",
+        "stage": "LIQUIDATION",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_7",
+        "name": "Pending RECEPTION",
+        "stage": "RECEPTION",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_3",
+        "name": "Pending VALIDATION_CE",
+        "stage": "VALIDATION_CE",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_4",
+        "name": "Pending VALIDATION_ESTIMATION_SB",
+        "stage": "VALIDATION_ESTIMATION_SB",
+        "directionId": "dir-b",
+        "markets": []
+      },
+      {
+        "id": "id_2",
+        "name": "Pending VALIDATION_SM",
+        "stage": "VALIDATION_SM",
+        "directionId": "dir-b",
+        "markets": []
+      }
+    ]
+  },
+  "no access rows": {
+    "status": 200,
+    "rows": []
+  }
+}

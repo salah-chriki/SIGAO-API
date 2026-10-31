@@ -8,9 +8,9 @@ public static class ProjectApi
 {
     /// <summary>The body dao/new/page.tsx sends (createProjectBaseData + its history entry): no project name, no
     /// DAO budget (computed from the lots), a calendar launch date.</summary>
-    public static object NewProject(string name, string initiator = Seed.St, string direction = Seed.DirectionA, string division = Seed.DivisionA) => new
+    public static object NewProject(string name, string initiator = Seed.St, string direction = Seed.DirectionA, string division = Seed.DivisionA, string master = Seed.ProjectMaster) => new
     {
-        projectMasterId = Seed.ProjectMaster,
+        projectMasterId = master,
         initiatorId = initiator,
         divisionId = division,
         directionId = direction,
@@ -35,14 +35,24 @@ public static class ProjectApi
         },
     };
 
-    public static async Task<string> Create(HttpClient client, string name, string initiator = Seed.St, string direction = Seed.DirectionA, string division = Seed.DivisionA)
+    public static async Task<string> Create(HttpClient client, string name, string initiator = Seed.St, string direction = Seed.DirectionA, string division = Seed.DivisionA, string master = Seed.ProjectMaster)
     {
-        var created = await Json.Read(await client.PostAsync("/api/projects", Json.Body(NewProject(name, initiator, direction, division))));
+        var created = await Json.Read(await client.PostAsync("/api/projects", Json.Body(NewProject(name, initiator, direction, division, master))));
         return created["id"]!.GetValue<string>();
     }
 
     public static async Task<JsonObject> Full(HttpClient client, string id) =>
         (JsonObject)await Json.Read(await client.GetAsync($"/api/projects/{id}/full"));
+
+    /// <summary>GET the project, change it the way a view would and PATCH it back (history left empty: nothing new)</summary>
+    public static async Task Patch(HttpClient client, string id, Action<JsonObject> change)
+    {
+        var body = await Full(client, id);
+        change(body);
+        body["history"] = new JsonArray();
+        var response = await client.PatchAsync($"/api/projects/{id}", Json.Body(body));
+        if ((int)response.StatusCode >= 300) throw new InvalidOperationException($"PATCH {id}: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+    }
 
     /// <summary>One history entry, the way the views build it (they send only the new entries)</summary>
     public static JsonArray History(string action, string stage, string userId, string actionDate = "2026-04-15", string? details = null, string? marketId = null)

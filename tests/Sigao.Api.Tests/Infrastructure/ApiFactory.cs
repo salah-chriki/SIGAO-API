@@ -26,7 +26,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.GetEnvironmentVariable("SIGAO_TEST_DB")
         ?? $@"Server=.\SQLEXPRESS01;Database=SIGAO_DB_CLEANUP_TEST_{Environment.ProcessId};Trusted_Connection=True;TrustServerCertificate=True";
 
-    private readonly string _storage = Path.Combine(Path.GetTempPath(), "sigao-cleanup-tests", Guid.NewGuid().ToString("N"));
+    // Relative to the working directory, like production ("uploads/documents"); the test process runs in its own
+    // build output folder, so nothing lands in the repository. The run folder is removed on dispose.
+    private readonly string _storage = $"uploads/documents/run-{Guid.NewGuid():N}";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -87,7 +89,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        try { Directory.Delete(_storage, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { Directory.Delete(Path.Combine(Directory.GetCurrentDirectory(), _storage), recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }
 
@@ -95,25 +97,38 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 public static class Seed
 {
     public const string DirectionA = "dir-a", DirectionB = "dir-b", DivisionA = "div-a", DivisionB = "div-b";
-    public const string ProjectMaster = "pm-1";
+    // C: the summary filter test's projects; D: the process-overview test's (aggregates need a direction of their own)
+    public const string DirectionC = "dir-c", DirectionD = "dir-d", DivisionC = "div-c", DivisionD = "div-d";
+    public const string ProjectMaster = "pm-1", ProjectMaster2 = "pm-2";
     public const string Admin = "user-admin", St = "user-st", Sm = "user-sm", Ce = "user-ce", Sb = "user-sb",
-        Sor = "user-sor", Tp = "user-tp", OtherSt = "user-st-b", NoAccess = "user-none";
+        Sor = "user-sor", Tp = "user-tp", OtherSt = "user-st-b", NoAccess = "user-none", StD = "user-st-d";
 
     public static void Apply(AppDbContext db)
     {
         var at = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         db.Directions.AddRange(
             new Direction { Id = DirectionA, Name = "Direction A", Abbreviation = "DA", CreatedAt = at, UpdatedAt = at },
-            new Direction { Id = DirectionB, Name = "Direction B", Abbreviation = "DB", CreatedAt = at, UpdatedAt = at });
+            new Direction { Id = DirectionB, Name = "Direction B", Abbreviation = "DB", CreatedAt = at, UpdatedAt = at },
+            new Direction { Id = DirectionC, Name = "Direction C", Abbreviation = "DC", CreatedAt = at, UpdatedAt = at },
+            new Direction { Id = DirectionD, Name = "Direction D", Abbreviation = "DD", CreatedAt = at, UpdatedAt = at });
         db.Divisions.AddRange(
             new Division { Id = DivisionA, Name = "Division A", Abbreviation = "DivA", DirectionId = DirectionA, CreatedAt = at, UpdatedAt = at },
-            new Division { Id = DivisionB, Name = "Division B", Abbreviation = "DivB", DirectionId = DirectionB, CreatedAt = at, UpdatedAt = at });
-        db.ProjectMasters.Add(new ProjectMaster
-        {
-            Id = ProjectMaster, Identifier = "PM-2026-01", Title = "Programme froid 2026", Description = "Chaîne du froid",
-            DivisionId = DivisionA, Priority = "Moyenne", Nature = "Travaux", PassationMode = "AO",
-            ExpectedLaunchDate = new DateTime(2026, 4, 1), CreatedAt = at, UpdatedAt = at,
-        });
+            new Division { Id = DivisionB, Name = "Division B", Abbreviation = "DivB", DirectionId = DirectionB, CreatedAt = at, UpdatedAt = at },
+            new Division { Id = DivisionC, Name = "Division C", Abbreviation = "DivC", DirectionId = DirectionC, CreatedAt = at, UpdatedAt = at },
+            new Division { Id = DivisionD, Name = "Division D", Abbreviation = "DivD", DirectionId = DirectionD, CreatedAt = at, UpdatedAt = at });
+        db.ProjectMasters.AddRange(
+            new ProjectMaster
+            {
+                Id = ProjectMaster, Identifier = "PM-2026-01", Title = "Programme froid 2026", Description = "Chaîne du froid",
+                DivisionId = DivisionA, Priority = "Moyenne", Nature = "Travaux", PassationMode = "AO",
+                ExpectedLaunchDate = new DateTime(2026, 4, 1), CreatedAt = at, UpdatedAt = at,
+            },
+            new ProjectMaster
+            {
+                Id = ProjectMaster2, Identifier = "PM-2026-02", Title = "Programme eau 2026", Description = "Réseau d'eau",
+                DivisionId = DivisionC, Priority = "Élevée", Nature = "Fournitures", PassationMode = "AO",
+                ExpectedLaunchDate = new DateTime(2026, 9, 1), CreatedAt = at, UpdatedAt = at,
+            });
 
         void user(string id, string role, string direction, string division, bool access = true)
         {
@@ -134,6 +149,7 @@ public static class Seed
         user(Tp, "TP", DirectionA, DivisionA);
         user(OtherSt, "ST", DirectionB, DivisionB);
         user(NoAccess, "ST", DirectionA, DivisionA, access: false);
+        user(StD, "ST", DirectionD, DivisionD);
     }
 }
 

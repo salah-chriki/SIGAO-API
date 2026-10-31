@@ -1,0 +1,336 @@
+﻿{
+  "(directionId=dir-c only)": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "search=alpha": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "search=ALPHA": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "search=%20%20alpha%20%20": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "search=01/2026": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "search=sm%20user": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Gamma"
+    ]
+  },
+  "search=%C3%A9lectricit%C3%A9": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Gamma"
+    ]
+  },
+  "search=nothing-matches": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 0,
+    "items": []
+  },
+  "stage=TENDERING": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Beta"
+    ]
+  },
+  "stage=ELABORATION": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 2,
+    "items": [
+      "Gamma",
+      "Alpha"
+    ]
+  },
+  "stage=all": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "stage=": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "projectMaster=pm-2": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 2,
+    "items": [
+      "Gamma",
+      "Alpha"
+    ]
+  },
+  "projectMaster=pm-1": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Beta"
+    ]
+  },
+  "projectMaster=none": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 0,
+    "items": []
+  },
+  "projectMaster=all": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "directionId=dir-a": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": "<counts other tests' projects>",
+    "items": []
+  },
+  "directionId=all": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": "<counts other tests' projects>",
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "search=alpha&stage=ELABORATION&projectMaster=pm-2": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "pageSize=2": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta"
+    ]
+  },
+  "pageSize=2&page=2": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "pageSize=2&page=3": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": []
+  },
+  "pageSize=2&page=0": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta"
+    ]
+  },
+  "pageSize=2&page=-4": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta"
+    ]
+  },
+  "pageSize=1&page=2": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Beta"
+    ]
+  },
+  "pageSize=0": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "pageSize=-1": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "page=2": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "rows": [
+    {
+      "id": "id_1",
+      "name": "Alpha froid",
+      "initiatorId": "user-st",
+      "initiator": {
+        "name": "ST user-st",
+        "role": "ST"
+      },
+      "directionId": "dir-c",
+      "directionAbbreviation": "DC",
+      "divisionId": "div-c",
+      "divisionAbbreviation": "DivC",
+      "stage": "ELABORATION",
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "dao": {
+        "reference": "01/2026",
+        "estimatedBudget": 300000.0000,
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "documentsCount": 0,
+        "lotsCount": 2
+      },
+      "awardedBid": null,
+      "execution": null,
+      "projectMasterId": "pm-2",
+      "projectMaster": {
+        "id": "pm-2",
+        "title": "Programme eau 2026"
+      }
+    },
+    {
+      "id": "id_2",
+      "name": "Beta eau",
+      "initiatorId": "user-st",
+      "initiator": {
+        "name": "ST user-st",
+        "role": "ST"
+      },
+      "directionId": "dir-c",
+      "directionAbbreviation": "DC",
+      "divisionId": "div-c",
+      "divisionAbbreviation": "DivC",
+      "stage": "TENDERING",
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "dao": {
+        "reference": null,
+        "estimatedBudget": 300000.0000,
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "documentsCount": 0,
+        "lotsCount": 2
+      },
+      "awardedBid": null,
+      "execution": null,
+      "projectMasterId": "pm-1",
+      "projectMaster": {
+        "id": "pm-1",
+        "title": "Programme froid 2026"
+      }
+    },
+    {
+      "id": "id_3",
+      "name": "Gamma électricité",
+      "initiatorId": "user-sm",
+      "initiator": {
+        "name": "SM user-sm",
+        "role": "SM"
+      },
+      "directionId": "dir-c",
+      "directionAbbreviation": "DC",
+      "divisionId": "div-c",
+      "divisionAbbreviation": "DivC",
+      "stage": "ELABORATION",
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "dao": {
+        "reference": null,
+        "estimatedBudget": 300000.0000,
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "documentsCount": 0,
+        "lotsCount": 2
+      },
+      "awardedBid": null,
+      "execution": null,
+      "projectMasterId": "pm-2",
+      "projectMaster": {
+        "id": "pm-2",
+        "title": "Programme eau 2026"
+      }
+    }
+  ],
+  "facets include dir-c, TENDERING, pm-2": [
+    true,
+    true,
+    true
+  ]
+}

@@ -26,6 +26,15 @@ public sealed partial class Snapshot
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")]
     private static partial Regex Timestamp();
 
+    // random parts of stored files and error messages: the per-run upload folder, the `_<unix time>_<8 hex>` file
+    // name suffix, and the 8-hex transaction id quoted in create-with-documents errors
+    [GeneratedRegex(@"run-[0-9a-f]{32}")]
+    private static partial Regex RunFolder();
+    [GeneratedRegex(@"_\d{10}_[0-9a-f]{8}\.")]
+    private static partial Regex FileSuffix();
+    [GeneratedRegex(@"Transaction [0-9a-f]{8}")]
+    private static partial Regex TransactionId();
+
     public string Id(string raw) => _ids.TryGetValue(raw, out var id) ? id : _ids[raw] = $"id_{_ids.Count + 1}";
 
     /// <summary>
@@ -70,6 +79,9 @@ public sealed partial class Snapshot
         if (Timestamp().IsMatch(s) && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t)
             && Math.Abs((t - _runStart).TotalHours) < 24)
             return "<now>";
+        s = RunFolder().Replace(s, "<run>");
+        s = FileSuffix().Replace(s, "_<ts>_<rand>.");
+        s = TransactionId().Replace(s, "Transaction <id>");
         return InlineGuid().Replace(s, m => Id(m.Value.ToLowerInvariant()));
     }
 
@@ -82,7 +94,7 @@ public sealed partial class Snapshot
         var text = await response.Content.ReadAsStringAsync();
         JsonNode? body;
         try { body = string.IsNullOrWhiteSpace(text) ? null : Normalize(Canonicalize((keep ?? (n => n))(JsonNode.Parse(text)))); }
-        catch (JsonException) { body = JsonValue.Create(text.Length > 400 ? text[..400] + "…" : text); }
+        catch (JsonException) { body = JsonValue.Create(NormalizeString(text.Length > 400 ? text[..400] + "…" : text)); }
         return new JsonObject
         {
             ["status"] = $"{(int)response.StatusCode} {response.StatusCode}",

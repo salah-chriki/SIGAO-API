@@ -1,0 +1,84 @@
+﻿{
+  "directionId=dir-d&divisionId=div-d": {
+    "status": "500 InternalServerError",
+    "body": "Internal server error: Object reference not set to an instance of an object."
+  },
+  "directionId=dir-d&divisionId=div-a": {
+    "status": "200 OK",
+    "body": {
+      "directionId": "dir-d",
+      "divisionId": "div-a",
+      "stageCounts": {},
+      "totalProjects": 0,
+      "totalBudget": 0,
+      "averageProcessingTime": 0,
+      "delayedProjects": 0
+    }
+  },
+  "directionId=dir-d": {
+    "status": "400 BadRequest",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+      "title": "One or more validation errors occurred.",
+      "status": 400,
+      "errors": {
+        "divisionId": [
+          "The divisionId field is required."
+        ]
+      },
+      "traceId": "<trace>"
+    }
+  },
+  "divisionId=div-d": {
+    "status": "400 BadRequest",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+      "title": "One or more validation errors occurred.",
+      "status": 400,
+      "errors": {
+        "directionId": [
+          "The directionId field is required."
+        ]
+      },
+      "traceId": "<trace>"
+    }
+  },
+  "(no parameters)": {
+    "status": "400 BadRequest",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+      "title": "One or more validation errors occurred.",
+      "status": 400,
+      "errors": {
+        "divisionId": [
+          "The divisionId field is required."
+        ],
+        "directionId": [
+          "The directionId field is required."
+        ]
+      },
+      "traceId": "<trace>"
+    }
+  },
+  "directionId=&divisionId=": {
+    "status": "400 BadRequest",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+      "title": "One or more validation errors occurred.",
+      "status": 400,
+      "errors": {
+        "divisionId": [
+          "The divisionId field is required."
+        ],
+        "directionId": [
+          "The directionId field is required."
+        ]
+      },
+      "traceId": "<trace>"
+    }
+  },
+  "as an ST of direction B": {
+    "status": "500 InternalServerError",
+    "body": "Internal server error: Object reference not set to an instance of an object."
+  }
+}
