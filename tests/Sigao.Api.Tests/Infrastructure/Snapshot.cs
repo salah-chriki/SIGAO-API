@@ -31,7 +31,7 @@ public sealed partial class Snapshot
     /// <summary>
     /// Orders that the API does not guarantee are made canonical before ids are numbered: lots come back in
     /// GUID order from the split lot query (BUGS-FOUND B16), and projects created in the same instant tie on
-    /// CreatedAt. Lots sort by lotNumber, projects by name then direction. traceId is random per request.
+    /// CreatedAt. Lots sort by lotNumber, bids by company, projects by name then direction. traceId is random per request.
     /// </summary>
     public static JsonNode? Canonicalize(JsonNode? node)
     {
@@ -45,6 +45,8 @@ public sealed partial class Snapshot
                 string? key(JsonNode? n, string k) => n is JsonObject o && o[k] is JsonValue v ? v.ToString() : null;
                 if (items.Count > 1 && items.All(i => key(i, "lotNumber") != null))
                     items = items.OrderBy(i => key(i, "lotNumber"), StringComparer.Ordinal).ToList();
+                else if (items.Count > 1 && items.All(i => key(i, "companyName") != null))
+                    items = items.OrderBy(i => key(i, "companyName"), StringComparer.Ordinal).ToList();
                 else if (items.Count > 1 && items.All(i => key(i, "initiatorId") != null && key(i, "directionId") != null))
                     items = items.OrderBy(i => key(i, "name"), StringComparer.Ordinal).ThenBy(i => key(i, "directionId"), StringComparer.Ordinal).ToList();
                 return new JsonArray(items.ToArray());
@@ -71,12 +73,15 @@ public sealed partial class Snapshot
         return InlineGuid().Replace(s, m => Id(m.Value.ToLowerInvariant()));
     }
 
-    /// <summary>Status, content type and normalized JSON body of a response, as one snapshot-able object.</summary>
-    public async Task<JsonObject> Of(HttpResponseMessage response)
+    /// <summary>
+    /// Status and normalized JSON body of a response, as one snapshot-able object. `keep` filters the raw body
+    /// first (e.g. to this test's projects in a shared database), so other data never consumes id numbers.
+    /// </summary>
+    public async Task<JsonObject> Of(HttpResponseMessage response, Func<JsonNode?, JsonNode?>? keep = null)
     {
         var text = await response.Content.ReadAsStringAsync();
         JsonNode? body;
-        try { body = string.IsNullOrWhiteSpace(text) ? null : Normalize(Canonicalize(JsonNode.Parse(text))); }
+        try { body = string.IsNullOrWhiteSpace(text) ? null : Normalize(Canonicalize((keep ?? (n => n))(JsonNode.Parse(text)))); }
         catch (JsonException) { body = JsonValue.Create(text.Length > 400 ? text[..400] + "…" : text); }
         return new JsonObject
         {

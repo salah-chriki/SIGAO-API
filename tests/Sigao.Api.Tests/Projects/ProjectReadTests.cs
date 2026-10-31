@@ -37,8 +37,8 @@ public class ProjectReadTests(ApiFixture fixture)
         var inA = await ProjectApi.Create(st, "Liste A");
         var inB = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.OtherSt), "Liste B", Seed.OtherSt, Seed.DirectionB, Seed.DivisionB);
         var snap = new Snapshot();
-        // id_1 = project in direction A, id_2 = project in direction B; bodies are filtered after normalization
-        var mine = new HashSet<string> { snap.Id(inA), snap.Id(inB) };
+        snap.Id(inA); snap.Id(inB); // id_1 = project in direction A, id_2 = project in direction B
+        var mine = new HashSet<string> { inA, inB };
 
         // Other tests add projects to the shared database: keep only this test's two, wherever the list puts them.
         JsonNode? onlyMine(JsonNode? body) => body switch
@@ -61,8 +61,8 @@ public class ProjectReadTests(ApiFixture fixture)
             })
             {
                 var response = await client.GetAsync($"/api/projects/{path}".TrimEnd('/'));
-                var shot = await snap.Of(response);
-                shot["body"] = path is "summary/facets" or "process-overview" or "recent-history" ? JsonValue.Create("<aggregates over the shared database>") : onlyMine(shot["body"]);
+                var aggregate = path is "summary/facets" or "process-overview" or "recent-history";
+                var shot = await snap.Of(response, body => aggregate ? JsonValue.Create("<aggregates over the shared database>") : onlyMine(body));
                 perUser[$"GET /api/projects/{path}".TrimEnd('/')] = shot;
             }
             result[who] = perUser;
