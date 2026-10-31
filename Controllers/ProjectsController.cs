@@ -439,7 +439,8 @@ namespace sigao.api.Controllers
                 );
                 var processOverview = await _projectService.GetProcessOverviewSummaryAsync(
                     directionId,
-                    divisionId
+                    divisionId,
+                    ScopeUserId()
                 );
                 _logger.LogInformation(
                     "[User: {UserId}] Successfully retrieved process overview for direction {DirectionId}, division {DivisionId}",

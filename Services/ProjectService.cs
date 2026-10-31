@@ -475,7 +475,8 @@ namespace sigao.api.Services
 
         public async Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(
             string directionId,
-            string divisionId
+            string divisionId,
+            string? scopeUserId = null
         )
         {
             try
@@ -484,6 +485,11 @@ namespace sigao.api.Services
                     directionId,
                     divisionId
                 );
+                if (scopeUserId != null)
+                {
+                    var accessible = await _repository.GetAccessibleProjectIdsAsync(scopeUserId);
+                    projects = projects.Where(p => accessible.Contains(p.Id)).ToList();
+                }
 
                 var stageCounts = projects
                     .GroupBy(p => p.Dao.Stage)

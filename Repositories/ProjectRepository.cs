@@ -226,6 +226,8 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<Project>> GetByDirectionAndDivisionAsync(string directionId, string divisionId)
         {
             return await _dbSet
+                // the process overview reads Dao.Stage and the lot budgets; without these it hit a null Dao
+                .Include(p => p.Dao).ThenInclude(d => d.Lots)
                 .Include("ProjectMaster")
                 .Include("Initiator")
                 .Include("Initiator.Division")

@@ -26,7 +26,8 @@ namespace sigao.api.Interfaces
         Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
         Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(string directionId);
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
-        Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId);
+        /// <param name="scopeUserId">null = every project (Admin); otherwise only those this user can access</param>
+        Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId, string? scopeUserId = null);
         Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null);
         Task<int> DeleteHistoryForStage(string projectId, string stage);
         Task FixDirectionAndDivisionIdAsync();

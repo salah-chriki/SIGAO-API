@@ -137,9 +137,21 @@ public class ProjectServiceTests(ApiFixture fixture)
         var snap = new Snapshot();
         var result = new JsonObject();
         foreach (var query in new[] { "directionId=dir-d&divisionId=div-d", "directionId=dir-d&divisionId=div-a", "directionId=dir-d", "divisionId=div-d", "", "directionId=&divisionId=" })
-            result[query == "" ? "(no parameters)" : query] = await snap.Of(await admin.GetAsync($"/api/projects/process-overview?{query}"));
-        result["as an ST of direction B"] = await snap.Of(await fixture.Factory.ClientFor(Seed.OtherSt).GetAsync("/api/projects/process-overview?directionId=dir-d&divisionId=div-d"));
+            result[query == "" ? "(no parameters)" : query] = await snap.Of(await admin.GetAsync($"/api/projects/process-overview?{query}"), RoundProcessingTime);
+        result["as an ST of direction B (no access to D)"] = await snap.Of(await fixture.Factory.ClientFor(Seed.OtherSt).GetAsync("/api/projects/process-overview?directionId=dir-d&divisionId=div-d"), RoundProcessingTime);
+        result["as an ST of direction D"] = await snap.Of(await fixture.Factory.ClientFor(Seed.StD).GetAsync("/api/projects/process-overview?directionId=dir-d&divisionId=div-d"), RoundProcessingTime);
         await Verify(result.ToJsonString(Json.Web), "json");
+    }
+
+    // the average is (UpdatedAt - CreatedAt) of a project closed milliseconds after creation: clock noise
+    private static JsonNode? RoundProcessingTime(JsonNode? body)
+    {
+        if (body is JsonObject o && o["averageProcessingTime"] is JsonValue v && v.TryGetValue(out double days))
+            o["averageProcessingTime"] = Math.Round(days, 2);
+        // the API lists stages in database order, which varies between runs
+        if (body is JsonObject p && p["stageCounts"] is JsonObject counts)
+            p["stageCounts"] = new JsonObject(counts.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => KeyValuePair.Create(kv.Key, kv.Value?.DeepClone())));
+        return body;
     }
 
     private static MultipartFormDataContent Multipart(object project, (string name, string type, byte[] bytes)[] files, string[]? categories, bool rawProject = false, string? rawJson = null)
