@@ -94,6 +94,15 @@ namespace sigao.api.Services
 
             var existingLots = project.Dao.Lots.ToDictionary(l => l.Id);
             var incomingLots = projectDto.Dao.Lots.ToList();
+
+            // Refuse before changing anything. A lot sent with an id this DAO does not have used to be skipped while
+            // the real lot, absent from the request, was deleted with its bids; and a negative budget was stored.
+            var foreignLot = incomingLots.FirstOrDefault(l => !string.IsNullOrEmpty(l.Id) && !existingLots.ContainsKey(l.Id));
+            if (foreignLot != null)
+                throw new ArgumentException($"Lot '{foreignLot.Id}' does not belong to this project");
+            var negativeLot = incomingLots.FirstOrDefault(l => l.EstimatedBudget < 0);
+            if (negativeLot != null)
+                throw new ArgumentException($"Lot '{negativeLot.LotNumber}' has a negative estimated budget");
             var incomingLotIds = incomingLots
                 .Where(l => !string.IsNullOrEmpty(l.Id))
                 .Select(l => l.Id)

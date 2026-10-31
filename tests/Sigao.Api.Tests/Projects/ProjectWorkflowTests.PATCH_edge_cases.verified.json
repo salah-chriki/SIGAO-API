@@ -65,42 +65,9 @@
     "changed": {}
   },
   "a lot without lotNumber change but with a new id string": {
-    "patch": "204 NoContent",
-    "response": null,
-    "changed": {
-      "dao.estimatedBudget": [
-        300000.0000,
-        100000.0000
-      ],
-      "dao.lots[id_3].bids": [
-        [],
-        "<absent>"
-      ],
-      "dao.lots[id_3].daoId": [
-        "id_2",
-        "<absent>"
-      ],
-      "dao.lots[id_3].description": [
-        "Bloc A",
-        "<absent>"
-      ],
-      "dao.lots[id_3].estimatedBudget": [
-        200000.0000,
-        "<absent>"
-      ],
-      "dao.lots[id_3].id": [
-        "id_3",
-        "<absent>"
-      ],
-      "dao.lots[id_3].lotNumber": [
-        "1",
-        "<absent>"
-      ],
-      "dao.lots[id_3].title": [
-        "Chambres froides A",
-        "<absent>"
-      ]
-    }
+    "patch": "400 BadRequest",
+    "response": "Lot 'not-a-real-lot' does not belong to this project",
+    "changed": {}
   },
   "an ST of direction B patches a direction A project": {
     "patch": "403 Forbidden",
@@ -118,18 +85,9 @@
     "changed": {}
   },
   "a negative lot budget": {
-    "patch": "204 NoContent",
-    "response": null,
-    "changed": {
-      "dao.estimatedBudget": [
-        100000.0000,
-        -5.0000
-      ],
-      "dao.lots[id_4].estimatedBudget": [
-        100000.0000,
-        -5.0000
-      ]
-    }
+    "patch": "400 BadRequest",
+    "response": "Lot '2' has a negative estimated budget",
+    "changed": {}
   },
   "dao set to null": {
     "patch": "400 BadRequest",
