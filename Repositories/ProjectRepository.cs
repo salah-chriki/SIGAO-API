@@ -306,6 +306,59 @@ namespace sigao.api.Repositories
             return rows;
         }
 
+        // DAO stages for which the pending-actions widget can list an action (SIGAO-3 pending-actions-widget.tsx)
+        private static readonly string[] PendingActionStages =
+            { "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "CONTRACTING", "RECEPTION", "LIQUIDATION" };
+
+        // The projects (all, or those the user can access) in a stage that can produce a pending action, newest first,
+        // with the fields the widget reads. Markets come in the order ProjectMapper derives them from the DAO's lots.
+        public async Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId)
+        {
+            var query = _dbSet.AsQueryable();
+            if (userId != null)
+            {
+                var accessible = await AccessibleProjectsAsync(userId);
+                if (accessible == null)
+                    return new List<PendingActionProjectDto>();
+                query = accessible;
+            }
+
+            var projects = (await query.AsNoTracking()
+                .Where(p => p.Dao != null && PendingActionStages.Contains(p.Dao.Stage))
+                .Select(p => new { p.Id, p.CreatedAt, p.DirectionId, DaoId = p.Dao!.Id, p.Dao.Title, p.Dao.Stage })
+                .ToListAsync())
+                .OrderByDescending(p => p.CreatedAt)
+                .ToList();
+
+            var daoIds = projects.Select(p => p.DaoId).ToList();
+            var lots = _context.Lots.AsNoTracking().Where(l => l.MarketId != null);
+            if (userId != null)
+                lots = lots.Where(l => daoIds.Contains(l.DaoId));
+            var marketsByDao = (await lots
+                    .Select(l => new { l.DaoId, l.Id, l.CreatedAt, MarketId = l.MarketId!, l.Market!.Stage, l.Market.Contract.SignedByST, l.Market.Contract.BudgetApproved })
+                    .ToListAsync())
+                .GroupBy(l => l.DaoId)
+                .ToDictionary(g => g.Key, g => g
+                    .OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal)
+                    .DistinctBy(l => l.MarketId)
+                    .Select(l => new PendingActionMarketDto
+                    {
+                        Id = l.MarketId,
+                        Stage = l.Stage,
+                        Contract = new PendingActionContractDto { SignedByST = l.SignedByST, BudgetApproved = l.BudgetApproved }
+                    })
+                    .ToList());
+
+            return projects.Select(p => new PendingActionProjectDto
+            {
+                Id = p.Id,
+                Name = p.Title ?? string.Empty,
+                Stage = p.Stage ?? string.Empty,
+                DirectionId = p.DirectionId ?? string.Empty,
+                Markets = marketsByDao.TryGetValue(p.DaoId, out var markets) ? markets : new List<PendingActionMarketDto>()
+            }).ToList();
+        }
+
         // Same scope as GetByUserAccessAsync, ids only. Callers that only need to know which projects a user
         // may see used to load the whole project graph (lots, bids, history) for it (perf/fixes/LOG.md, L1).
         public async Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId)

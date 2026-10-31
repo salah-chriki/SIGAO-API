@@ -87,7 +87,8 @@ function run(batch) {
 
 // Hard page load bootstrap, as observed: validate → password-status → directions → divisions → users →
 // projects, then projectMasters ∥ notifications. Sequential calls are sequential here too.
-// PER_VIEW_DATA=1 models ADR 0002 step 1 on the /daos page view (other page views load the same data either way:
+// PER_VIEW_DATA=1 models ADR 0002 steps 1-2: the /daos page view and the Admin dashboard (other page views load
+// the same data either way:
 // with the flag, dashboards and the detail page fetch the project list themselves instead of at start-up)
 const PER_VIEW_DATA = __ENV.PER_VIEW_DATA === '1';
 
@@ -102,6 +103,14 @@ function bootstrap(slot, withProjects = true) {
 
 const pages = {
   dashboard(slot) {
+    if (PER_VIEW_DATA && slot.role === 'ADMIN') {
+      // perf/adr/0002 step 2: the Admin dashboard doesn't read the project list; its widget gets a slim one
+      bootstrap(slot, false);
+      run([get(slot, 'projects/kpis', 'kpis')]);
+      run([get(slot, 'projects/recent-history', 'recent-history')]);
+      run([get(slot, 'projects/pending-action-projects', 'pending-action-projects')]);
+      return;
+    }
     bootstrap(slot);
     if (slot.role === 'ADMIN') {
       run([get(slot, 'projects/kpis', 'kpis')]);

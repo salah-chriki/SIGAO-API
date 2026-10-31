@@ -16,6 +16,7 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<Project>> GetByUserAccessAsync(string userId);
         Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId);
         Task<List<ProjectSummaryRow>> GetSummaryRowsAsync(string? userId);
+        Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
         Task LoadDaosAsync(IEnumerable<string> projectIds);
     }
 }

@@ -19,6 +19,7 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<ProjectSummaryDto>> GetProjectsSummaryAsync(string? userId = null);
         Task<ProjectSummaryPageDto> GetProjectsSummaryPageAsync(string? userId, ProjectSummaryQuery query);
         Task<ProjectSummaryFacetsDto> GetProjectsSummaryFacetsAsync(string? userId);
+        Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
         Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(string directionId);
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
         Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId);

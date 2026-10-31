@@ -341,6 +341,10 @@ namespace sigao.api.Services
             };
         }
 
+        // Input of the Admin dashboard's pending-actions widget (perf/adr/0002 step 2)
+        public Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId) =>
+            _repository.GetPendingActionProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+
         // Mirrors the /daos page filter (SIGAO-3 src/app/daos/page.tsx), on the values the DTO carries:
         // search is lower-cased then trimmed and matches name, DAO reference or initiator name; "all" or no value
         // skips a filter; projectMaster "none" keeps projects without a master.

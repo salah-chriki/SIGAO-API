@@ -284,6 +284,25 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Projects that can need an action, with only what the Admin dashboard's pending-actions widget reads
+        // (perf/adr/0002 step 2): replaces the full project list on that dashboard
+        [HttpGet("pending-action-projects")]
+        public async Task<IActionResult> GetPendingActionProjects()
+        {
+            try
+            {
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                return Ok(await _projectService.GetPendingActionProjectsAsync(
+                    currentUserRole == "Admin" ? null : currentUserId ?? ""));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving pending-action projects");
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpGet("direction/{directionId}/dao-summary")]
         public async Task<IActionResult> GetDirectionDaoSummary(string directionId)
         {
