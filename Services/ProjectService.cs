@@ -110,6 +110,8 @@ namespace sigao.api.Services
 
         public Task<bool> ExistsAsync(string id) => _repository.ExistsAsync(id);
 
+        public Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId) => _repository.GetAccessibleProjectIdsAsync(userId);
+
         public async Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis(string? userId = null)
         {
             try

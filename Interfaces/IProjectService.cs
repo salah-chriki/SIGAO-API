@@ -10,6 +10,8 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis(string? userId = null);
         Task<ProjectDto?> GetInListScopeAsync(string id, string? userId);
         Task<bool> ExistsAsync(string id);
+        /// <summary>The ids of the projects a non-admin user may access (their direction/division access rows).</summary>
+        Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId);
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
         Task UpdateAsync(string id, ProjectDto projectDto);

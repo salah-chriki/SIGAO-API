@@ -33,6 +33,29 @@ namespace sigao.api.Controllers
             _environment = environment;
         }
 
+        // The same scope the list endpoints apply: Admin sees everything, anyone else only the projects their
+        // direction/division access rows cover. Null means unrestricted.
+        private string? ScopeUserId() =>
+            User.FindFirst(ClaimTypes.Role)?.Value == "Admin" ? null : User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+
+        // Null when the caller may use the project; otherwise the answer to give: 403 when it exists outside their
+        // scope (as GET {id}/full does), 404 when it does not exist.
+        private async Task<IActionResult?> DenyUnlessInScopeAsync(string id)
+        {
+            var scope = ScopeUserId();
+            if (scope == null || (await _projectService.GetAccessibleProjectIdsAsync(scope)).Contains(id))
+                return null;
+            return await _projectService.ExistsAsync(id) ? Forbid() : NotFound($"Project with id {id} not found");
+        }
+
+        private async Task<IEnumerable<T>> InScopeAsync<T>(IEnumerable<T> items, Func<T, string> idOf)
+        {
+            var scope = ScopeUserId();
+            if (scope == null) return items;
+            var accessible = await _projectService.GetAccessibleProjectIdsAsync(scope);
+            return items.Where(i => accessible.Contains(idOf(i))).ToList();
+        }
+
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -96,6 +119,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Retrieving project with ID: {ProjectId}", currentUserId, id);
                 var project = await _projectService.GetByIdAsync(id);
@@ -122,6 +146,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 var project = await _projectService.GetWithDetailsAsync(id);
                 if (project == null)
@@ -168,7 +193,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Retrieving projects for project master: {ProjectMasterId}", currentUserId, projectMasterId);
-                var projects = await _projectService.GetByProjectMasterAsync(projectMasterId);
+                var projects = await InScopeAsync(await _projectService.GetByProjectMasterAsync(projectMasterId), p => p.Id);
                 _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for project master: {ProjectMasterId}", currentUserId, projects.Count(), projectMasterId);
                 return Ok(projects);
             }
@@ -212,7 +237,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Retrieving projects for initiator: {InitiatorId}", currentUserId, initiatorId);
-                var projects = await _projectService.GetByInitiatorAsync(initiatorId);
+                var projects = await InScopeAsync(await _projectService.GetByInitiatorAsync(initiatorId), p => p.Id);
                 _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for initiator: {InitiatorId}", currentUserId, projects.Count(), initiatorId);
                 return Ok(projects);
             }
@@ -231,7 +256,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Retrieving projects for stage: {Stage}", currentUserId, stage);
-                var projects = await _projectService.GetByStageAsync(stage);
+                var projects = await InScopeAsync(await _projectService.GetByStageAsync(stage), p => p.Id);
                 _logger.LogInformation("[User: {UserId}] Retrieved {ProjectCount} projects for stage: {Stage}", currentUserId, projects.Count(), stage);
                 return Ok(projects);
             }
@@ -335,7 +360,7 @@ namespace sigao.api.Controllers
                     currentUserId,
                     directionId
                 );
-                var daoSummary = await _projectService.GetDirectionDaoSummaryAsync(directionId);
+                var daoSummary = (await InScopeAsync(await _projectService.GetDirectionDaoSummaryAsync(directionId), p => p.Id)).ToList();
                 _logger.LogInformation(
                     "[User: {UserId}] Retrieved DAO summary for {ProjectCount} projects in direction {DirectionId}",
                     currentUserId,
@@ -362,6 +387,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation(
                     "[User: {UserId}] Retrieving DAO detail summary for project: {ProjectId}",
@@ -572,6 +598,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Updating project {ProjectId}", currentUserId, id);
                 await _projectService.UpdateAsync(id, projectDto);
@@ -603,6 +630,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Deleting project {ProjectId}", currentUserId, id);
                 await _projectService.DeleteAsync(id);
@@ -669,6 +697,7 @@ namespace sigao.api.Controllers
 
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] [DEV] Deleting history for project {ProjectId} at stage {Stage}",
                     currentUserId, id, stage);
@@ -702,6 +731,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(projectId) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Retrieving users with access to project {ProjectId}", currentUserId, projectId);
 

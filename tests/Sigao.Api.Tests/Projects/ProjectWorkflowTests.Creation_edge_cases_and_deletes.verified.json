@@ -139,8 +139,8 @@
     }
   },
   "DELETE by an ST of direction B": {
-    "status": "500 InternalServerError",
-    "body": "Internal server error: An error occurred while saving the entity changes. See the inner exception for details."
+    "status": "403 Forbidden",
+    "body": null
   },
   "GET after that DELETE": {
     "status": "200 OK",

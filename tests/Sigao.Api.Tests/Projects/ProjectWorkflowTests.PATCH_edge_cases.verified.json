@@ -103,36 +103,14 @@
     }
   },
   "an ST of direction B patches a direction A project": {
-    "patch": "204 NoContent",
+    "patch": "403 Forbidden",
     "response": null,
-    "changed": {
-      "dao.title": [
-        "Cas limites",
-        "Modifié hors périmètre"
-      ],
-      "history[id_5].projectName": [
-        "Cas limites",
-        "Modifié hors périmètre"
-      ],
-      "history[id_7].projectName": [
-        "Cas limites",
-        "Modifié hors périmètre"
-      ],
-      "name": [
-        "Cas limites",
-        "Modifié hors périmètre"
-      ]
-    }
+    "changed": {}
   },
   "a user with no access rows patches it": {
-    "patch": "204 NoContent",
+    "patch": "403 Forbidden",
     "response": null,
-    "changed": {
-      "dao.description": [
-        "Nettoyage et désinfection",
-        "Modifié sans accès"
-      ]
-    }
+    "changed": {}
   },
   "PATCH an unknown id": {
     "patch": "404 NotFound",
