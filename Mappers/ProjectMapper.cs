@@ -41,7 +41,7 @@ namespace sigao.api.Mappers
                     CommissionTransmission = project.Dao.CommissionTransmission,
                     DaoSigned = project.Dao.DaoSigned,
                     // Lots mapping
-                    Lots = project.Dao.Lots?.Select(l => new LotDto
+                    Lots = project.Dao.Lots?.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).Select(l => new LotDto
                     {
                         Id = l.Id,
                         DaoId = l.DaoId,
@@ -51,7 +51,7 @@ namespace sigao.api.Mappers
                         EstimatedBudget = l.EstimatedBudget,
                         AwardedBidId = l.AwardedBidId,
                         MarketId = l.MarketId,
-                        Bids = l.Bids?.Select(b => new BidDto
+                        Bids = l.Bids?.OrderBy(b => b.CreatedAt).ThenBy(b => b.Id, StringComparer.Ordinal).Select(b => new BidDto
                         {
                             Id = b.Id,
                             LotId = b.LotId,
@@ -107,7 +107,7 @@ namespace sigao.api.Mappers
                     FinalGuaranteeUrl = market.Contract.FinalGuaranteeUrl,
                     ServiceOrderUrl = market.Contract.ServiceOrderUrl
                 } : null,
-                Lots = market.Lots?.Select(l => new LotDto
+                Lots = market.Lots?.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).Select(l => new LotDto
                 {
                     Id = l.Id,
                     DaoId = l.DaoId,
@@ -117,7 +117,7 @@ namespace sigao.api.Mappers
                     EstimatedBudget = l.EstimatedBudget,
                     AwardedBidId = l.AwardedBidId,
                     MarketId = l.MarketId,
-                    Bids = l.Bids?.Select(b => new BidDto
+                    Bids = l.Bids?.OrderBy(b => b.CreatedAt).ThenBy(b => b.Id, StringComparer.Ordinal).Select(b => new BidDto
                     {
                         Id = b.Id,
                         LotId = b.LotId,

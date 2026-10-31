@@ -85,4 +85,39 @@ public class ProjectReadTests(ApiFixture fixture)
         }
         await Verify(result.ToJsonString(Json.Web), "json");
     }
+
+    [Fact]
+    public async Task Lots_and_bids_come_back_in_the_order_they_were_created_on_every_endpoint()
+    {
+        var st = fixture.Factory.ClientFor(Seed.St);
+        var admin = fixture.Factory.ClientFor(Seed.Admin);
+        var body = JsonNode.Parse(Json.Body(ProjectApi.NewProject("Ordre")).ReadAsStringAsync().Result)!;
+        body["dao"]!["lots"] = new JsonArray(Enumerable.Range(1, 12).Select(i => (JsonNode)new JsonObject
+        {
+            ["lotNumber"] = i.ToString(), ["title"] = $"Lot {i}", ["description"] = "", ["estimatedBudget"] = 1000 * i,
+        }).ToArray());
+        var id = (await Json.Read(await st.PostAsync("/api/projects", Json.Body(body))))["id"]!.GetValue<string>();
+        await ProjectApi.Patch(admin, id, p =>
+        {
+            var bids = p["dao"]!["lots"]!.AsArray().Single(l => l!["lotNumber"]!.GetValue<string>() == "1")!["bids"]!.AsArray();
+            foreach (var company in new[] { "Zed", "Alpha", "Mid", "Beta", "Omega" })
+                bids.Add(new JsonObject { ["id"] = "", ["lotId"] = "", ["companyName"] = company, ["taxId"] = company, ["amount"] = 1, ["executionTimeframe"] = "1 Mois", ["submissionDate"] = "2026-03-01T00:00:00", ["observations"] = "" });
+        });
+
+        var expectedLots = Enumerable.Range(1, 12).Select(i => i.ToString()).ToArray();
+        var expectedBids = new[] { "Zed", "Alpha", "Mid", "Beta", "Omega" };
+        static JsonNode FirstLot(JsonNode project) => project["dao"]!["lots"]!.AsArray().First()!;
+        var projects = new Dictionary<string, JsonNode>
+        {
+            ["GET /{id}"] = await Json.Read(await admin.GetAsync($"/api/projects/{id}")),
+            ["GET /{id}/details"] = await Json.Read(await admin.GetAsync($"/api/projects/{id}/details")),
+            ["GET /{id}/full"] = await Json.Read(await admin.GetAsync($"/api/projects/{id}/full")),
+            ["GET /projects"] = (await Json.Read(await admin.GetAsync("/api/projects"))).AsArray().Single(p => p!["id"]!.GetValue<string>() == id)!,
+        };
+        foreach (var (endpoint, project) in projects)
+        {
+            Assert.True(expectedLots.SequenceEqual(project["dao"]!["lots"]!.AsArray().Select(l => l!["lotNumber"]!.GetValue<string>())), $"{endpoint}: lots out of order: {string.Join(",", project["dao"]!["lots"]!.AsArray().Select(l => l!["lotNumber"]!.GetValue<string>()))}");
+            Assert.True(expectedBids.SequenceEqual(FirstLot(project)["bids"]!.AsArray().Select(b => b!["companyName"]!.GetValue<string>())), $"{endpoint}: bids out of order: {string.Join(",", FirstLot(project)["bids"]!.AsArray().Select(b => b!["companyName"]!.GetValue<string>()))}");
+        }
+    }
 }

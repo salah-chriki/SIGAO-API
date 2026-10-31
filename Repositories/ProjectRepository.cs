@@ -76,7 +76,7 @@ namespace sigao.api.Repositories
             {
                 dao.Lots = dao.Lots.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList();
                 foreach (var lot in dao.Lots)
-                    lot.Bids = lot.Bids.OrderBy(b => b.Id, StringComparer.Ordinal).ToList();
+                    lot.Bids = lot.Bids.OrderBy(b => b.CreatedAt).ThenBy(b => b.Id, StringComparer.Ordinal).ToList();
             }
         }
 
