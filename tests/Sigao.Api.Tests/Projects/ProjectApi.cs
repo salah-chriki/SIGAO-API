@@ -1,0 +1,59 @@
+using System.Text.Json.Nodes;
+using Sigao.Api.Tests.Infrastructure;
+
+namespace Sigao.Api.Tests.Projects;
+
+/// <summary>Builds the requests the frontend sends, so tests read like the workflow.</summary>
+public static class ProjectApi
+{
+    /// <summary>The body dao/new/page.tsx sends (createProjectBaseData + its history entry): no project name, no
+    /// DAO budget (computed from the lots), a calendar launch date.</summary>
+    public static object NewProject(string name, string initiator = Seed.St, string direction = Seed.DirectionA, string division = Seed.DivisionA) => new
+    {
+        projectMasterId = Seed.ProjectMaster,
+        initiatorId = initiator,
+        divisionId = division,
+        directionId = direction,
+        dao = new
+        {
+            title = name,
+            description = "Nettoyage et désinfection",
+            stage = "ELABORATION",
+            expectedLaunchDate = "2026-04-01",
+            priority = "Moyenne",
+            nature = "Travaux",
+            passationMode = "AO",
+            lots = new[]
+            {
+                new { lotNumber = "1", title = "Chambres froides A", description = "Bloc A", estimatedBudget = 200000 },
+                new { lotNumber = "2", title = "Chambres froides B", description = "Bloc B", estimatedBudget = 100000 },
+            },
+        },
+        history = new[]
+        {
+            new { timestamp = "2026-02-01T08:00:00Z", userId = initiator, details = "", action = "DAO_CREATED", stage = "ELABORATION" },
+        },
+    };
+
+    public static async Task<string> Create(HttpClient client, string name, string initiator = Seed.St, string direction = Seed.DirectionA, string division = Seed.DivisionA)
+    {
+        var created = await Json.Read(await client.PostAsync("/api/projects", Json.Body(NewProject(name, initiator, direction, division))));
+        return created["id"]!.GetValue<string>();
+    }
+
+    public static async Task<JsonObject> Full(HttpClient client, string id) =>
+        (JsonObject)await Json.Read(await client.GetAsync($"/api/projects/{id}/full"));
+
+    /// <summary>One history entry, the way the views build it (they send only the new entries)</summary>
+    public static JsonArray History(string action, string stage, string userId, string actionDate = "2026-04-15", string? details = null, string? marketId = null)
+    {
+        var entry = new JsonObject
+        {
+            ["timestamp"] = "2026-04-15T10:00:00.000Z", ["actionDate"] = actionDate, ["userId"] = userId,
+            ["action"] = action, ["stage"] = stage,
+        };
+        if (details != null) entry["details"] = details;
+        if (marketId != null) entry["marketId"] = marketId;
+        return new JsonArray(entry);
+    }
+}

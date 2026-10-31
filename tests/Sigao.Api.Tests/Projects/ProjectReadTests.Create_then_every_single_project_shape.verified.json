@@ -1,0 +1,1223 @@
+﻿{
+  "POST /api/projects": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Lecture unique",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "",
+      "dao": {
+        "id": "id_2",
+        "projectId": "",
+        "title": "Lecture unique",
+        "description": "Nettoyage et désinfection",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 300000,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_3",
+            "daoId": "id_2",
+            "lotNumber": "1",
+            "title": "Chambres froides A",
+            "description": "Bloc A",
+            "estimatedBudget": 200000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          },
+          {
+            "id": "id_4",
+            "daoId": "id_2",
+            "lotNumber": "2",
+            "title": "Chambres froides B",
+            "description": "Bloc B",
+            "estimatedBudget": 100000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [
+        {
+          "id": "id_5",
+          "timestamp": "2026-02-01T08:00:00Z",
+          "userId": "user-st",
+          "userName": "ST user-st",
+          "role": "ST",
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "details": "",
+          "actionDate": "<now>",
+          "endDate": null,
+          "projectId": "id_1",
+          "projectName": "Lecture unique",
+          "marketId": null
+        }
+      ],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>"
+    }
+  },
+  "Location": "/api/Projects/id_1",
+  "GET {id}": {
+    "status": "200 OK",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "",
+      "dao": {
+        "id": "",
+        "projectId": "",
+        "title": "",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "",
+        "expectedLaunchDate": "0001-01-01T00:00:00",
+        "nature": "",
+        "passationMode": "",
+        "estimatedBudget": 0,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [],
+        "revisions": []
+      },
+      "history": [
+        {
+          "id": "id_5",
+          "timestamp": "2026-02-01T08:00:00",
+          "userId": "",
+          "userName": "",
+          "role": "",
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "details": "",
+          "actionDate": "<now>",
+          "endDate": null,
+          "projectId": "id_1",
+          "projectName": "",
+          "marketId": null
+        }
+      ],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>"
+    }
+  },
+  "GET {id}/full": {
+    "status": "200 OK",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Lecture unique",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_2",
+        "projectId": "",
+        "title": "Lecture unique",
+        "description": "Nettoyage et désinfection",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 300000.0000,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_3",
+            "daoId": "id_2",
+            "lotNumber": "1",
+            "title": "Chambres froides A",
+            "description": "Bloc A",
+            "estimatedBudget": 200000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          },
+          {
+            "id": "id_4",
+            "daoId": "id_2",
+            "lotNumber": "2",
+            "title": "Chambres froides B",
+            "description": "Bloc B",
+            "estimatedBudget": 100000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [
+        {
+          "id": "id_5",
+          "timestamp": "2026-02-01T08:00:00",
+          "userId": "user-st",
+          "userName": "ST user-st",
+          "role": "ST",
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "details": "",
+          "actionDate": "<now>",
+          "endDate": null,
+          "projectId": "id_1",
+          "projectName": "Lecture unique",
+          "marketId": null
+        }
+      ],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>"
+    }
+  },
+  "GET {id}/details": {
+    "status": "200 OK",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Lecture unique",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_2",
+        "projectId": "",
+        "title": "Lecture unique",
+        "description": "Nettoyage et désinfection",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 300000.0000,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_3",
+            "daoId": "id_2",
+            "lotNumber": "1",
+            "title": "Chambres froides A",
+            "description": "Bloc A",
+            "estimatedBudget": 200000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          },
+          {
+            "id": "id_4",
+            "daoId": "id_2",
+            "lotNumber": "2",
+            "title": "Chambres froides B",
+            "description": "Bloc B",
+            "estimatedBudget": 100000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [
+        {
+          "id": "id_5",
+          "timestamp": "2026-02-01T08:00:00",
+          "userId": "user-st",
+          "userName": "ST user-st",
+          "role": "ST",
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "details": "",
+          "actionDate": "<now>",
+          "endDate": null,
+          "projectId": "id_1",
+          "projectName": "Lecture unique",
+          "marketId": null
+        }
+      ],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>"
+    }
+  },
+  "GET {id}/dao-detail": {
+    "status": "200 OK",
+    "body": {
+      "id": "id_1",
+      "name": "Lecture unique",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "divisionId": "div-a",
+      "directionId": "dir-a",
+      "stage": "ELABORATION",
+      "dao": {
+        "title": "Lecture unique",
+        "description": "Nettoyage et désinfection",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "projectId": "id_1",
+        "project": {
+          "projectMasterId": "pm-1",
+          "projectMaster": {
+            "identifier": "PM-2026-01",
+            "title": "Programme froid 2026",
+            "description": "Chaîne du froid",
+            "divisionId": "div-a",
+            "division": {
+              "name": "Division A",
+              "abbreviation": "DivA",
+              "directionId": "dir-a",
+              "direction": {
+                "name": "Direction A",
+                "abbreviation": "DA",
+                "type": "",
+                "divisions": [
+                  null
+                ],
+                "id": "dir-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "type": "",
+              "users": [
+                {
+                  "fullName": "ST user-st",
+                  "email": "user-st@sigao.test",
+                  "passwordHash": "x",
+                  "role": "ST",
+                  "isActive": true,
+                  "directionId": "dir-a",
+                  "direction": {
+                    "name": "Direction A",
+                    "abbreviation": "DA",
+                    "type": "",
+                    "divisions": [
+                      null
+                    ],
+                    "id": "dir-a",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  },
+                  "divisionId": "div-a",
+                  "division": null,
+                  "projectAccesses": [],
+                  "permissions": [],
+                  "lastLoginAt": null,
+                  "failedLoginAttempts": 0,
+                  "lockedUntil": null,
+                  "passwordLastChangedAt": null,
+                  "forcePasswordChange": false,
+                  "passwordResetToken": null,
+                  "passwordResetTokenExpiry": null,
+                  "id": "user-st",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "div-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "priority": "Moyenne",
+            "expectedLaunchDate": "2026-04-01T00:00:00",
+            "nature": "Travaux",
+            "passationMode": "AO",
+            "isPpm": false,
+            "projects": [
+              null
+            ],
+            "id": "pm-1",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "initiatorId": "user-st",
+          "initiator": {
+            "fullName": "ST user-st",
+            "email": "user-st@sigao.test",
+            "passwordHash": "x",
+            "role": "ST",
+            "isActive": true,
+            "directionId": "dir-a",
+            "direction": {
+              "name": "Direction A",
+              "abbreviation": "DA",
+              "type": "",
+              "divisions": [
+                {
+                  "name": "Division A",
+                  "abbreviation": "DivA",
+                  "directionId": "dir-a",
+                  "direction": null,
+                  "type": "",
+                  "users": [
+                    null
+                  ],
+                  "id": "div-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "dir-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "divisionId": "div-a",
+            "division": {
+              "name": "Division A",
+              "abbreviation": "DivA",
+              "directionId": "dir-a",
+              "direction": {
+                "name": "Direction A",
+                "abbreviation": "DA",
+                "type": "",
+                "divisions": [
+                  null
+                ],
+                "id": "dir-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "type": "",
+              "users": [
+                null
+              ],
+              "id": "div-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "projectAccesses": [],
+            "permissions": [],
+            "lastLoginAt": null,
+            "failedLoginAttempts": 0,
+            "lockedUntil": null,
+            "passwordLastChangedAt": null,
+            "forcePasswordChange": false,
+            "passwordResetToken": null,
+            "passwordResetTokenExpiry": null,
+            "id": "user-st",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "directionId": "dir-a",
+          "direction": {
+            "name": "Direction A",
+            "abbreviation": "DA",
+            "type": "",
+            "divisions": [
+              {
+                "name": "Division A",
+                "abbreviation": "DivA",
+                "directionId": "dir-a",
+                "direction": null,
+                "type": "",
+                "users": [
+                  {
+                    "fullName": "ST user-st",
+                    "email": "user-st@sigao.test",
+                    "passwordHash": "x",
+                    "role": "ST",
+                    "isActive": true,
+                    "directionId": "dir-a",
+                    "direction": null,
+                    "divisionId": "div-a",
+                    "division": null,
+                    "projectAccesses": [],
+                    "permissions": [],
+                    "lastLoginAt": null,
+                    "failedLoginAttempts": 0,
+                    "lockedUntil": null,
+                    "passwordLastChangedAt": null,
+                    "forcePasswordChange": false,
+                    "passwordResetToken": null,
+                    "passwordResetTokenExpiry": null,
+                    "id": "user-st",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  }
+                ],
+                "id": "div-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              }
+            ],
+            "id": "dir-a",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "divisionId": "div-a",
+          "division": {
+            "name": "Division A",
+            "abbreviation": "DivA",
+            "directionId": "dir-a",
+            "direction": {
+              "name": "Direction A",
+              "abbreviation": "DA",
+              "type": "",
+              "divisions": [
+                null
+              ],
+              "id": "dir-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "type": "",
+            "users": [
+              {
+                "fullName": "ST user-st",
+                "email": "user-st@sigao.test",
+                "passwordHash": "x",
+                "role": "ST",
+                "isActive": true,
+                "directionId": "dir-a",
+                "direction": {
+                  "name": "Direction A",
+                  "abbreviation": "DA",
+                  "type": "",
+                  "divisions": [
+                    null
+                  ],
+                  "id": "dir-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "divisionId": "div-a",
+                "division": null,
+                "projectAccesses": [],
+                "permissions": [],
+                "lastLoginAt": null,
+                "failedLoginAttempts": 0,
+                "lockedUntil": null,
+                "passwordLastChangedAt": null,
+                "forcePasswordChange": false,
+                "passwordResetToken": null,
+                "passwordResetTokenExpiry": null,
+                "id": "user-st",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              }
+            ],
+            "id": "div-a",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "dao": null,
+          "history": [
+            {
+              "timestamp": "2026-02-01T08:00:00",
+              "projectId": "id_1",
+              "project": null,
+              "userId": "user-st",
+              "user": {
+                "fullName": "ST user-st",
+                "email": "user-st@sigao.test",
+                "passwordHash": "x",
+                "role": "ST",
+                "isActive": true,
+                "directionId": "dir-a",
+                "direction": {
+                  "name": "Direction A",
+                  "abbreviation": "DA",
+                  "type": "",
+                  "divisions": [
+                    {
+                      "name": "Division A",
+                      "abbreviation": "DivA",
+                      "directionId": "dir-a",
+                      "direction": null,
+                      "type": "",
+                      "users": [
+                        null
+                      ],
+                      "id": "div-a",
+                      "createdAt": "2026-01-01T00:00:00",
+                      "updatedAt": "2026-01-01T00:00:00"
+                    }
+                  ],
+                  "id": "dir-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "divisionId": "div-a",
+                "division": {
+                  "name": "Division A",
+                  "abbreviation": "DivA",
+                  "directionId": "dir-a",
+                  "direction": {
+                    "name": "Direction A",
+                    "abbreviation": "DA",
+                    "type": "",
+                    "divisions": [
+                      null
+                    ],
+                    "id": "dir-a",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  },
+                  "type": "",
+                  "users": [
+                    null
+                  ],
+                  "id": "div-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "projectAccesses": [],
+                "permissions": [],
+                "lastLoginAt": null,
+                "failedLoginAttempts": 0,
+                "lockedUntil": null,
+                "passwordLastChangedAt": null,
+                "forcePasswordChange": false,
+                "passwordResetToken": null,
+                "passwordResetTokenExpiry": null,
+                "id": "user-st",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "marketId": null,
+              "market": null,
+              "action": "DAO_CREATED",
+              "stage": "ELABORATION",
+              "actionDate": "<now>",
+              "details": "",
+              "endDate": null,
+              "id": "id_5",
+              "createdAt": "<now>",
+              "updatedAt": "<now>"
+            }
+          ],
+          "id": "id_1",
+          "createdAt": "<now>",
+          "updatedAt": "<now>"
+        },
+        "lots": [
+          {
+            "daoId": "id_2",
+            "dao": null,
+            "lotNumber": "1",
+            "title": "Chambres froides A",
+            "description": "Bloc A",
+            "estimatedBudget": 200000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "market": null,
+            "bids": [],
+            "id": "id_3",
+            "createdAt": "<now>",
+            "updatedAt": "<now>"
+          },
+          {
+            "daoId": "id_2",
+            "dao": null,
+            "lotNumber": "2",
+            "title": "Chambres froides B",
+            "description": "Bloc B",
+            "estimatedBudget": 100000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "market": null,
+            "bids": [],
+            "id": "id_4",
+            "createdAt": "<now>",
+            "updatedAt": "<now>"
+          }
+        ],
+        "id": "id_2",
+        "createdAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "bids": null,
+      "awardedBidId": null,
+      "contract": null,
+      "execution": null,
+      "payment": null,
+      "history": [
+        {
+          "timestamp": "2026-02-01T08:00:00",
+          "projectId": "id_1",
+          "project": {
+            "projectMasterId": "pm-1",
+            "projectMaster": {
+              "identifier": "PM-2026-01",
+              "title": "Programme froid 2026",
+              "description": "Chaîne du froid",
+              "divisionId": "div-a",
+              "division": {
+                "name": "Division A",
+                "abbreviation": "DivA",
+                "directionId": "dir-a",
+                "direction": {
+                  "name": "Direction A",
+                  "abbreviation": "DA",
+                  "type": "",
+                  "divisions": [
+                    null
+                  ],
+                  "id": "dir-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "type": "",
+                "users": [
+                  {
+                    "fullName": "ST user-st",
+                    "email": "user-st@sigao.test",
+                    "passwordHash": "x",
+                    "role": "ST",
+                    "isActive": true,
+                    "directionId": "dir-a",
+                    "direction": {
+                      "name": "Direction A",
+                      "abbreviation": "DA",
+                      "type": "",
+                      "divisions": [
+                        null
+                      ],
+                      "id": "dir-a",
+                      "createdAt": "2026-01-01T00:00:00",
+                      "updatedAt": "2026-01-01T00:00:00"
+                    },
+                    "divisionId": "div-a",
+                    "division": null,
+                    "projectAccesses": [],
+                    "permissions": [],
+                    "lastLoginAt": null,
+                    "failedLoginAttempts": 0,
+                    "lockedUntil": null,
+                    "passwordLastChangedAt": null,
+                    "forcePasswordChange": false,
+                    "passwordResetToken": null,
+                    "passwordResetTokenExpiry": null,
+                    "id": "user-st",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  }
+                ],
+                "id": "div-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "priority": "Moyenne",
+              "expectedLaunchDate": "2026-04-01T00:00:00",
+              "nature": "Travaux",
+              "passationMode": "AO",
+              "isPpm": false,
+              "projects": [
+                null
+              ],
+              "id": "pm-1",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "initiatorId": "user-st",
+            "initiator": {
+              "fullName": "ST user-st",
+              "email": "user-st@sigao.test",
+              "passwordHash": "x",
+              "role": "ST",
+              "isActive": true,
+              "directionId": "dir-a",
+              "direction": {
+                "name": "Direction A",
+                "abbreviation": "DA",
+                "type": "",
+                "divisions": [
+                  {
+                    "name": "Division A",
+                    "abbreviation": "DivA",
+                    "directionId": "dir-a",
+                    "direction": null,
+                    "type": "",
+                    "users": [
+                      null
+                    ],
+                    "id": "div-a",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  }
+                ],
+                "id": "dir-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "divisionId": "div-a",
+              "division": {
+                "name": "Division A",
+                "abbreviation": "DivA",
+                "directionId": "dir-a",
+                "direction": {
+                  "name": "Direction A",
+                  "abbreviation": "DA",
+                  "type": "",
+                  "divisions": [
+                    null
+                  ],
+                  "id": "dir-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "type": "",
+                "users": [
+                  null
+                ],
+                "id": "div-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "projectAccesses": [],
+              "permissions": [],
+              "lastLoginAt": null,
+              "failedLoginAttempts": 0,
+              "lockedUntil": null,
+              "passwordLastChangedAt": null,
+              "forcePasswordChange": false,
+              "passwordResetToken": null,
+              "passwordResetTokenExpiry": null,
+              "id": "user-st",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "directionId": "dir-a",
+            "direction": {
+              "name": "Direction A",
+              "abbreviation": "DA",
+              "type": "",
+              "divisions": [
+                {
+                  "name": "Division A",
+                  "abbreviation": "DivA",
+                  "directionId": "dir-a",
+                  "direction": null,
+                  "type": "",
+                  "users": [
+                    {
+                      "fullName": "ST user-st",
+                      "email": "user-st@sigao.test",
+                      "passwordHash": "x",
+                      "role": "ST",
+                      "isActive": true,
+                      "directionId": "dir-a",
+                      "direction": null,
+                      "divisionId": "div-a",
+                      "division": null,
+                      "projectAccesses": [],
+                      "permissions": [],
+                      "lastLoginAt": null,
+                      "failedLoginAttempts": 0,
+                      "lockedUntil": null,
+                      "passwordLastChangedAt": null,
+                      "forcePasswordChange": false,
+                      "passwordResetToken": null,
+                      "passwordResetTokenExpiry": null,
+                      "id": "user-st",
+                      "createdAt": "2026-01-01T00:00:00",
+                      "updatedAt": "2026-01-01T00:00:00"
+                    }
+                  ],
+                  "id": "div-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "dir-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "divisionId": "div-a",
+            "division": {
+              "name": "Division A",
+              "abbreviation": "DivA",
+              "directionId": "dir-a",
+              "direction": {
+                "name": "Direction A",
+                "abbreviation": "DA",
+                "type": "",
+                "divisions": [
+                  null
+                ],
+                "id": "dir-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "type": "",
+              "users": [
+                {
+                  "fullName": "ST user-st",
+                  "email": "user-st@sigao.test",
+                  "passwordHash": "x",
+                  "role": "ST",
+                  "isActive": true,
+                  "directionId": "dir-a",
+                  "direction": {
+                    "name": "Direction A",
+                    "abbreviation": "DA",
+                    "type": "",
+                    "divisions": [
+                      null
+                    ],
+                    "id": "dir-a",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  },
+                  "divisionId": "div-a",
+                  "division": null,
+                  "projectAccesses": [],
+                  "permissions": [],
+                  "lastLoginAt": null,
+                  "failedLoginAttempts": 0,
+                  "lockedUntil": null,
+                  "passwordLastChangedAt": null,
+                  "forcePasswordChange": false,
+                  "passwordResetToken": null,
+                  "passwordResetTokenExpiry": null,
+                  "id": "user-st",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "div-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "dao": {
+              "title": "Lecture unique",
+              "description": "Nettoyage et désinfection",
+              "stage": "ELABORATION",
+              "priority": "Moyenne",
+              "expectedLaunchDate": "2026-04-01T00:00:00",
+              "nature": "Travaux",
+              "passationMode": "AO",
+              "reference": null,
+              "isPublished": null,
+              "commissionTransmission": null,
+              "daoSigned": null,
+              "projectId": "id_1",
+              "project": null,
+              "lots": [
+                {
+                  "daoId": "id_2",
+                  "dao": null,
+                  "lotNumber": "1",
+                  "title": "Chambres froides A",
+                  "description": "Bloc A",
+                  "estimatedBudget": 200000.0000,
+                  "awardedBidId": null,
+                  "marketId": null,
+                  "market": null,
+                  "bids": [],
+                  "id": "id_3",
+                  "createdAt": "<now>",
+                  "updatedAt": "<now>"
+                },
+                {
+                  "daoId": "id_2",
+                  "dao": null,
+                  "lotNumber": "2",
+                  "title": "Chambres froides B",
+                  "description": "Bloc B",
+                  "estimatedBudget": 100000.0000,
+                  "awardedBidId": null,
+                  "marketId": null,
+                  "market": null,
+                  "bids": [],
+                  "id": "id_4",
+                  "createdAt": "<now>",
+                  "updatedAt": "<now>"
+                }
+              ],
+              "id": "id_2",
+              "createdAt": "<now>",
+              "updatedAt": "<now>"
+            },
+            "history": null,
+            "id": "id_1",
+            "createdAt": "<now>",
+            "updatedAt": "<now>"
+          },
+          "userId": "user-st",
+          "user": {
+            "fullName": "ST user-st",
+            "email": "user-st@sigao.test",
+            "passwordHash": "x",
+            "role": "ST",
+            "isActive": true,
+            "directionId": "dir-a",
+            "direction": {
+              "name": "Direction A",
+              "abbreviation": "DA",
+              "type": "",
+              "divisions": [
+                {
+                  "name": "Division A",
+                  "abbreviation": "DivA",
+                  "directionId": "dir-a",
+                  "direction": null,
+                  "type": "",
+                  "users": [
+                    null
+                  ],
+                  "id": "div-a",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "dir-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "divisionId": "div-a",
+            "division": {
+              "name": "Division A",
+              "abbreviation": "DivA",
+              "directionId": "dir-a",
+              "direction": {
+                "name": "Direction A",
+                "abbreviation": "DA",
+                "type": "",
+                "divisions": [
+                  null
+                ],
+                "id": "dir-a",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "type": "",
+              "users": [
+                null
+              ],
+              "id": "div-a",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "projectAccesses": [],
+            "permissions": [],
+            "lastLoginAt": null,
+            "failedLoginAttempts": 0,
+            "lockedUntil": null,
+            "passwordLastChangedAt": null,
+            "forcePasswordChange": false,
+            "passwordResetToken": null,
+            "passwordResetTokenExpiry": null,
+            "id": "user-st",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "marketId": null,
+          "market": null,
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "actionDate": "<now>",
+          "details": "",
+          "endDate": null,
+          "id": "id_5",
+          "createdAt": "<now>",
+          "updatedAt": "<now>"
+        }
+      ],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "projectMasterId": "pm-1"
+    }
+  },
+  "GET {id}/access": {
+    "status": "200 OK",
+    "body": [
+      {
+        "id": "user-ce",
+        "fullName": "CE user-ce",
+        "email": "user-ce@sigao.test",
+        "role": "CE",
+        "isActive": true,
+        "directionId": "dir-a",
+        "directionAbbreviation": "DA",
+        "divisionId": "div-a",
+        "divisionAbbreviation": "DivA",
+        "projectAccesses": [
+          {
+            "id": "acc-user-ce",
+            "userId": "user-ce",
+            "directionId": "dir-a",
+            "divisionId": null
+          }
+        ],
+        "permissions": [
+          "AccessAOHistory"
+        ],
+        "createdAt": "2026-01-01T00:00:00",
+        "updatedAt": "2026-01-01T00:00:00"
+      },
+      {
+        "id": "user-sb",
+        "fullName": "SB user-sb",
+        "email": "user-sb@sigao.test",
+        "role": "SB",
+        "isActive": true,
+        "directionId": "dir-a",
+        "directionAbbreviation": "DA",
+        "divisionId": "div-a",
+        "divisionAbbreviation": "DivA",
+        "projectAccesses": [
+          {
+            "id": "acc-user-sb",
+            "userId": "user-sb",
+            "directionId": "dir-a",
+            "divisionId": null
+          }
+        ],
+        "permissions": [
+          "AccessAOHistory"
+        ],
+        "createdAt": "2026-01-01T00:00:00",
+        "updatedAt": "2026-01-01T00:00:00"
+      },
+      {
+        "id": "user-sm",
+        "fullName": "SM user-sm",
+        "email": "user-sm@sigao.test",
+        "role": "SM",
+        "isActive": true,
+        "directionId": "dir-a",
+        "directionAbbreviation": "DA",
+        "divisionId": "div-a",
+        "divisionAbbreviation": "DivA",
+        "projectAccesses": [
+          {
+            "id": "acc-user-sm",
+            "userId": "user-sm",
+            "directionId": "dir-a",
+            "divisionId": null
+          }
+        ],
+        "permissions": [
+          "AccessAOHistory"
+        ],
+        "createdAt": "2026-01-01T00:00:00",
+        "updatedAt": "2026-01-01T00:00:00"
+      },
+      {
+        "id": "user-sor",
+        "fullName": "SOR user-sor",
+        "email": "user-sor@sigao.test",
+        "role": "SOR",
+        "isActive": true,
+        "directionId": "dir-a",
+        "directionAbbreviation": "DA",
+        "divisionId": "div-a",
+        "divisionAbbreviation": "DivA",
+        "projectAccesses": [
+          {
+            "id": "acc-user-sor",
+            "userId": "user-sor",
+            "directionId": "dir-a",
+            "divisionId": null
+          }
+        ],
+        "permissions": [
+          "AccessAOHistory"
+        ],
+        "createdAt": "2026-01-01T00:00:00",
+        "updatedAt": "2026-01-01T00:00:00"
+      },
+      {
+        "id": "user-st",
+        "fullName": "ST user-st",
+        "email": "user-st@sigao.test",
+        "role": "ST",
+        "isActive": true,
+        "directionId": "dir-a",
+        "directionAbbreviation": "DA",
+        "divisionId": "div-a",
+        "divisionAbbreviation": "DivA",
+        "projectAccesses": [
+          {
+            "id": "acc-user-st",
+            "userId": "user-st",
+            "directionId": "dir-a",
+            "divisionId": null
+          }
+        ],
+        "permissions": [
+          "AccessAOHistory"
+        ],
+        "createdAt": "2026-01-01T00:00:00",
+        "updatedAt": "2026-01-01T00:00:00"
+      },
+      {
+        "id": "user-tp",
+        "fullName": "TP user-tp",
+        "email": "user-tp@sigao.test",
+        "role": "TP",
+        "isActive": true,
+        "directionId": "dir-a",
+        "directionAbbreviation": "DA",
+        "divisionId": "div-a",
+        "divisionAbbreviation": "DivA",
+        "projectAccesses": [
+          {
+            "id": "acc-user-tp",
+            "userId": "user-tp",
+            "directionId": "dir-a",
+            "divisionId": null
+          }
+        ],
+        "permissions": [
+          "AccessAOHistory"
+        ],
+        "createdAt": "2026-01-01T00:00:00",
+        "updatedAt": "2026-01-01T00:00:00"
+      }
+    ]
+  }
+}

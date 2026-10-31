@@ -1,0 +1,851 @@
+﻿{
+  "ST in A, project in B: GET {id}": {
+    "status": "200 OK",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "",
+      "initiatorId": "user-st-b",
+      "initiatorName": "ST user-st-b",
+      "stage": "ELABORATION",
+      "directionId": "dir-b",
+      "directionAbbreviation": "",
+      "divisionId": "div-b",
+      "divisionAbbreviation": "",
+      "dao": {
+        "id": "",
+        "projectId": "",
+        "title": "",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "",
+        "expectedLaunchDate": "0001-01-01T00:00:00",
+        "nature": "",
+        "passationMode": "",
+        "estimatedBudget": 0,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [],
+        "revisions": []
+      },
+      "history": [
+        {
+          "id": "id_2",
+          "timestamp": "2026-02-01T08:00:00",
+          "userId": "",
+          "userName": "",
+          "role": "",
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "details": "",
+          "actionDate": "<now>",
+          "endDate": null,
+          "projectId": "id_1",
+          "projectName": "",
+          "marketId": null
+        }
+      ],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>"
+    }
+  },
+  "unknown id: GET {id}": {
+    "status": "404 NotFound",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "traceId": "<trace>"
+    }
+  },
+  "ST in A, project in B: GET {id}/full": {
+    "status": "403 Forbidden",
+    "body": null
+  },
+  "unknown id: GET {id}/full": {
+    "status": "404 NotFound",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "traceId": "<trace>"
+    }
+  },
+  "ST in A, project in B: GET {id}/details": {
+    "status": "200 OK",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Hors périmètre",
+      "initiatorId": "user-st-b",
+      "initiatorName": "ST user-st-b",
+      "stage": "ELABORATION",
+      "directionId": "dir-b",
+      "directionAbbreviation": "DB",
+      "divisionId": "div-b",
+      "divisionAbbreviation": "DivB",
+      "dao": {
+        "id": "id_3",
+        "projectId": "",
+        "title": "Hors périmètre",
+        "description": "Nettoyage et désinfection",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 300000.0000,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_4",
+            "daoId": "id_3",
+            "lotNumber": "1",
+            "title": "Chambres froides A",
+            "description": "Bloc A",
+            "estimatedBudget": 200000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          },
+          {
+            "id": "id_5",
+            "daoId": "id_3",
+            "lotNumber": "2",
+            "title": "Chambres froides B",
+            "description": "Bloc B",
+            "estimatedBudget": 100000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [
+        {
+          "id": "id_2",
+          "timestamp": "2026-02-01T08:00:00",
+          "userId": "user-st-b",
+          "userName": "ST user-st-b",
+          "role": "ST",
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "details": "",
+          "actionDate": "<now>",
+          "endDate": null,
+          "projectId": "id_1",
+          "projectName": "Hors périmètre",
+          "marketId": null
+        }
+      ],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>"
+    }
+  },
+  "unknown id: GET {id}/details": {
+    "status": "404 NotFound",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "traceId": "<trace>"
+    }
+  },
+  "ST in A, project in B: GET {id}/dao-detail": {
+    "status": "200 OK",
+    "body": {
+      "id": "id_1",
+      "name": "Hors périmètre",
+      "initiatorId": "user-st-b",
+      "initiatorName": "ST user-st-b",
+      "divisionId": "div-a",
+      "directionId": "",
+      "stage": "ELABORATION",
+      "dao": {
+        "title": "Hors périmètre",
+        "description": "Nettoyage et désinfection",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "projectId": "id_1",
+        "project": {
+          "projectMasterId": "pm-1",
+          "projectMaster": {
+            "identifier": "PM-2026-01",
+            "title": "Programme froid 2026",
+            "description": "Chaîne du froid",
+            "divisionId": "div-a",
+            "division": null,
+            "priority": "Moyenne",
+            "expectedLaunchDate": "2026-04-01T00:00:00",
+            "nature": "Travaux",
+            "passationMode": "AO",
+            "isPpm": false,
+            "projects": [
+              null
+            ],
+            "id": "pm-1",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "initiatorId": "user-st-b",
+          "initiator": {
+            "fullName": "ST user-st-b",
+            "email": "user-st-b@sigao.test",
+            "passwordHash": "x",
+            "role": "ST",
+            "isActive": true,
+            "directionId": "dir-b",
+            "direction": {
+              "name": "Direction B",
+              "abbreviation": "DB",
+              "type": "",
+              "divisions": [
+                {
+                  "name": "Division B",
+                  "abbreviation": "DivB",
+                  "directionId": "dir-b",
+                  "direction": null,
+                  "type": "",
+                  "users": [
+                    null
+                  ],
+                  "id": "div-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "dir-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "divisionId": "div-b",
+            "division": {
+              "name": "Division B",
+              "abbreviation": "DivB",
+              "directionId": "dir-b",
+              "direction": {
+                "name": "Direction B",
+                "abbreviation": "DB",
+                "type": "",
+                "divisions": [
+                  null
+                ],
+                "id": "dir-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "type": "",
+              "users": [
+                null
+              ],
+              "id": "div-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "projectAccesses": [],
+            "permissions": [],
+            "lastLoginAt": null,
+            "failedLoginAttempts": 0,
+            "lockedUntil": null,
+            "passwordLastChangedAt": null,
+            "forcePasswordChange": false,
+            "passwordResetToken": null,
+            "passwordResetTokenExpiry": null,
+            "id": "user-st-b",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "directionId": "dir-b",
+          "direction": {
+            "name": "Direction B",
+            "abbreviation": "DB",
+            "type": "",
+            "divisions": [
+              {
+                "name": "Division B",
+                "abbreviation": "DivB",
+                "directionId": "dir-b",
+                "direction": null,
+                "type": "",
+                "users": [
+                  {
+                    "fullName": "ST user-st-b",
+                    "email": "user-st-b@sigao.test",
+                    "passwordHash": "x",
+                    "role": "ST",
+                    "isActive": true,
+                    "directionId": "dir-b",
+                    "direction": null,
+                    "divisionId": "div-b",
+                    "division": null,
+                    "projectAccesses": [],
+                    "permissions": [],
+                    "lastLoginAt": null,
+                    "failedLoginAttempts": 0,
+                    "lockedUntil": null,
+                    "passwordLastChangedAt": null,
+                    "forcePasswordChange": false,
+                    "passwordResetToken": null,
+                    "passwordResetTokenExpiry": null,
+                    "id": "user-st-b",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  }
+                ],
+                "id": "div-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              }
+            ],
+            "id": "dir-b",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "divisionId": "div-b",
+          "division": {
+            "name": "Division B",
+            "abbreviation": "DivB",
+            "directionId": "dir-b",
+            "direction": {
+              "name": "Direction B",
+              "abbreviation": "DB",
+              "type": "",
+              "divisions": [
+                null
+              ],
+              "id": "dir-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "type": "",
+            "users": [
+              {
+                "fullName": "ST user-st-b",
+                "email": "user-st-b@sigao.test",
+                "passwordHash": "x",
+                "role": "ST",
+                "isActive": true,
+                "directionId": "dir-b",
+                "direction": {
+                  "name": "Direction B",
+                  "abbreviation": "DB",
+                  "type": "",
+                  "divisions": [
+                    null
+                  ],
+                  "id": "dir-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "divisionId": "div-b",
+                "division": null,
+                "projectAccesses": [],
+                "permissions": [],
+                "lastLoginAt": null,
+                "failedLoginAttempts": 0,
+                "lockedUntil": null,
+                "passwordLastChangedAt": null,
+                "forcePasswordChange": false,
+                "passwordResetToken": null,
+                "passwordResetTokenExpiry": null,
+                "id": "user-st-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              }
+            ],
+            "id": "div-b",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "dao": null,
+          "history": [
+            {
+              "timestamp": "2026-02-01T08:00:00",
+              "projectId": "id_1",
+              "project": null,
+              "userId": "user-st-b",
+              "user": {
+                "fullName": "ST user-st-b",
+                "email": "user-st-b@sigao.test",
+                "passwordHash": "x",
+                "role": "ST",
+                "isActive": true,
+                "directionId": "dir-b",
+                "direction": {
+                  "name": "Direction B",
+                  "abbreviation": "DB",
+                  "type": "",
+                  "divisions": [
+                    {
+                      "name": "Division B",
+                      "abbreviation": "DivB",
+                      "directionId": "dir-b",
+                      "direction": null,
+                      "type": "",
+                      "users": [
+                        null
+                      ],
+                      "id": "div-b",
+                      "createdAt": "2026-01-01T00:00:00",
+                      "updatedAt": "2026-01-01T00:00:00"
+                    }
+                  ],
+                  "id": "dir-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "divisionId": "div-b",
+                "division": {
+                  "name": "Division B",
+                  "abbreviation": "DivB",
+                  "directionId": "dir-b",
+                  "direction": {
+                    "name": "Direction B",
+                    "abbreviation": "DB",
+                    "type": "",
+                    "divisions": [
+                      null
+                    ],
+                    "id": "dir-b",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  },
+                  "type": "",
+                  "users": [
+                    null
+                  ],
+                  "id": "div-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "projectAccesses": [],
+                "permissions": [],
+                "lastLoginAt": null,
+                "failedLoginAttempts": 0,
+                "lockedUntil": null,
+                "passwordLastChangedAt": null,
+                "forcePasswordChange": false,
+                "passwordResetToken": null,
+                "passwordResetTokenExpiry": null,
+                "id": "user-st-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "marketId": null,
+              "market": null,
+              "action": "DAO_CREATED",
+              "stage": "ELABORATION",
+              "actionDate": "<now>",
+              "details": "",
+              "endDate": null,
+              "id": "id_2",
+              "createdAt": "<now>",
+              "updatedAt": "<now>"
+            }
+          ],
+          "id": "id_1",
+          "createdAt": "<now>",
+          "updatedAt": "<now>"
+        },
+        "lots": [
+          {
+            "daoId": "id_3",
+            "dao": null,
+            "lotNumber": "1",
+            "title": "Chambres froides A",
+            "description": "Bloc A",
+            "estimatedBudget": 200000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "market": null,
+            "bids": [],
+            "id": "id_4",
+            "createdAt": "<now>",
+            "updatedAt": "<now>"
+          },
+          {
+            "daoId": "id_3",
+            "dao": null,
+            "lotNumber": "2",
+            "title": "Chambres froides B",
+            "description": "Bloc B",
+            "estimatedBudget": 100000.0000,
+            "awardedBidId": null,
+            "marketId": null,
+            "market": null,
+            "bids": [],
+            "id": "id_5",
+            "createdAt": "<now>",
+            "updatedAt": "<now>"
+          }
+        ],
+        "id": "id_3",
+        "createdAt": "<now>",
+        "updatedAt": "<now>"
+      },
+      "bids": null,
+      "awardedBidId": null,
+      "contract": null,
+      "execution": null,
+      "payment": null,
+      "history": [
+        {
+          "timestamp": "2026-02-01T08:00:00",
+          "projectId": "id_1",
+          "project": {
+            "projectMasterId": "pm-1",
+            "projectMaster": {
+              "identifier": "PM-2026-01",
+              "title": "Programme froid 2026",
+              "description": "Chaîne du froid",
+              "divisionId": "div-a",
+              "division": null,
+              "priority": "Moyenne",
+              "expectedLaunchDate": "2026-04-01T00:00:00",
+              "nature": "Travaux",
+              "passationMode": "AO",
+              "isPpm": false,
+              "projects": [
+                null
+              ],
+              "id": "pm-1",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "initiatorId": "user-st-b",
+            "initiator": {
+              "fullName": "ST user-st-b",
+              "email": "user-st-b@sigao.test",
+              "passwordHash": "x",
+              "role": "ST",
+              "isActive": true,
+              "directionId": "dir-b",
+              "direction": {
+                "name": "Direction B",
+                "abbreviation": "DB",
+                "type": "",
+                "divisions": [
+                  {
+                    "name": "Division B",
+                    "abbreviation": "DivB",
+                    "directionId": "dir-b",
+                    "direction": null,
+                    "type": "",
+                    "users": [
+                      null
+                    ],
+                    "id": "div-b",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  }
+                ],
+                "id": "dir-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "divisionId": "div-b",
+              "division": {
+                "name": "Division B",
+                "abbreviation": "DivB",
+                "directionId": "dir-b",
+                "direction": {
+                  "name": "Direction B",
+                  "abbreviation": "DB",
+                  "type": "",
+                  "divisions": [
+                    null
+                  ],
+                  "id": "dir-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                },
+                "type": "",
+                "users": [
+                  null
+                ],
+                "id": "div-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "projectAccesses": [],
+              "permissions": [],
+              "lastLoginAt": null,
+              "failedLoginAttempts": 0,
+              "lockedUntil": null,
+              "passwordLastChangedAt": null,
+              "forcePasswordChange": false,
+              "passwordResetToken": null,
+              "passwordResetTokenExpiry": null,
+              "id": "user-st-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "directionId": "dir-b",
+            "direction": {
+              "name": "Direction B",
+              "abbreviation": "DB",
+              "type": "",
+              "divisions": [
+                {
+                  "name": "Division B",
+                  "abbreviation": "DivB",
+                  "directionId": "dir-b",
+                  "direction": null,
+                  "type": "",
+                  "users": [
+                    {
+                      "fullName": "ST user-st-b",
+                      "email": "user-st-b@sigao.test",
+                      "passwordHash": "x",
+                      "role": "ST",
+                      "isActive": true,
+                      "directionId": "dir-b",
+                      "direction": null,
+                      "divisionId": "div-b",
+                      "division": null,
+                      "projectAccesses": [],
+                      "permissions": [],
+                      "lastLoginAt": null,
+                      "failedLoginAttempts": 0,
+                      "lockedUntil": null,
+                      "passwordLastChangedAt": null,
+                      "forcePasswordChange": false,
+                      "passwordResetToken": null,
+                      "passwordResetTokenExpiry": null,
+                      "id": "user-st-b",
+                      "createdAt": "2026-01-01T00:00:00",
+                      "updatedAt": "2026-01-01T00:00:00"
+                    }
+                  ],
+                  "id": "div-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "dir-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "divisionId": "div-b",
+            "division": {
+              "name": "Division B",
+              "abbreviation": "DivB",
+              "directionId": "dir-b",
+              "direction": {
+                "name": "Direction B",
+                "abbreviation": "DB",
+                "type": "",
+                "divisions": [
+                  null
+                ],
+                "id": "dir-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "type": "",
+              "users": [
+                {
+                  "fullName": "ST user-st-b",
+                  "email": "user-st-b@sigao.test",
+                  "passwordHash": "x",
+                  "role": "ST",
+                  "isActive": true,
+                  "directionId": "dir-b",
+                  "direction": {
+                    "name": "Direction B",
+                    "abbreviation": "DB",
+                    "type": "",
+                    "divisions": [
+                      null
+                    ],
+                    "id": "dir-b",
+                    "createdAt": "2026-01-01T00:00:00",
+                    "updatedAt": "2026-01-01T00:00:00"
+                  },
+                  "divisionId": "div-b",
+                  "division": null,
+                  "projectAccesses": [],
+                  "permissions": [],
+                  "lastLoginAt": null,
+                  "failedLoginAttempts": 0,
+                  "lockedUntil": null,
+                  "passwordLastChangedAt": null,
+                  "forcePasswordChange": false,
+                  "passwordResetToken": null,
+                  "passwordResetTokenExpiry": null,
+                  "id": "user-st-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "div-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "dao": {
+              "title": "Hors périmètre",
+              "description": "Nettoyage et désinfection",
+              "stage": "ELABORATION",
+              "priority": "Moyenne",
+              "expectedLaunchDate": "2026-04-01T00:00:00",
+              "nature": "Travaux",
+              "passationMode": "AO",
+              "reference": null,
+              "isPublished": null,
+              "commissionTransmission": null,
+              "daoSigned": null,
+              "projectId": "id_1",
+              "project": null,
+              "lots": [
+                {
+                  "daoId": "id_3",
+                  "dao": null,
+                  "lotNumber": "1",
+                  "title": "Chambres froides A",
+                  "description": "Bloc A",
+                  "estimatedBudget": 200000.0000,
+                  "awardedBidId": null,
+                  "marketId": null,
+                  "market": null,
+                  "bids": [],
+                  "id": "id_4",
+                  "createdAt": "<now>",
+                  "updatedAt": "<now>"
+                },
+                {
+                  "daoId": "id_3",
+                  "dao": null,
+                  "lotNumber": "2",
+                  "title": "Chambres froides B",
+                  "description": "Bloc B",
+                  "estimatedBudget": 100000.0000,
+                  "awardedBidId": null,
+                  "marketId": null,
+                  "market": null,
+                  "bids": [],
+                  "id": "id_5",
+                  "createdAt": "<now>",
+                  "updatedAt": "<now>"
+                }
+              ],
+              "id": "id_3",
+              "createdAt": "<now>",
+              "updatedAt": "<now>"
+            },
+            "history": null,
+            "id": "id_1",
+            "createdAt": "<now>",
+            "updatedAt": "<now>"
+          },
+          "userId": "user-st-b",
+          "user": {
+            "fullName": "ST user-st-b",
+            "email": "user-st-b@sigao.test",
+            "passwordHash": "x",
+            "role": "ST",
+            "isActive": true,
+            "directionId": "dir-b",
+            "direction": {
+              "name": "Direction B",
+              "abbreviation": "DB",
+              "type": "",
+              "divisions": [
+                {
+                  "name": "Division B",
+                  "abbreviation": "DivB",
+                  "directionId": "dir-b",
+                  "direction": null,
+                  "type": "",
+                  "users": [
+                    null
+                  ],
+                  "id": "div-b",
+                  "createdAt": "2026-01-01T00:00:00",
+                  "updatedAt": "2026-01-01T00:00:00"
+                }
+              ],
+              "id": "dir-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "divisionId": "div-b",
+            "division": {
+              "name": "Division B",
+              "abbreviation": "DivB",
+              "directionId": "dir-b",
+              "direction": {
+                "name": "Direction B",
+                "abbreviation": "DB",
+                "type": "",
+                "divisions": [
+                  null
+                ],
+                "id": "dir-b",
+                "createdAt": "2026-01-01T00:00:00",
+                "updatedAt": "2026-01-01T00:00:00"
+              },
+              "type": "",
+              "users": [
+                null
+              ],
+              "id": "div-b",
+              "createdAt": "2026-01-01T00:00:00",
+              "updatedAt": "2026-01-01T00:00:00"
+            },
+            "projectAccesses": [],
+            "permissions": [],
+            "lastLoginAt": null,
+            "failedLoginAttempts": 0,
+            "lockedUntil": null,
+            "passwordLastChangedAt": null,
+            "forcePasswordChange": false,
+            "passwordResetToken": null,
+            "passwordResetTokenExpiry": null,
+            "id": "user-st-b",
+            "createdAt": "2026-01-01T00:00:00",
+            "updatedAt": "2026-01-01T00:00:00"
+          },
+          "marketId": null,
+          "market": null,
+          "action": "DAO_CREATED",
+          "stage": "ELABORATION",
+          "actionDate": "<now>",
+          "details": "",
+          "endDate": null,
+          "id": "id_2",
+          "createdAt": "<now>",
+          "updatedAt": "<now>"
+        }
+      ],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "projectMasterId": "pm-1"
+    }
+  },
+  "unknown id: GET {id}/dao-detail": {
+    "status": "404 NotFound",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "traceId": "<trace>"
+    }
+  }
+}
