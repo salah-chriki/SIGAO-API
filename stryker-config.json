@@ -1,0 +1,10 @@
+{
+  "stryker-config": {
+    "project": "sigao.api.csproj",
+    "test-projects": ["tests/Sigao.Api.Tests/Sigao.Api.Tests.csproj"],
+    "reporters": ["progress", "cleartext", "json", "html"],
+    "concurrency": 2,
+    "coverage-analysis": "perTest",
+    "thresholds": { "high": 80, "low": 60, "break": 0 }
+  }
+}
