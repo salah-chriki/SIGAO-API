@@ -232,7 +232,34 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Project with id {id} not found");
                 }
 
-                await _repository.DeleteAsync(id);
+                // Lots, bids and markets are Restrict-ed in the model, and history, notifications, revisions and
+                // documents point at the project or its DAO without a cascading key: they are removed here, in the
+                // one SaveChanges, which EF orders by dependency (bids, lots, markets, then the project).
+                var project = await _context.Projects
+                    .Include(p => p.Dao!).ThenInclude(d => d.Lots).ThenInclude(l => l.Bids)
+                    .SingleAsync(p => p.Id == id);
+                var daoId = project.Dao?.Id;
+                var lots = project.Dao?.Lots.ToList() ?? new List<Lot>();
+                var marketIds = lots.Where(l => l.MarketId != null).Select(l => l.MarketId!).Distinct().ToList();
+
+                var documents = await _context.Documents
+                    .Where(d => d.DocumentableId == id || (daoId != null && d.DocumentableId == daoId)).ToListAsync();
+
+                _context.Bids.RemoveRange(lots.SelectMany(l => l.Bids));
+                _context.Lots.RemoveRange(lots);
+                _context.Markets.RemoveRange(await _context.Markets.Where(m => marketIds.Contains(m.Id)).ToListAsync());
+                _context.Revisions.RemoveRange(await _context.Revisions.Where(r => daoId != null && r.ReviewableId == daoId).ToListAsync());
+                _context.ProjectHistories.RemoveRange(await _context.ProjectHistories.Where(h => h.ProjectId == id).ToListAsync());
+                _context.Notifications.RemoveRange(await _context.Notifications.Where(n => n.ProjectId == id).ToListAsync());
+                _context.Documents.RemoveRange(documents);
+                _context.Projects.Remove(project);
+                await _context.SaveChangesAsync();
+
+                // stored files go after the rows, best effort: a file left behind is harmless, a row without its
+                // project is not
+                var urls = documents.Where(d => !string.IsNullOrEmpty(d.Url)).Select(d => d.Url).ToList();
+                if (urls.Count > 0)
+                    await CleanupStoredFilesAsync(urls, $"delete-{id}");
             }
             catch (Exception ex) when (ex is not KeyNotFoundException)
             {

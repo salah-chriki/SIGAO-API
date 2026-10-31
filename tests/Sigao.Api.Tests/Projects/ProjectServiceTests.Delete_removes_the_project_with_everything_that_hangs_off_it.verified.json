@@ -1,0 +1,40 @@
+﻿{
+  "rows tied to the project before": true,
+  "DELETE by its own ST (not an admin)": {
+    "status": "403 Forbidden",
+    "body": {
+      "error": {
+        "code": "INSUFFICIENT_PERMISSIONS",
+        "message": "Access denied. Required role(s): Admin. Current role: ST"
+      }
+    }
+  },
+  "DELETE by an ST of another direction": {
+    "status": "403 Forbidden",
+    "body": {
+      "error": {
+        "code": "INSUFFICIENT_PERMISSIONS",
+        "message": "Access denied. Required role(s): Admin. Current role: ST"
+      }
+    }
+  },
+  "still there after those": true,
+  "DELETE by Admin": {
+    "status": "204 NoContent",
+    "body": null
+  },
+  "rows left": 0,
+  "GET after": {
+    "status": "404 NotFound",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "traceId": "<trace>"
+    }
+  },
+  "DELETE again": {
+    "status": "404 NotFound",
+    "body": "Project with id id_1 not found"
+  }
+}

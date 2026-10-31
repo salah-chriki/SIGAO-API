@@ -217,4 +217,60 @@ public class ProjectServiceTests(ApiFixture fixture)
         }
         await Verify(result.ToJsonString(Json.Web), "json");
     }
+
+    [Fact]
+    public async Task Delete_removes_the_project_with_everything_that_hangs_off_it()
+    {
+        var st = fixture.Factory.ClientFor(Seed.St);
+        var admin = fixture.Factory.ClientFor(Seed.Admin);
+
+        // a project with documents, bids, an awarded lot with its market, a revision and history
+        var form = Multipart(Project("À supprimer entièrement"), new[] { ("CPS.pdf", "application/pdf", Pdf), ("RC.pdf", "application/pdf", Pdf) }, new[] { "CPS", "RC" });
+        var id = JsonNode.Parse(await (await st.PostAsync("/api/projects/with-documents", form)).Content.ReadAsStringAsync())!["id"]!.GetValue<string>();
+        await ProjectApi.Patch(admin, id, p =>
+        {
+            var lot = p["dao"]!["lots"]![0]!;
+            lot["bids"]!.AsArray().Add(new JsonObject { ["id"] = "", ["lotId"] = "", ["companyName"] = "Alpha", ["taxId"] = "001", ["amount"] = 10, ["executionTimeframe"] = "1 Mois", ["submissionDate"] = "2026-03-01T00:00:00", ["observations"] = "" });
+            p["dao"]!["revisions"]!.AsArray().Add(new JsonObject { ["userId"] = Seed.Sm, ["from"] = "SM", ["comment"] = "À revoir", ["date"] = "2026-04-15T10:00:00Z", ["treated"] = false });
+        });
+        await ProjectApi.Patch(admin, id, p =>
+        {
+            var lot = p["dao"]!["lots"]![0]!;
+            lot["awardedBidId"] = lot["bids"]![0]!["id"]!.DeepClone();
+            p["markets"] = new JsonArray(new JsonObject
+            {
+                ["id"] = "", ["reference"] = "M-DEL/2026", ["stage"] = "CONTRACTING",
+                ["lots"] = new JsonArray(new JsonObject { ["id"] = lot["id"]!.DeepClone() }),
+                ["contract"] = new JsonObject { ["content"] = "", ["signedByST"] = false },
+            });
+        });
+        fixture.Factory.WithDb(db =>
+        {
+            db.Notifications.Add(new Notification { UserId = Seed.Sm, ActorId = Seed.St, ProjectId = id, Message = "Test" });
+            db.SaveChanges();
+            return 0;
+        });
+
+        int remaining() => fixture.Factory.WithDb(db =>
+        {
+            var daoId = db.Daos.Where(d => d.ProjectId == id).Select(d => d.Id).SingleOrDefault();
+            var lotIds = db.Lots.Where(l => l.DaoId == daoId).Select(l => l.Id).ToList();
+            return db.Projects.Count(p => p.Id == id) + db.Daos.Count(d => d.ProjectId == id) + db.Lots.Count(l => l.DaoId == daoId)
+                + db.Bids.Count(b => lotIds.Contains(b.LotId)) + db.Markets.Count(m => m.Reference == "M-DEL/2026")
+                + db.Revisions.Count(r => r.ReviewableId == daoId) + db.ProjectHistories.Count(h => h.ProjectId == id)
+                + db.Notifications.Count(n => n.ProjectId == id) + db.Documents.Count(d => d.DocumentableId == id || d.DocumentableId == daoId);
+        });
+
+        var snap = new Snapshot();
+        snap.Id(id);
+        var result = new JsonObject { ["rows tied to the project before"] = remaining() > 8 };
+        result["DELETE by its own ST (not an admin)"] = await snap.Of(await st.DeleteAsync($"/api/projects/{id}"));
+        result["DELETE by an ST of another direction"] = await snap.Of(await fixture.Factory.ClientFor(Seed.OtherSt).DeleteAsync($"/api/projects/{id}"));
+        result["still there after those"] = remaining() > 8;
+        result["DELETE by Admin"] = await snap.Of(await admin.DeleteAsync($"/api/projects/{id}"));
+        result["rows left"] = remaining();
+        result["GET after"] = await snap.Of(await admin.GetAsync($"/api/projects/{id}/full"));
+        result["DELETE again"] = await snap.Of(await admin.DeleteAsync($"/api/projects/{id}"));
+        await Verify(result.ToJsonString(Json.Web), "json");
+    }
 }

@@ -1,3 +1,4 @@
+using sigao.api.Attributes;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -626,6 +627,8 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Admin only: deleting removes the project with its lots, bids, markets, history and documents
+        [RequireRole("Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(string id)
         {

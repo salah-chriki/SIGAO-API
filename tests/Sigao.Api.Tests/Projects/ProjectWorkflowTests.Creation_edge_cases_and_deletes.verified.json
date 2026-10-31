@@ -140,7 +140,12 @@
   },
   "DELETE by an ST of direction B": {
     "status": "403 Forbidden",
-    "body": null
+    "body": {
+      "error": {
+        "code": "INSUFFICIENT_PERMISSIONS",
+        "message": "Access denied. Required role(s): Admin. Current role: ST"
+      }
+    }
   },
   "GET after that DELETE": {
     "status": "200 OK",
@@ -220,96 +225,38 @@
     }
   },
   "DELETE by its own ST": {
-    "status": "500 InternalServerError",
-    "body": "Internal server error: An error occurred while saving the entity changes. See the inner exception for details."
+    "status": "403 Forbidden",
+    "body": {
+      "error": {
+        "code": "INSUFFICIENT_PERMISSIONS",
+        "message": "Access denied. Required role(s): Admin. Current role: ST"
+      }
+    }
   },
   "DELETE by Admin": {
-    "status": "500 InternalServerError",
-    "body": "Internal server error: An error occurred while saving the entity changes. See the inner exception for details."
+    "status": "204 NoContent",
+    "body": null
   },
   "GET after those DELETEs": {
-    "status": "200 OK",
+    "status": "404 NotFound",
     "body": {
-      "id": "id_6",
-      "projectMasterId": "pm-1",
-      "projectMaster": null,
-      "name": "À supprimer",
-      "initiatorId": "user-st",
-      "initiatorName": "ST user-st",
-      "stage": "ELABORATION",
-      "directionId": "dir-a",
-      "directionAbbreviation": "DA",
-      "divisionId": "div-a",
-      "divisionAbbreviation": "DivA",
-      "dao": {
-        "id": "id_7",
-        "projectId": "",
-        "title": "À supprimer",
-        "description": "Nettoyage et désinfection",
-        "stage": "ELABORATION",
-        "priority": "Moyenne",
-        "expectedLaunchDate": "2026-04-01T00:00:00",
-        "nature": "Travaux",
-        "passationMode": "AO",
-        "estimatedBudget": 300000.0000,
-        "reference": null,
-        "isPublished": null,
-        "commissionTransmission": null,
-        "daoSigned": null,
-        "lots": [
-          {
-            "id": "id_8",
-            "daoId": "id_7",
-            "lotNumber": "1",
-            "title": "Chambres froides A",
-            "description": "Bloc A",
-            "estimatedBudget": 200000.0000,
-            "awardedBidId": null,
-            "marketId": null,
-            "bids": []
-          },
-          {
-            "id": "id_9",
-            "daoId": "id_7",
-            "lotNumber": "2",
-            "title": "Chambres froides B",
-            "description": "Bloc B",
-            "estimatedBudget": 100000.0000,
-            "awardedBidId": null,
-            "marketId": null,
-            "bids": []
-          }
-        ],
-        "revisions": []
-      },
-      "history": [
-        {
-          "id": "id_10",
-          "timestamp": "2026-02-01T08:00:00",
-          "userId": "user-st",
-          "userName": "ST user-st",
-          "role": "ST",
-          "action": "DAO_CREATED",
-          "stage": "ELABORATION",
-          "details": "",
-          "actionDate": "<now>",
-          "endDate": null,
-          "projectId": "id_6",
-          "projectName": "À supprimer",
-          "marketId": null
-        }
-      ],
-      "markets": [],
-      "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "traceId": "<trace>"
     }
   },
   "DELETE a fresh project by Admin": {
-    "status": "500 InternalServerError",
-    "body": "Internal server error: An error occurred while saving the entity changes. See the inner exception for details."
+    "status": "204 NoContent",
+    "body": null
   },
   "DELETE unknown id": {
-    "status": "404 NotFound",
-    "body": "Project with id does-not-exist not found"
+    "status": "403 Forbidden",
+    "body": {
+      "error": {
+        "code": "INSUFFICIENT_PERMISSIONS",
+        "message": "Access denied. Required role(s): Admin. Current role: ST"
+      }
+    }
   }
 }
