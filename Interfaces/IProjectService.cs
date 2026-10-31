@@ -8,6 +8,8 @@ namespace sigao.api.Interfaces
     {
         Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null);
         Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis(string? userId = null);
+        Task<ProjectDto?> GetInListScopeAsync(string id, string? userId);
+        Task<bool> ExistsAsync(string id);
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
         Task UpdateAsync(string id, ProjectDto projectDto);

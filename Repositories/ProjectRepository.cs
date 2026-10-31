@@ -252,6 +252,22 @@ namespace sigao.api.Repositories
             return projects;
         }
 
+        // One project as GetAllAsync (userId null) / GetByUserAccessAsync load it, for the detail page (perf/adr/0002
+        // step 3): same scope predicate and the same reference, lot and history loads, restricted to this project.
+        // Null when it doesn't exist or is outside the user's scope.
+        public async Task<Project?> GetInListScopeAsync(string id, string? userId)
+        {
+            var query = userId == null ? _dbSet : await AccessibleProjectsAsync(userId);
+            if (query == null)
+                return null;
+
+            var projects = await query.Where(p => p.Id == id).ToListAsync();
+            await LoadReferencesAsync(projects, allProjects: false);
+            await LoadLotsAsync(projects, allProjects: false);
+            await LoadHistoryAsync(projects, allProjects: false);
+            return projects.SingleOrDefault();
+        }
+
         // The /projects/summary columns for all projects (userId null) or those the user can access, newest
         // first. Reads ~20 columns and the lot budgets instead of the whole project graph (perf/fixes/LOG.md, L2).
         public async Task<List<ProjectSummaryRow>> GetSummaryRowsAsync(string? userId)

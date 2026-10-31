@@ -1,6 +1,6 @@
 # When the old paths and `PER_VIEW_DATA` can be deleted
 
-Applies to ADR 0002 steps 1–2 (`STEP1.md`, `STEP2.md`). Until then both paths stay, and the flag-off path stays the tested default of the Playwright suite.
+Applies to ADR 0002 steps 1–3 (`STEP1.md`, `STEP2.md`, `STEP3.md`). Until then both paths stay, and the flag-off path stays the tested default of the Playwright suite.
 
 ## Preconditions (all of them)
 
@@ -32,6 +32,14 @@ Do it in one PR per step, with step 1 first. Each PR passes the full gate (Vites
 - The `useProjectStore().projects` branch of `usePendingActionInput` in `pending-actions-widget.tsx`. The widget reads `/projects/pending-action-projects` only.
 - The widget's old-path characterization test becomes its only test, run on the new input (`pending-actions-widget.per-view.test.tsx` already does this).
 
+**Step 3 (detail page):**
+- `ListDaoDetailsPage` in `SIGAO-3/src/app/dao/[id]/page.tsx`; `DaoDetailsPage` renders `PerViewDaoDetailsPage` directly.
+- The flag branch of `updateProject` in `stores/project-store.ts`: re-reading the saved project becomes its only behaviour there. `addProject` and `addProjectWithDocuments` on `/dao/new` still re-fetch the list.
+- The ST view's flag check: it uses the `project` prop.
+- `dao-page.characterization.test.tsx` goes. `dao-page.per-view.test.tsx` already pins the same expectations on the new path.
+- The unused `allProjects` in the SM and CE views, and the dead `generateReference`, can go in the same PR. They're unused on both paths.
+- **Kept:** `GET /projects/{id}` (unchanged, other callers) and `GET /projects/{id}/full`.
+
 **Then the flag itself:**
 - `PER_VIEW_DATA` in `lib/feature-flags.ts`.
 - `NEXT_PUBLIC_PER_VIEW_DATA` in both pipelines.
@@ -49,9 +57,8 @@ Do it in one PR per step, with step 1 first. Each PR passes the full gate (Vites
 
 `GET /projects` (the full aggregate) is still read by:
 - the role dashboards;
-- the detail page;
 - `/reports`;
 - `/projects-cadres/[id]`;
 - `login()` for non-Admin roles.
 
-It goes only with ADR 0002 steps 3–4, which have not been started (`../REPORT.md`, open items).
+It leaves the dashboards only with ADR 0002 step 4, which has not been started (`../REPORT.md`, open items).

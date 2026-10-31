@@ -1,6 +1,6 @@
 # ADR 0002 — Per-view data instead of a global "all projects" store
 
-**Status:** **accepted** (2026-10-30) · **Date:** 2026-10-30 · **Covers:** S2 + S3 in `../diagnosis/REDIAGNOSIS.md`
+**Status:** **accepted** (2026-10-30); steps 1–3 built behind `PER_VIEW_DATA` (`../migration/STEP1.md`–`STEP3.md`), step 4 not started · **Date:** 2026-10-30 · **Covers:** S2 + S3 in `../diagnosis/REDIAGNOSIS.md`
 
 ## Problem and evidence
 

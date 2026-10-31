@@ -140,6 +140,27 @@ namespace sigao.api.Controllers
             }
         }
 
+        // The detail page's project (perf/adr/0002 step 3): the same ProjectDto as this project's element of GET /projects,
+        // for the same user, instead of the whole list. 403 when the project exists but is outside the user's scope.
+        [HttpGet("{id}/full")]
+        public async Task<IActionResult> GetInListScope(string id)
+        {
+            try
+            {
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var project = await _projectService.GetInListScopeAsync(id, currentUserRole == "Admin" ? null : currentUserId ?? "");
+                if (project != null)
+                    return Ok(project);
+                return await _projectService.ExistsAsync(id) ? Forbid() : NotFound();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving project {ProjectId} for the detail page", id);
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpGet("projectmaster/{projectMasterId}")]
         public async Task<IActionResult> GetByProjectMaster(string projectMasterId)
         {

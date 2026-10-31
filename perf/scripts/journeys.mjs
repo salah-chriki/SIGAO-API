@@ -187,10 +187,15 @@ const journeys = {
       await page.getByRole('option').nth(2).click();
     });
   },
-  // J3: hard load of a DAO detail as SM, consult the 3 required documents, transmit to CE.
-  async J3({ page, run, target }) {
+  // J3: hard load of a DAO detail as SM, consult the 3 required documents, transmit to CE. As Admin (added for
+  // perf/adr/0002 step 3, which found the Admin detail page over budget): the hard load only, nothing is changed.
+  async J3({ page, run, target, role }) {
     await run.step('load-dao-detail', () => page.goto(`${BASE}/dao/${target}`));
     run.vitalsAfterLoad = await run.vitals();
+    if (role === 'ADMIN') {
+      await page.getByRole('heading', { level: 1 }).waitFor({ timeout: STEP_TIMEOUT_MS });
+      return;
+    }
     await run.step('consult-documents', async () => {
       await page.getByRole('tab', { name: /Détails de l'Appel d'Offres/i }).click();
       const buttons = page.getByRole('button', { name: /^Télécharger / });
@@ -236,6 +241,7 @@ function plan() {
   return [
     ...['ADMIN', 'SM', 'ST'].map(role => ({ journey: 'J1', role })),
     ...['ADMIN', 'SM', 'ST'].map(role => ({ journey: 'J2', role })),
+    { journey: 'J3', role: 'ADMIN', targets: smTargets },
     { journey: 'J3', role: 'SM', targets: smTargets },
     { journey: 'J4', role: 'ST', targets: stTargets },
   ].filter(p => JOURNEYS.includes(p.journey) && (!ROLES || ROLES.includes(p.role)));
@@ -260,7 +266,7 @@ for (const p of plan()) {
     const t0 = new Date().toISOString();
     let error = null;
     try {
-      await journeys[p.journey]({ page, run, email: USERS[p.role], target });
+      await journeys[p.journey]({ page, run, email: USERS[p.role], role: p.role, target });
     } catch (e) {
       error = String(e.message ?? e);
       await page.screenshot({ path: path.join(outDir, `${p.journey}-${p.role}-${rep}.error.png`) }).catch(() => {});
