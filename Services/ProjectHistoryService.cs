@@ -8,6 +8,7 @@ namespace sigao.api.Services
     public interface IProjectHistoryService
     {
         Task UpdateProjectHistory(ProjectDto projectDto);
+        void AuthorNewEntries(ProjectDto projectDto, IEnumerable<ProjectHistory> existing, string? currentUserId);
         Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit);
         Task<int> DeleteHistoryForStage(string projectId, string stage);
     }
@@ -23,6 +24,40 @@ namespace sigao.api.Services
         {
             _historyRepository = historyRepository;
             _logger = logger;
+        }
+
+        // A decision dated more than this many days after the server's today is refused (time-zone slack only)
+        public const int FutureToleranceDays = 1;
+
+        /// <summary>
+        /// Server-authors the history entries a client sends with a write (audit R16): the actor is the signed-in
+        /// user and the record time is the server clock, whatever the client sent. The "date de l'action" may be
+        /// chosen by the user but not in the future, nor before the dossier's latest recorded action.
+        /// Entries echoing rows that already exist (same Id) are left alone. Throws ArgumentException (→ 400).
+        /// </summary>
+        public void AuthorNewEntries(ProjectDto projectDto, IEnumerable<ProjectHistory> existing, string? currentUserId)
+        {
+            if (projectDto.History == null) return;
+            var existingRows = existing.ToList();
+            var existingIds = existingRows.Select(h => h.Id).ToHashSet();
+            DateTime? latest = existingRows.Count > 0 ? existingRows.Max(h => h.ActionDate) : null;
+            var now = DateTime.UtcNow;
+
+            foreach (var entry in projectDto.History.Where(h => string.IsNullOrEmpty(h.Id) || !existingIds.Contains(h.Id)))
+            {
+                entry.UserId = currentUserId ?? string.Empty;
+                entry.Timestamp = now;
+                if (entry.ActionDate == default) entry.ActionDate = now;
+                ValidateActionDate(entry.ActionDate, latest);
+            }
+        }
+
+        public static void ValidateActionDate(DateTime actionDate, DateTime? latestRecorded)
+        {
+            if (actionDate.Date > DateTime.Now.Date.AddDays(FutureToleranceDays))
+                throw new ArgumentException($"La date de l'action ({actionDate:dd/MM/yyyy}) ne peut pas être dans le futur.");
+            if (latestRecorded.HasValue && latestRecorded.Value != default && actionDate.Date < latestRecorded.Value.Date)
+                throw new ArgumentException($"La date de l'action ({actionDate:dd/MM/yyyy}) est antérieure à la dernière action enregistrée sur ce dossier ({latestRecorded.Value:dd/MM/yyyy}).");
         }
 
         public async Task UpdateProjectHistory(ProjectDto projectDto)

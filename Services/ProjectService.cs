@@ -197,7 +197,7 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task UpdateAsync(string id, ProjectDto projectDto)
+        public async Task UpdateAsync(string id, ProjectDto projectDto, string? currentUserId)
         {
             try
             {
@@ -208,11 +208,14 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Project with id {id} not found");
                 }
 
+                // Before anything is applied: author and validate the new history entries (audit R16)
+                _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId);
+
                 _propertiesService.UpdateProjectProperties(existing, projectDto);
                 await _historyService.UpdateProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
             }
-            catch (Exception ex) when (ex is not KeyNotFoundException)
+            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException)
             {
                 _logger.LogError(ex, "Failed to update project {ProjectId}", id);
                 throw;

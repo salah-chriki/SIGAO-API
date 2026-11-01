@@ -450,6 +450,7 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("[User: {UserId}] Creating new project", currentUserId);
                 
                 var project = ProjectMapper.FromCreateDto(createDto);
+                AuthorCreationHistory(project, currentUserId);
                 var created = await _projectService.CreateAsync(project);
                 
                 _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId}", currentUserId, created.Id);
@@ -544,6 +545,7 @@ namespace sigao.api.Controllers
                 }
 
                 // Create project with documents using file storage integration
+                AuthorCreationHistory(project, currentUserId);
                 var createdProject = await _projectService.CreateWithDocumentsAsync(project, request.Documents ?? new FormFileCollection(), request.DocumentCategories);
 
                 _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId} with {DocumentCount} documents",
@@ -571,6 +573,19 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Creation history is authored by the server too (audit R16): signed-in user, server clock, no future date
+        private static void AuthorCreationHistory(Project project, string currentUserId)
+        {
+            var now = DateTime.UtcNow;
+            foreach (var entry in project.History)
+            {
+                entry.UserId = currentUserId;
+                entry.Timestamp = now;
+                if (entry.ActionDate == default) entry.ActionDate = now;
+                sigao.api.Services.ProjectHistoryService.ValidateActionDate(entry.ActionDate, null);
+            }
+        }
+
         [HttpPatch("{id}")]
         public async Task<IActionResult> Update(string id, ProjectDto projectDto)
         {
@@ -578,7 +593,7 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Updating project {ProjectId}", currentUserId, id);
-                await _projectService.UpdateAsync(id, projectDto);
+                await _projectService.UpdateAsync(id, projectDto, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 _logger.LogInformation("[User: {UserId}] Successfully updated project {ProjectId}", currentUserId, id);
                 return NoContent();
             }

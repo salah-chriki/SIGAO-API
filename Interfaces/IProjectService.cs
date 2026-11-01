@@ -12,7 +12,7 @@ namespace sigao.api.Interfaces
         Task<bool> ExistsAsync(string id);
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
-        Task UpdateAsync(string id, ProjectDto projectDto);
+        Task UpdateAsync(string id, ProjectDto projectDto, string? currentUserId);
         Task DeleteAsync(string id);
         Task<IEnumerable<ProjectDto>> GetByProjectMasterAsync(string projectMasterId);
         Task<IEnumerable<ProjectDto>> GetByInitiatorAsync(string initiatorId);
