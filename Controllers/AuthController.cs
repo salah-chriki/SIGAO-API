@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
-using Serilog;
-using Microsoft.Extensions.Configuration;
 
 namespace sigao.api.Controllers
 {

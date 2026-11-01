@@ -1,7 +1,3 @@
-using Microsoft.Extensions.Options;
-using sigao.api.Interfaces;
-using sigao.api.Models;
-
 namespace sigao.api.Services
 {
     /// <summary>

@@ -1,5 +1,3 @@
-using sigao.api.Models;
-
 namespace sigao.api.Interfaces
 {
     public interface IDocumentRepository : IRepository<Document>

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using sigao.api.Interfaces;
 using sigao.api.Services;
 

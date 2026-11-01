@@ -1,5 +1,3 @@
-using sigao.api.DTOs;
-
 namespace sigao.api.DTOs
 {
     public class ProcessOverviewSummaryDto

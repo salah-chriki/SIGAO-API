@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using sigao.api.Models;
 
 namespace sigao.api.Interfaces

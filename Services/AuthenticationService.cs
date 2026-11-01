@@ -1,11 +1,7 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
-using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 
 namespace sigao.api.Services
 {

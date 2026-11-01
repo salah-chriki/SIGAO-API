@@ -1,9 +1,6 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using sigao.api.Interfaces;
 using System.Net;
 using System.Net.Mail;
-using System.Threading.Tasks;
 
 namespace sigao.api.Services
 {

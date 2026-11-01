@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 using sigao.api.Mappers;
 using sigao.api.Exceptions;
 using sigao.api.Utilities;

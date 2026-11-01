@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using sigao.api.Interfaces;
-using sigao.api.DTOs;
-using sigao.api.Models;
 using sigao.api.Attributes;
 
 namespace sigao.api.Controllers

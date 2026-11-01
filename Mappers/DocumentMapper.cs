@@ -1,5 +1,4 @@
 using sigao.api.DTOs;
-using sigao.api.Models;
 
 namespace sigao.api.Mappers
 {

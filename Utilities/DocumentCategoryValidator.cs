@@ -1,5 +1,3 @@
-using sigao.api.Models;
-
 namespace sigao.api.Utilities
 {
     public static class DocumentCategoryValidator

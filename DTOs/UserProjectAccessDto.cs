@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace sigao.api.DTOs
 {
     public class UserProjectAccessDto

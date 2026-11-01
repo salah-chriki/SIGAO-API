@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using sigao.api.Interfaces;
 using sigao.api.Repositories;
 using sigao.api.Services;

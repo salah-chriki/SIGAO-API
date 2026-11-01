@@ -1,7 +1,5 @@
-using System.Net;
 using System.Security;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc;
 using sigao.api.DTOs;
 using sigao.api.Exceptions;
 

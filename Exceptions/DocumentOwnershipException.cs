@@ -1,5 +1,3 @@
-using System;
-
 namespace sigao.api.Exceptions
 {
     /// <summary>

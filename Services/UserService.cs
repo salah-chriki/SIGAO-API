@@ -1,7 +1,6 @@
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.DTOs;
-using sigao.api.Repositories;
 
 namespace sigao.api.Services
 {

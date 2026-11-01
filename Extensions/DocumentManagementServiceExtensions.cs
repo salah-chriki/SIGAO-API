@@ -3,7 +3,6 @@ using sigao.api.Interfaces;
 using sigao.api.Models;
 using sigao.api.Services;
 using sigao.api.Repositories;
-using sigao.api.Utilities;
 
 namespace sigao.api.Extensions
 {

@@ -1,6 +1,4 @@
-using Microsoft.Extensions.Logging;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 using sigao.api.DTOs;
 
 namespace sigao.api.Services

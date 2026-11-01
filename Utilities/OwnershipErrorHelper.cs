@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using sigao.api.DTOs;
 using sigao.api.Exceptions;
 

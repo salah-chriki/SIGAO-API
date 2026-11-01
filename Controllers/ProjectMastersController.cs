@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
-using sigao.api.Mappers;
-using sigao.api.Models;
 using sigao.api.Attributes;
 
 namespace sigao.api.Controllers

@@ -1,5 +1,3 @@
-using sigao.api.Models;
-
 namespace sigao.api.DTOs
 {
     public class ProjectSummaryDto

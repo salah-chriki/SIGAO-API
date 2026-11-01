@@ -1,6 +1,5 @@
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 
 namespace sigao.api.Services
 {

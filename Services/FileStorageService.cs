@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using sigao.api.Interfaces;
 using sigao.api.Models;
