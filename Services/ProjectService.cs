@@ -207,7 +207,31 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task UpdateAsync(string id, ProjectDto projectDto)
+        public const int OverrideJustificationMinLength = 20;
+
+        /// <summary>
+        /// Publishing while the SB's latest estimation verdict is a réserve is the SM's decision to override it
+        /// (audit R6): the request must carry a TENDER_PUBLISHED_OVER_SB_RESERVE entry with a written justification.
+        /// </summary>
+        private static void EnsureSbReserveOverrideIsJustified(Project existing, ProjectDto projectDto)
+        {
+            var publishing = existing.Dao != null && existing.Dao.IsPublished != true && projectDto.Dao?.IsPublished == true;
+            if (!publishing) return;
+
+            var latestSbVerdict = existing.History
+                .Where(h => h.Action.StartsWith("DAO_ESTIMATION_VALIDATED_SB") || h.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB"))
+                .OrderByDescending(h => h.Timestamp)
+                .FirstOrDefault();
+            if (latestSbVerdict == null || !latestSbVerdict.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB")) return;
+
+            var justified = projectDto.History?.Any(h =>
+                h.Action.StartsWith("TENDER_PUBLISHED_OVER_SB_RESERVE")
+                && (h.Details?.Trim().Length ?? 0) >= OverrideJustificationMinLength) ?? false;
+            if (!justified)
+                throw new ArgumentException($"Le SB a émis une réserve sur l'estimation : publier malgré cette réserve exige une justification écrite d'au moins {OverrideJustificationMinLength} caractères.");
+        }
+
+        public async Task UpdateAsync(string id, ProjectDto projectDto, string? currentUserId)
         {
             try
             {
@@ -218,15 +242,32 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Project with id {id} not found");
                 }
 
+                // Before anything is applied: author and validate the new history entries (audit R16)
+                _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId);
+                EnsureSbReserveOverrideIsJustified(existing, projectDto);
+
                 _propertiesService.UpdateProjectProperties(existing, projectDto);
                 await _historyService.UpdateProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
             }
-            catch (Exception ex) when (ex is not KeyNotFoundException)
+            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException)
             {
                 _logger.LogError(ex, "Failed to update project {ProjectId}", id);
                 throw;
             }
+        }
+
+        /// <summary>Whether a DAO ("dao") or market ("market") reference is free; excludeId is the DAO's project id or the market id.</summary>
+        public async Task<ReferenceCheckDto> CheckReferenceAsync(string kind, string reference, string? excludeId)
+        {
+            var r = reference.Trim();
+            if (kind == "market")
+            {
+                var taken = await _context.Set<Market>().AnyAsync(m => m.Id != excludeId && m.Reference == r);
+                return new ReferenceCheckDto { Available = !taken, UsedBy = taken ? "un autre marché" : null };
+            }
+            var other = await _context.Set<Dao>().Where(d => d.ProjectId != excludeId && d.Reference == r).Select(d => d.Title).FirstOrDefaultAsync();
+            return new ReferenceCheckDto { Available = other == null, UsedBy = other };
         }
 
         public async Task DeleteAsync(string id)

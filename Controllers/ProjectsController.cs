@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using sigao.api.Attributes;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
@@ -20,18 +21,21 @@ namespace sigao.api.Controllers
         private readonly IUserService _userService;
         private readonly ILogger<ProjectsController> _logger;
         private readonly IWebHostEnvironment _environment;
+        private readonly IConfiguration _configuration;
 
         public ProjectsController(
             IProjectService projectService,
             IUserService userService,
             ILogger<ProjectsController> logger,
-            IWebHostEnvironment environment
+            IWebHostEnvironment environment,
+            IConfiguration configuration
         )
         {
             _projectService = projectService;
             _userService = userService;
             _logger = logger;
             _environment = environment;
+            _configuration = configuration;
         }
 
         // The same scope the list endpoints apply: Admin sees everything, anyone else only the projects their
@@ -474,6 +478,7 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("[User: {UserId}] Creating new project", currentUserId);
 
                 var project = ProjectMapper.FromCreateDto(createDto);
+                AuthorCreationHistory(project, currentUserId);
                 var created = await _projectService.CreateAsync(project);
 
                 _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId}", currentUserId, created.Id);
@@ -573,6 +578,7 @@ namespace sigao.api.Controllers
                 }
 
                 // Create project with documents using file storage integration
+                AuthorCreationHistory(project, currentUserId);
                 var createdProject = await _projectService.CreateWithDocumentsAsync(project, request.Documents ?? new FormFileCollection(), request.DocumentCategories);
 
                 _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId} with {DocumentCount} documents",
@@ -600,6 +606,28 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Creation history is authored by the server too (audit R16): signed-in user, server clock, no future date
+        private static void AuthorCreationHistory(Project project, string currentUserId)
+        {
+            var now = DateTime.UtcNow;
+            foreach (var entry in project.History)
+            {
+                entry.UserId = currentUserId;
+                entry.Timestamp = now;
+                if (entry.ActionDate == default) entry.ActionDate = now;
+                sigao.api.Services.ProjectHistoryService.ValidateActionDate(entry.ActionDate, null);
+            }
+        }
+
+        // Is a DAO / market reference free? Lets the reference dialogs warn before the user confirms (audit R17)
+        [HttpGet("reference-check")]
+        public async Task<IActionResult> CheckReference([FromQuery] string kind, [FromQuery] string reference, [FromQuery] string? excludeId)
+        {
+            if (string.IsNullOrWhiteSpace(reference) || (kind != "dao" && kind != "market"))
+                return BadRequest("kind (dao|market) and reference are required");
+            return Ok(await _projectService.CheckReferenceAsync(kind, reference, excludeId));
+        }
+
         [HttpPatch("{id}")]
         public async Task<IActionResult> Update(string id, ProjectDto projectDto)
         {
@@ -608,7 +636,7 @@ namespace sigao.api.Controllers
                 if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Updating project {ProjectId}", currentUserId, id);
-                await _projectService.UpdateAsync(id, projectDto);
+                await _projectService.UpdateAsync(id, projectDto, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 _logger.LogInformation("[User: {UserId}] Successfully updated project {ProjectId}", currentUserId, id);
                 return NoContent();
             }
@@ -617,6 +645,10 @@ namespace sigao.api.Controllers
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogWarning("[User: {UserId}] Project {ProjectId} not found for update", currentUserId, id);
                 return NotFound(ex.Message);
+            }
+            catch (sigao.api.Exceptions.ReferenceConflictException ex)
+            {
+                return Conflict(ex.Message);
             }
             catch (ArgumentException ex)
             {
@@ -691,10 +723,13 @@ namespace sigao.api.Controllers
         // DEV-ONLY: delete all history entries a project accumulated at a given stage.
         // Used by the frontend "Étape précédente" step-back so a reverted stage leaves
         // no trace in history. Gated to the Development environment.
+        // Also requires an administrator and DevTools:AllowHistoryDelete=true, so a server that happens to run with
+        // the Development environment does not expose history deletion to every signed-in user.
         [HttpDelete("{id}/history")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> DeleteHistoryForStage(string id, [FromQuery] string stage)
         {
-            if (!_environment.IsDevelopment())
+            if (!_environment.IsDevelopment() || !_configuration.GetValue<bool>("DevTools:AllowHistoryDelete"))
             {
                 return NotFound();
             }
@@ -720,8 +755,9 @@ namespace sigao.api.Controllers
             }
         }
 
-        [AllowAnonymous]
-        [HttpGet("fix-direction-and-division-id")]
+        // One-off data repair: administrators only, and a POST because it writes
+        [RequireRole("Admin")]
+        [HttpPost("fix-direction-and-division-id")]
         public async Task<IActionResult> FixDirectionAndDivisionId()
         {
             try

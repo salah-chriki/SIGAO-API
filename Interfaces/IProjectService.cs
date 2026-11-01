@@ -13,7 +13,8 @@ namespace sigao.api.Interfaces
         Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId);
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
-        Task UpdateAsync(string id, ProjectDto projectDto);
+        Task UpdateAsync(string id, ProjectDto projectDto, string? currentUserId);
+        Task<ReferenceCheckDto> CheckReferenceAsync(string kind, string reference, string? excludeId);
         Task DeleteAsync(string id);
         Task<IEnumerable<ProjectDto>> GetByProjectMasterAsync(string projectMasterId);
         Task<IEnumerable<ProjectDto>> GetByInitiatorAsync(string initiatorId);
