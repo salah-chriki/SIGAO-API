@@ -111,7 +111,7 @@ namespace sigao.api.Services
             await _repository.UpdateAsync(existing);
         }
 
-        public async Task UpdateAsync(string id, UpdateUserRequest updateUserRequest)
+        public async Task UpdateAsync(string id, UpdateUserRequest updateUserRequest, bool callerIsAdmin)
         {
             _logger.LogInformation("Updating user with ID: {UserId}", id);
 
@@ -127,23 +127,34 @@ namespace sigao.api.Services
                     throw new InvalidOperationException("User with this email already exists");
             }
 
-            // Update properties
+            // Update properties. Role, status, organisation, permissions and data scope are administrator-only:
+            // a user editing their own profile can change their name and e-mail and nothing else.
             existing.FullName = updateUserRequest.FullName;
             existing.Email = updateUserRequest.Email;
-            existing.Role = updateUserRequest.Role;
-            existing.IsActive = updateUserRequest.IsActive;
-            existing.DirectionId = updateUserRequest.DirectionId;
-            existing.DivisionId = updateUserRequest.DivisionId;
+            if (callerIsAdmin)
+            {
+                existing.Role = updateUserRequest.Role;
+                existing.IsActive = updateUserRequest.IsActive;
+                existing.DirectionId = updateUserRequest.DirectionId;
+                existing.DivisionId = updateUserRequest.DivisionId;
+            }
             existing.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(existing);
 
-            await _userPermissionService.SyncPermissionsForRoleAsync(
-                id,
-                updateUserRequest.Role,
-                updateUserRequest.Permissions);
+            if (callerIsAdmin && updateUserRequest.Permissions != null)
+            {
+                await _userPermissionService.SyncPermissionsForRoleAsync(
+                    id,
+                    updateUserRequest.Role,
+                    updateUserRequest.Permissions);
+            }
 
-            await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
+            // An omitted list leaves the user's data scope as it is (it used to wipe it)
+            if (callerIsAdmin && updateUserRequest.ProjectAccesses != null)
+            {
+                await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
+            }
 
             _logger.LogInformation("Successfully updated user {UserId}", id);
         }

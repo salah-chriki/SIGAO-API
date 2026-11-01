@@ -18,7 +18,8 @@ namespace sigao.api.DTOs
         public bool IsActive { get; set; } = true;
         public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
-        public IEnumerable<string> Permissions { get; set; } = new List<string>();
-        public IEnumerable<UserProjectAccessDto> ProjectAccesses { get; set; } = new List<UserProjectAccessDto>();
+        // null = leave unchanged. Only an administrator may change them (UsersController.Update).
+        public IEnumerable<string>? Permissions { get; set; }
+        public IEnumerable<UserProjectAccessDto>? ProjectAccesses { get; set; }
     }
 }

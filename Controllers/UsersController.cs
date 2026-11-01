@@ -158,6 +158,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpPost]
+        [RequireRole("Admin")]
         public async Task<IActionResult> Create(CreateUserRequest createUserRequest)
         {
             try
@@ -193,7 +194,7 @@ namespace sigao.api.Controllers
                     return Forbid("You can only update your own profile unless you are an administrator");
                 }
 
-                await _userService.UpdateAsync(id, updateUserRequest);
+                await _userService.UpdateAsync(id, updateUserRequest, callerIsAdmin: currentUserRole == "Admin");
                 var userDto = await _userService.GetByIdWithDetailsAsync(id);
                 if (userDto != null)
                 {
@@ -238,8 +239,9 @@ namespace sigao.api.Controllers
             }
         }
 
-        [HttpGet("fill-direction-id-in-users")]
-        [AllowAnonymous]
+        // One-off data repair: administrators only, and a POST because it writes
+        [HttpPost("fill-direction-id-in-users")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> FillDirectionIdInUsers()
         {
             try

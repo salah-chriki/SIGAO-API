@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using sigao.api.Attributes;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
@@ -19,18 +20,21 @@ namespace sigao.api.Controllers
         private readonly IUserService _userService;
         private readonly ILogger<ProjectsController> _logger;
         private readonly IWebHostEnvironment _environment;
+        private readonly IConfiguration _configuration;
 
         public ProjectsController(
             IProjectService projectService,
             IUserService userService,
             ILogger<ProjectsController> logger,
-            IWebHostEnvironment environment
+            IWebHostEnvironment environment,
+            IConfiguration configuration
         )
         {
             _projectService = projectService;
             _userService = userService;
             _logger = logger;
             _environment = environment;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -654,10 +658,13 @@ namespace sigao.api.Controllers
         // DEV-ONLY: delete all history entries a project accumulated at a given stage.
         // Used by the frontend "Étape précédente" step-back so a reverted stage leaves
         // no trace in history. Gated to the Development environment.
+        // Also requires an administrator and DevTools:AllowHistoryDelete=true, so a server that happens to run with
+        // the Development environment does not expose history deletion to every signed-in user.
         [HttpDelete("{id}/history")]
+        [RequireRole("Admin")]
         public async Task<IActionResult> DeleteHistoryForStage(string id, [FromQuery] string stage)
         {
-            if (!_environment.IsDevelopment())
+            if (!_environment.IsDevelopment() || !_configuration.GetValue<bool>("DevTools:AllowHistoryDelete"))
             {
                 return NotFound();
             }
@@ -682,8 +689,9 @@ namespace sigao.api.Controllers
             }
         }
 
-        [AllowAnonymous]
-        [HttpGet("fix-direction-and-division-id")]
+        // One-off data repair: administrators only, and a POST because it writes
+        [RequireRole("Admin")]
+        [HttpPost("fix-direction-and-division-id")]
         public async Task<IActionResult> FixDirectionAndDivisionId()
         {
             try
