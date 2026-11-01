@@ -448,11 +448,11 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Creating new project", currentUserId);
-                
+
                 var project = ProjectMapper.FromCreateDto(createDto);
                 AuthorCreationHistory(project, currentUserId);
                 var created = await _projectService.CreateAsync(project);
-                
+
                 _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId}", currentUserId, created.Id);
                 return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
             }
@@ -586,6 +586,15 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Is a DAO / market reference free? Lets the reference dialogs warn before the user confirms (audit R17)
+        [HttpGet("reference-check")]
+        public async Task<IActionResult> CheckReference([FromQuery] string kind, [FromQuery] string reference, [FromQuery] string? excludeId)
+        {
+            if (string.IsNullOrWhiteSpace(reference) || (kind != "dao" && kind != "market"))
+                return BadRequest("kind (dao|market) and reference are required");
+            return Ok(await _projectService.CheckReferenceAsync(kind, reference, excludeId));
+        }
+
         [HttpPatch("{id}")]
         public async Task<IActionResult> Update(string id, ProjectDto projectDto)
         {
@@ -602,6 +611,10 @@ namespace sigao.api.Controllers
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogWarning("[User: {UserId}] Project {ProjectId} not found for update", currentUserId, id);
                 return NotFound(ex.Message);
+            }
+            catch (sigao.api.Exceptions.ReferenceConflictException ex)
+            {
+                return Conflict(ex.Message);
             }
             catch (ArgumentException ex)
             {

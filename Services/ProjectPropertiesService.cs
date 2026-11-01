@@ -3,10 +3,11 @@ using sigao.api.Models;
 using Serilog;
 using sigao.api.Interfaces;
 using sigao.api.Data;
+using sigao.api.Exceptions;
 
 namespace sigao.api.Services
 {
-   
+
     public class ProjectPropertiesService : IProjectPropertiesService
     {
         private readonly ILogger<ProjectPropertiesService> _logger;
@@ -34,7 +35,7 @@ namespace sigao.api.Services
                 project.Dao.Description = projectDto.Dao.Description;
                 project.Dao.Stage = projectDto.Dao.Stage;
                 project.Dao.ExpectedLaunchDate = projectDto.Dao.ExpectedLaunchDate;
-                
+
                 project.Dao.Priority = projectDto.Dao.Priority;
                 project.Dao.Nature = projectDto.Dao.Nature;
                 project.Dao.PassationMode = projectDto.Dao.PassationMode;
@@ -47,7 +48,10 @@ namespace sigao.api.Services
                 }
                 else
                 {
-                    project.Dao.Reference = projectDto.Dao.Reference;
+                    var reference = projectDto.Dao.Reference?.Trim();
+                    if (!string.IsNullOrEmpty(reference) && reference != project.Dao.Reference)
+                        EnsureDaoReferenceFree(reference, project.Dao.Id);
+                    project.Dao.Reference = reference;
                 }
                 project.Dao.IsPublished = projectDto.Dao.IsPublished;
                 project.Dao.CommissionTransmission = projectDto.Dao.CommissionTransmission;
@@ -55,10 +59,10 @@ namespace sigao.api.Services
 
                 // Update Lots and their Bids
                 UpdateLots(project, projectDto);
-                
+
                 // Update Revisions (polymorphic - linked via ReviewableId)
                 UpdateRevisions(project.Dao.Id, projectDto.Dao.Revisions);
-                
+
                 // Update Markets (via lots - each lot can reference a market)
                 UpdateMarkets(project.Dao.Lots, projectDto.Markets);
             }
@@ -66,26 +70,43 @@ namespace sigao.api.Services
             _logger.LogInformation("Successfully updated properties for project {ProjectId}", project.Id);
         }
 
+        // References are unique (audit R17): a reference another DAO / market already uses is refused with 409
+        private void EnsureDaoReferenceFree(string reference, string daoId)
+        {
+            var other = _context.Set<Dao>().Where(d => d.Id != daoId && d.Reference == reference).Select(d => d.Title).FirstOrDefault();
+            if (other != null)
+                throw new ReferenceConflictException($"La référence « {reference} » est déjà utilisée par le DAO « {other} ».");
+        }
+
+        private void EnsureMarketReferenceFree(string reference, string? marketId)
+        {
+            if (_context.Set<Market>().Any(m => m.Id != marketId && m.Reference == reference))
+                throw new ReferenceConflictException($"La référence de marché « {reference} » est déjà utilisée par un autre marché.");
+        }
+
+        // count+1 collides after a deletion or a manual reference: take the next number that is actually free
         private string GenerateDaoReference()
         {
             var currentYear = DateTime.Now.Year;
             var yearSuffix = $"/{currentYear}";
-            
-            var count = _context.Set<Dao>()
-                .Count(d => d.Reference != null && d.Reference.EndsWith(yearSuffix));
-            
-            return $"{count + 1:D2}/{currentYear}";
+
+            var n = _context.Set<Dao>()
+                .Count(d => d.Reference != null && d.Reference.EndsWith(yearSuffix)) + 1;
+            while (_context.Set<Dao>().Any(d => d.Reference == $"{n:D2}/{currentYear}")) n++;
+
+            return $"{n:D2}/{currentYear}";
         }
 
         private string GenerateMarketReference()
         {
             var currentYear = DateTime.Now.Year;
             var yearSuffix = $"/{currentYear}";
-            
-            var count = _context.Set<Market>()
-                .Count(m => m.Reference != null && m.Reference.EndsWith(yearSuffix));
-            
-            return $"{count + 1:D2}/{currentYear}";
+
+            var n = _context.Set<Market>()
+                .Count(m => m.Reference != null && m.Reference.EndsWith(yearSuffix)) + 1;
+            while (_context.Set<Market>().Any(m => m.Reference == $"{n:D2}/{currentYear}")) n++;
+
+            return $"{n:D2}/{currentYear}";
         }
 
         private void UpdateLots(Project project, ProjectDto projectDto)
@@ -148,21 +169,21 @@ namespace sigao.api.Services
                 _bidManager.UpdateLotBids(lotToUpdate, incomingLotDto);
             }
         }
-        
+
         private void UpdateRevisions(string daoId, ICollection<RevisionDto>? revisionDtos)
         {
             if (revisionDtos == null || !revisionDtos.Any()) return;
-            
+
             // Get existing revisions for this DAO
             var existingRevisions = _context.Set<Revision>()
                 .Where(r => r.ReviewableId == daoId && r.ReviewableType == ReviewableTypes.Dao)
                 .ToDictionary(r => r.Id);
-                
+
             var incomingRevisionIds = revisionDtos
                 .Where(r => !string.IsNullOrEmpty(r.Id))
                 .Select(r => r.Id!)
                 .ToHashSet();
-            
+
             // 1. Delete revisions that are no longer in the incoming list
             var revisionsToRemove = existingRevisions.Keys.Where(id => !incomingRevisionIds.Contains(id)).ToList();
             foreach (var id in revisionsToRemove)
@@ -171,7 +192,7 @@ namespace sigao.api.Services
                 _context.Set<Revision>().Remove(revisionToRemove);
                 _logger.LogInformation("Removed Revision {RevisionId} from DAO {DaoId}", id, daoId);
             }
-            
+
             // 2. Add or Update revisions
             foreach (var revDto in revisionDtos)
             {
@@ -202,32 +223,36 @@ namespace sigao.api.Services
                 }
             }
         }
-        
+
         private void UpdateMarkets(ICollection<Lot> lots, ICollection<MarketDto>? marketDtos)
         {
             if (marketDtos == null || !marketDtos.Any()) return;
-            
+
             // Get existing markets referenced by these lots
             var existingMarketIds = lots
                 .Where(l => !string.IsNullOrEmpty(l.MarketId))
                 .Select(l => l.MarketId!)
                 .Distinct()
                 .ToList();
-            
+
             var existingMarkets = _context.Set<Market>()
                 .Where(m => existingMarketIds.Contains(m.Id))
                 .ToDictionary(m => m.Id);
-            
+
             foreach (var marketDto in marketDtos)
             {
                 if (string.IsNullOrEmpty(marketDto.Id))
                 {
+                    var newReference = marketDto.Reference == "AUTO_GENERATE"
+                        ? GenerateMarketReference()
+                        : marketDto.Reference?.Trim();
+                    if (!string.IsNullOrEmpty(newReference))
+                        EnsureMarketReferenceFree(newReference, null);
+
                     // Create new market
                     var newMarket = new Market
                     {
-                        Reference = marketDto.Reference == "AUTO_GENERATE" 
-                            ? GenerateMarketReference() 
-                            : marketDto.Reference,
+                        Reference = newReference,
                         Stage = marketDto.Stage,
                         Contract = new Contract
                         {
@@ -247,7 +272,7 @@ namespace sigao.api.Services
                     };
                     _context.Set<Market>().Add(newMarket);
                     _logger.LogInformation("Created new Market with Reference {Reference}", marketDto.Reference);
-                    
+
                     // Update lots that should reference this new market (by matching lot IDs in marketDto.Lots)
                     if (marketDto.Lots != null)
                     {
@@ -264,11 +289,14 @@ namespace sigao.api.Services
                 else if (existingMarkets.TryGetValue(marketDto.Id, out var existingMarket))
                 {
                     // Update existing market
-                    existingMarket.Reference = marketDto.Reference == "AUTO_GENERATE" 
-                        ? GenerateMarketReference() 
-                        : marketDto.Reference;
+                    var reference = marketDto.Reference == "AUTO_GENERATE"
+                        ? GenerateMarketReference()
+                        : marketDto.Reference?.Trim();
+                    if (!string.IsNullOrEmpty(reference) && reference != existingMarket.Reference)
+                        EnsureMarketReferenceFree(reference, existingMarket.Id);
+                    existingMarket.Reference = reference;
                     existingMarket.Stage = marketDto.Stage;
-                    
+
                     // Update contract
                     if (marketDto.Contract != null)
                     {
