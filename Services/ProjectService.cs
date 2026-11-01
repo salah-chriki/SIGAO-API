@@ -197,6 +197,30 @@ namespace sigao.api.Services
             }
         }
 
+        public const int OverrideJustificationMinLength = 20;
+
+        /// <summary>
+        /// Publishing while the SB's latest estimation verdict is a réserve is the SM's decision to override it
+        /// (audit R6): the request must carry a TENDER_PUBLISHED_OVER_SB_RESERVE entry with a written justification.
+        /// </summary>
+        private static void EnsureSbReserveOverrideIsJustified(Project existing, ProjectDto projectDto)
+        {
+            var publishing = existing.Dao != null && existing.Dao.IsPublished != true && projectDto.Dao?.IsPublished == true;
+            if (!publishing) return;
+
+            var latestSbVerdict = existing.History
+                .Where(h => h.Action.StartsWith("DAO_ESTIMATION_VALIDATED_SB") || h.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB"))
+                .OrderByDescending(h => h.Timestamp)
+                .FirstOrDefault();
+            if (latestSbVerdict == null || !latestSbVerdict.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB")) return;
+
+            var justified = projectDto.History?.Any(h =>
+                h.Action.StartsWith("TENDER_PUBLISHED_OVER_SB_RESERVE")
+                && (h.Details?.Trim().Length ?? 0) >= OverrideJustificationMinLength) ?? false;
+            if (!justified)
+                throw new ArgumentException($"Le SB a émis une réserve sur l'estimation : publier malgré cette réserve exige une justification écrite d'au moins {OverrideJustificationMinLength} caractères.");
+        }
+
         public async Task UpdateAsync(string id, ProjectDto projectDto, string? currentUserId)
         {
             try
@@ -210,6 +234,7 @@ namespace sigao.api.Services
 
                 // Before anything is applied: author and validate the new history entries (audit R16)
                 _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId);
+                EnsureSbReserveOverrideIsJustified(existing, projectDto);
 
                 _propertiesService.UpdateProjectProperties(existing, projectDto);
                 await _historyService.UpdateProjectHistory(projectDto);
