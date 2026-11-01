@@ -25,6 +25,28 @@ namespace sigao.api.Services
             return ProjectMasterMapper.ToDtos(userProjectMasters);
         }
 
+        // The /projects-cadres page's filters, applied on the server to the list GetAllAsync(userId) serves
+        public async Task<PagedResultDto<ProjectMasterDto>> GetPageAsync(string? userId, ProjectMasterPageQuery query)
+        {
+            var projectMasters = await GetAllAsync(userId);
+
+            var search = query.Search ?? string.Empty;
+            var matching = projectMasters
+                .Where(pm => search.Length == 0
+                    || pm.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    || pm.Identifier.Contains(search, StringComparison.OrdinalIgnoreCase))
+                .Where(pm => PageRequest.IsAny(query.DirectionId) || pm.DirectionId == query.DirectionId)
+                .Where(pm => PageRequest.IsAny(query.Priority) || pm.Priority == query.Priority)
+                .ToList();
+
+            var (page, pageSize) = PageRequest.Normalize(query.Page, query.PageSize);
+            return new PagedResultDto<ProjectMasterDto>
+            {
+                Items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+                Total = matching.Count
+            };
+        }
+
         public async Task<ProjectMasterDto?> GetByIdAsync(string id)
         {
             var projectMaster = await _repository.GetByIdAsync(id);

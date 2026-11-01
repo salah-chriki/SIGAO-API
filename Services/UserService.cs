@@ -191,6 +191,29 @@ namespace sigao.api.Services
             return UserMapper.ToDtos(users);
         }
 
+        // The /users page's filters, applied on the server to the list GetAll serves (same scope, same order)
+        public async Task<PagedResultDto<UserDto>> GetPageAsync(string? userId, UserPageQuery query)
+        {
+            var users = string.IsNullOrWhiteSpace(userId)
+                ? await GetAllWithDetailsAsync()
+                : await GetAllWithDetailsByUserAccessAsync(userId);
+
+            var search = query.Search ?? string.Empty;
+            var matching = users
+                .Where(u => search.Length == 0 || u.FullName.Contains(search, StringComparison.OrdinalIgnoreCase))
+                .Where(u => PageRequest.IsAny(query.Role) || u.Role == query.Role)
+                .Where(u => PageRequest.IsAny(query.DirectionId) || u.DirectionId == query.DirectionId)
+                .Where(u => PageRequest.IsAny(query.DivisionId) || u.DivisionId == query.DivisionId)
+                .ToList();
+
+            var (page, pageSize) = PageRequest.Normalize(query.Page, query.PageSize);
+            return new PagedResultDto<UserDto>
+            {
+                Items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+                Total = matching.Count
+            };
+        }
+
         public async Task<IEnumerable<UserDto>> GetAllWithDetailsByUserAccessAsync(string userId)
         {
             if (string.IsNullOrWhiteSpace(userId))

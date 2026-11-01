@@ -5,6 +5,8 @@ namespace sigao.api.Interfaces
     public interface IProjectMasterService
     {
         Task<IEnumerable<ProjectMasterDto>> GetAllAsync(string? userId = null);
+        // One filtered page of the same list as GetAllAsync(userId)
+        Task<PagedResultDto<ProjectMasterDto>> GetPageAsync(string? userId, ProjectMasterPageQuery query);
         Task<ProjectMasterDto?> GetByIdAsync(string id);
         Task<ProjectMasterDto> CreateAsync(ProjectMaster projectMaster);
         Task UpdateAsync(string id, ProjectMaster projectMaster);

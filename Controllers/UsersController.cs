@@ -46,6 +46,32 @@ namespace sigao.api.Controllers
             }
         }
 
+        // One filtered page of the list GetAll serves: the same scope for the same viewer, { items, total }
+        [HttpGet("page")]
+        public async Task<IActionResult> GetPage([FromQuery] UserPageQuery query)
+        {
+            try
+            {
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                if (currentUserRole == "Admin")
+                {
+                    return Ok(await _userService.GetPageAsync(null, query));
+                }
+
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                if (string.IsNullOrWhiteSpace(currentUserId))
+                {
+                    return BadRequest("Invalid user token");
+                }
+
+                return Ok(await _userService.GetPageAsync(currentUserId, query));
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Internal server error: {ex.Message}");
+            }
+        }
+
         [HttpGet("{id}")]
         [RequireRole("Admin")]
         public async Task<IActionResult> Get(string id)
