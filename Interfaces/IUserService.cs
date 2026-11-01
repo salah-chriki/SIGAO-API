@@ -16,6 +16,8 @@ namespace sigao.api.Interfaces
         Task<UserDto?> GetByIdWithDetailsAsync(string id);
         Task<IEnumerable<UserDto>> GetAllWithDetailsAsync();
         Task<IEnumerable<UserDto>> GetAllWithDetailsByUserAccessAsync(string userId);
+        // One filtered page of the same list: every user for a null userId, otherwise the ones that user can reach
+        Task<PagedResultDto<UserDto>> GetPageAsync(string? userId, UserPageQuery query);
         Task FillDirectionIdInUsersAsync();
         Task<IEnumerable<UserDto>> GetUsersWithAccessToProjectAsync(string projectId);
     }

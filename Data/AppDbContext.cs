@@ -105,6 +105,9 @@ namespace sigao.api.Data
             // Configure Dao as standalone entity (one-to-one with Project)
             modelBuilder.Entity<Dao>(entity =>
             {
+                // Indexable, for the unique reference index (audit R17); a reference is a short "05/2025"
+                entity.Property(d => d.Reference).HasMaxLength(450);
+
                 // One-to-one with Project - FK on Dao side
                 entity.HasOne(d => d.Project)
                       .WithOne(p => p.Dao)
@@ -163,6 +166,8 @@ namespace sigao.api.Data
             // Configure Market entity
             modelBuilder.Entity<Market>(entity =>
             {
+                entity.Property(m => m.Reference).HasMaxLength(450);
+
                 entity.HasMany(m => m.Lots)
                       .WithOne(l => l.Market)  // Specify navigation property
                       .HasForeignKey(l => l.MarketId)
