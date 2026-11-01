@@ -59,8 +59,11 @@ public static class ProjectApi
     {
         var entry = new JsonObject
         {
-            ["timestamp"] = "2026-04-15T10:00:00.000Z", ["actionDate"] = actionDate, ["userId"] = userId,
-            ["action"] = action, ["stage"] = stage,
+            ["timestamp"] = "2026-04-15T10:00:00.000Z",
+            ["actionDate"] = actionDate,
+            ["userId"] = userId,
+            ["action"] = action,
+            ["stage"] = stage,
         };
         if (details != null) entry["details"] = details;
         if (marketId != null) entry["marketId"] = marketId;

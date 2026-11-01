@@ -9,9 +9,9 @@ public class UserPermission : BaseEntity
 {
     public string UserId { get; set; } = string.Empty;
     public User? User { get; set; }
-    
+
     public string Permission { get; set; } = string.Empty;
-    
+
     /// <summary>
     /// True to grant the permission, false to revoke it.
     /// </summary>

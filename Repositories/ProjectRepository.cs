@@ -238,7 +238,7 @@ namespace sigao.api.Repositories
                            p.Initiator.DivisionId == divisionId)
                 .ToListAsync();
         }
-        
+
         public async Task<IEnumerable<Project>> GetByUserAccessAsync(string userId)
         {
             var query = await AccessibleProjectsAsync(userId);

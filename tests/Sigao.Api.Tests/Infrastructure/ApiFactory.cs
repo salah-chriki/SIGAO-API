@@ -72,8 +72,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         var jwt = scope.ServiceProvider.GetRequiredService<IJwtService>();
         var token = jwt.GenerateToken(new UserDto
         {
-            Id = u.Id, FullName = u.FullName, Email = u.Email, Role = u.Role, IsActive = u.IsActive,
-            DirectionId = u.DirectionId, DivisionId = u.DivisionId,
+            Id = u.Id,
+            FullName = u.FullName,
+            Email = u.Email,
+            Role = u.Role,
+            IsActive = u.IsActive,
+            DirectionId = u.DirectionId,
+            DivisionId = u.DivisionId,
         });
         var client = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -119,23 +124,47 @@ public static class Seed
         db.ProjectMasters.AddRange(
             new ProjectMaster
             {
-                Id = ProjectMaster, Identifier = "PM-2026-01", Title = "Programme froid 2026", Description = "Chaîne du froid",
-                DivisionId = DivisionA, Priority = "Moyenne", Nature = "Travaux", PassationMode = "AO",
-                ExpectedLaunchDate = new DateTime(2026, 4, 1), CreatedAt = at, UpdatedAt = at,
+                Id = ProjectMaster,
+                Identifier = "PM-2026-01",
+                Title = "Programme froid 2026",
+                Description = "Chaîne du froid",
+                DivisionId = DivisionA,
+                Priority = "Moyenne",
+                Nature = "Travaux",
+                PassationMode = "AO",
+                ExpectedLaunchDate = new DateTime(2026, 4, 1),
+                CreatedAt = at,
+                UpdatedAt = at,
             },
             new ProjectMaster
             {
-                Id = ProjectMaster2, Identifier = "PM-2026-02", Title = "Programme eau 2026", Description = "Réseau d'eau",
-                DivisionId = DivisionC, Priority = "Élevée", Nature = "Fournitures", PassationMode = "AO",
-                ExpectedLaunchDate = new DateTime(2026, 9, 1), CreatedAt = at, UpdatedAt = at,
+                Id = ProjectMaster2,
+                Identifier = "PM-2026-02",
+                Title = "Programme eau 2026",
+                Description = "Réseau d'eau",
+                DivisionId = DivisionC,
+                Priority = "Élevée",
+                Nature = "Fournitures",
+                PassationMode = "AO",
+                ExpectedLaunchDate = new DateTime(2026, 9, 1),
+                CreatedAt = at,
+                UpdatedAt = at,
             });
 
         void user(string id, string role, string direction, string division, bool access = true)
         {
             db.Users.Add(new User
             {
-                Id = id, FullName = $"{role} {id}", Email = $"{id}@sigao.test", PasswordHash = "x", Role = role, IsActive = true,
-                DirectionId = direction, DivisionId = division, CreatedAt = at, UpdatedAt = at,
+                Id = id,
+                FullName = $"{role} {id}",
+                Email = $"{id}@sigao.test",
+                PasswordHash = "x",
+                Role = role,
+                IsActive = true,
+                DirectionId = direction,
+                DivisionId = division,
+                CreatedAt = at,
+                UpdatedAt = at,
             });
             if (access)
                 db.UserProjectAccess.Add(new UserProjectAccess { Id = $"acc-{id}", UserId = id, DirectionId = direction, CreatedAt = at, UpdatedAt = at });

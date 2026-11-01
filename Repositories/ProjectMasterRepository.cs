@@ -36,7 +36,7 @@ namespace sigao.api.Repositories
                     .ThenInclude(d => d != null ? d.Direction : null)
                 .FirstOrDefaultAsync(pm => pm.Identifier == identifier);
         }
-        
+
         public override async Task<IEnumerable<ProjectMaster>> GetAllAsync()
         {
             return await _dbSet
@@ -62,7 +62,7 @@ namespace sigao.api.Repositories
                 .Include(pm => pm.Projects)
                 .ToListAsync();
         }
-        
+
         public async Task<IEnumerable<ProjectMaster>> GetByUserAccessAsync(string userId)
         {
             // Get user access lists using shared helper

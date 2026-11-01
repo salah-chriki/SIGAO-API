@@ -39,7 +39,7 @@ namespace sigao.api.Middleware
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, 
+                _logger.LogError(exception,
                     "An error occurred processing request {Method} {Path}. TraceId: {TraceId}",
                     context.Request.Method,
                     context.Request.Path,
@@ -91,7 +91,7 @@ namespace sigao.api.Middleware
             {
                 // Custom document API exceptions
                 DocumentApiException docEx => (docEx.StatusCode, docEx.ErrorCode),
-                
+
                 // Standard .NET exceptions
                 ArgumentNullException => (400, DocumentErrorCodes.ValidationError),
                 ArgumentException => (400, DocumentErrorCodes.ValidationError),
@@ -164,55 +164,55 @@ namespace sigao.api.Middleware
                 case DocumentValidationException validationEx when validationEx.ValidationErrors != null:
                     info["validationErrors"] = validationEx.ValidationErrors;
                     break;
-                
+
                 case DocumentNotFoundException notFoundEx when !string.IsNullOrEmpty(notFoundEx.DocumentId):
                     info["documentId"] = notFoundEx.DocumentId;
                     break;
-                
+
                 case DocumentPermissionException permEx:
                     if (!string.IsNullOrEmpty(permEx.UserId))
                         info["userId"] = permEx.UserId;
                     if (!string.IsNullOrEmpty(permEx.RequiredRole))
                         info["requiredRole"] = permEx.RequiredRole;
                     break;
-                
+
                 case WorkflowPermissionException workflowEx:
                     if (!string.IsNullOrEmpty(workflowEx.WorkflowStep))
                         info["workflowStep"] = workflowEx.WorkflowStep;
                     if (!string.IsNullOrEmpty(workflowEx.UserRole))
                         info["userRole"] = workflowEx.UserRole;
                     break;
-                
+
                 case DocumentConflictException conflictEx when !string.IsNullOrEmpty(conflictEx.ConflictReason):
                     info["conflictReason"] = conflictEx.ConflictReason;
                     break;
-                
+
                 case FileOperationException fileEx:
                     if (!string.IsNullOrEmpty(fileEx.FileName))
                         info["fileName"] = Path.GetFileName(fileEx.FileName);
                     if (fileEx.FileSize.HasValue)
                         info["fileSize"] = fileEx.FileSize.Value;
                     break;
-                
+
                 case BulkOperationException bulkEx:
                     info["totalItems"] = bulkEx.TotalItems;
                     info["successfulItems"] = bulkEx.SuccessfulItems;
                     info["failedItems"] = bulkEx.FailedItems;
                     info["errors"] = bulkEx.Errors;
                     break;
-                
+
                 case ArgumentException argEx when !string.IsNullOrEmpty(argEx.ParamName):
                     info["parameterName"] = argEx.ParamName;
                     break;
-                
+
                 case FileNotFoundException fileEx when !string.IsNullOrEmpty(fileEx.FileName):
                     info["fileName"] = Path.GetFileName(fileEx.FileName); // Only filename, not full path
                     break;
-                
+
                 case IOException ioEx:
                     info["ioErrorType"] = "file_operation";
                     break;
-                
+
                 case HttpRequestException httpEx:
                     info["networkErrorType"] = "http_request";
                     break;

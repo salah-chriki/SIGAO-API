@@ -492,7 +492,7 @@ namespace sigao.api.Services
 
                 // Generate a secure reset token
                 var resetToken = GenerateSecureToken();
-                
+
                 // Set token expiration (1 hour from now)
                 var tokenExpiry = DateTime.UtcNow.AddHours(1);
 

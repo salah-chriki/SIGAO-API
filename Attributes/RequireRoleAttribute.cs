@@ -20,7 +20,7 @@ namespace sigao.api.Attributes
         public RequireRoleAttribute(params string[] roles)
         {
             _requiredRoles = roles ?? throw new ArgumentNullException(nameof(roles));
-            
+
             if (roles.Length == 0)
                 throw new ArgumentException("At least one role must be specified", nameof(roles));
         }
@@ -39,9 +39,9 @@ namespace sigao.api.Attributes
             // Check if user is authenticated
             if (!context.HttpContext.User.Identity?.IsAuthenticated ?? true)
             {
-                context.Result = new UnauthorizedObjectResult(new 
-                { 
-                    error = new 
+                context.Result = new UnauthorizedObjectResult(new
+                {
+                    error = new
                     {
                         code = "UNAUTHORIZED",
                         message = "Authentication required"
@@ -52,7 +52,7 @@ namespace sigao.api.Attributes
 
             // Get user's role from claims
             var userRole = context.HttpContext.User.FindFirst(ClaimTypes.Role)?.Value;
-            
+
             if (string.IsNullOrEmpty(userRole))
             {
                 context.Result = new ForbidResult();
@@ -62,9 +62,9 @@ namespace sigao.api.Attributes
             // Check if user has any of the required roles
             if (!_requiredRoles.Contains(userRole, StringComparer.OrdinalIgnoreCase))
             {
-                context.Result = new ObjectResult(new 
-                { 
-                    error = new 
+                context.Result = new ObjectResult(new
+                {
+                    error = new
                     {
                         code = "INSUFFICIENT_PERMISSIONS",
                         message = $"Access denied. Required role(s): {string.Join(", ", _requiredRoles)}. Current role: {userRole}"

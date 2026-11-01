@@ -42,7 +42,7 @@ namespace SIGAO_API_2.Services
                     timestamp = DateTime.UtcNow
                 });
 
-            _logger.LogInformation("Started upload tracking for user {UserId} with upload ID {UploadId}", 
+            _logger.LogInformation("Started upload tracking for user {UserId} with upload ID {UploadId}",
                 userId, uploadId);
 
             return uploadId;
@@ -68,7 +68,7 @@ namespace SIGAO_API_2.Services
                     timestamp = DateTime.UtcNow
                 });
 
-            _logger.LogDebug("Updated progress for upload {UploadId}: {Percentage}% ({Loaded}/{Total} bytes)", 
+            _logger.LogDebug("Updated progress for upload {UploadId}: {Percentage}% ({Loaded}/{Total} bytes)",
                 uploadId, update.Percentage, update.Loaded, update.Total);
         }
 
@@ -88,7 +88,7 @@ namespace SIGAO_API_2.Services
                         timestamp = DateTime.UtcNow
                     });
 
-                _logger.LogInformation("Completed upload tracking for upload {UploadId}. Created {DocumentCount} documents, total size {TotalSize} bytes", 
+                _logger.LogInformation("Completed upload tracking for upload {UploadId}. Created {DocumentCount} documents, total size {TotalSize} bytes",
                     uploadId, result.DocumentsCreated, result.TotalSize);
             }
             else
@@ -113,7 +113,7 @@ namespace SIGAO_API_2.Services
                         timestamp = DateTime.UtcNow
                     });
 
-                _logger.LogError("Upload error for upload {UploadId}: {ErrorCode} - {Message}", 
+                _logger.LogError("Upload error for upload {UploadId}: {ErrorCode} - {Message}",
                     uploadId, error.ErrorCode, error.Message);
             }
             else

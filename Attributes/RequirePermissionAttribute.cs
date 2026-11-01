@@ -21,7 +21,7 @@ public class RequirePermissionAttribute : Attribute, IAuthorizationFilter
     public RequirePermissionAttribute(params string[] permissions)
     {
         _requiredPermissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
-        
+
         if (permissions.Length == 0)
             throw new ArgumentException("At least one permission must be specified", nameof(permissions));
     }
@@ -39,9 +39,9 @@ public class RequirePermissionAttribute : Attribute, IAuthorizationFilter
         // Check if user is authenticated
         if (!context.HttpContext.User.Identity?.IsAuthenticated ?? true)
         {
-            context.Result = new UnauthorizedObjectResult(new 
-            { 
-                error = new 
+            context.Result = new UnauthorizedObjectResult(new
+            {
+                error = new
                 {
                     code = "UNAUTHORIZED",
                     message = "Authentication required"
@@ -66,9 +66,9 @@ public class RequirePermissionAttribute : Attribute, IAuthorizationFilter
         // Check if user has any of the required permissions
         if (!_requiredPermissions.Any(p => userPermissions.Contains(p)))
         {
-            context.Result = new ObjectResult(new 
-            { 
-                error = new 
+            context.Result = new ObjectResult(new
+            {
+                error = new
                 {
                     code = "INSUFFICIENT_PERMISSIONS",
                     message = $"Access denied. Required permission(s): {string.Join(", ", _requiredPermissions)}"

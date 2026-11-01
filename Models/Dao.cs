@@ -13,11 +13,11 @@ public class Dao : BaseEntity
     public bool? IsPublished { get; set; }
     public bool? CommissionTransmission { get; set; }
     public bool? DaoSigned { get; set; }
-    
+
     // FK to Project (one-to-one)
     public string ProjectId { get; set; } = string.Empty;
     public Project? Project { get; set; }
-    
+
     // Revisions are now polymorphic - query via ReviewableId/ReviewableType
     public ICollection<Lot> Lots { get; set; } = new List<Lot>();
 }

@@ -6,9 +6,9 @@ namespace sigao.api.DTOs
     {
         [Required]
         public string ProjectData { get; set; } = string.Empty; // JSON string of project
-        
+
         public IFormFileCollection? Documents { get; set; }
-        
+
         public string[]? DocumentCategories { get; set; } // Parallel array to Documents
     }
 }

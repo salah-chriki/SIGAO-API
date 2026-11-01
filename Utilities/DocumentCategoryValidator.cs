@@ -13,15 +13,15 @@ namespace sigao.api.Utilities
         public static bool TryParseCategory(string? categoryString, out DocumentCategory category)
         {
             category = default;
-            
+
             if (string.IsNullOrWhiteSpace(categoryString))
             {
                 return false;
             }
-            
+
             // Normalize the string (trim whitespace, handle common issues)
             var normalized = categoryString.Trim();
-            
+
             // Handle case where client sends JSON array string instead of plain string
             if (normalized.StartsWith("[") && normalized.EndsWith("]"))
             {
@@ -43,7 +43,7 @@ namespace sigao.api.Utilities
                     // If JSON parsing fails, continue with original string
                 }
             }
-            
+
             // Try direct enum parsing first (case-insensitive)
             // But only if it's not a numeric value (to avoid parsing integers as enum values)
             if (!int.TryParse(normalized, out _) && Enum.TryParse<DocumentCategory>(normalized, true, out category))
@@ -54,7 +54,7 @@ namespace sigao.api.Utilities
                     return true;
                 }
             }
-            
+
             // Try with common variations and mappings
             var mappings = new Dictionary<string, DocumentCategory>(StringComparer.OrdinalIgnoreCase)
             {
@@ -73,15 +73,15 @@ namespace sigao.api.Utilities
                 { "autre", DocumentCategory.Autre },
                 { "other", DocumentCategory.Autre }
             };
-            
+
             if (mappings.TryGetValue(normalized, out category))
             {
                 return true;
             }
-            
+
             return false;
         }
-        
+
         /// <summary>
         /// Gets all valid category names for error messages
         /// </summary>
@@ -90,7 +90,7 @@ namespace sigao.api.Utilities
         {
             return Enum.GetNames<DocumentCategory>();
         }
-        
+
         /// <summary>
         /// Validates an array of category strings
         /// </summary>
@@ -100,12 +100,12 @@ namespace sigao.api.Utilities
         public static bool ValidateCategoryArray(string[]? categories, out List<string> validationErrors)
         {
             validationErrors = new List<string>();
-            
+
             if (categories == null || categories.Length == 0)
             {
                 return true; // Empty array is valid
             }
-            
+
             for (int i = 0; i < categories.Length; i++)
             {
                 if (!TryParseCategory(categories[i], out _))
@@ -114,7 +114,7 @@ namespace sigao.api.Utilities
                     validationErrors.Add($"Invalid document category '{categories[i]}' at index {i}. Valid categories: {validCategories}");
                 }
             }
-            
+
             return validationErrors.Count == 0;
         }
     }

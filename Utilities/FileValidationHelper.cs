@@ -24,7 +24,7 @@ namespace sigao.api.Utilities
         public FileValidationResult ValidateFiles(IFormFileCollection files, string[]? categories = null)
         {
             var result = new FileValidationResult();
-            
+
             if (files == null || files.Count == 0)
             {
                 result.IsValid = true; // Empty file collection is valid
@@ -37,7 +37,7 @@ namespace sigao.api.Utilities
             {
                 var file = files[i];
                 var category = categories != null && i < categories.Length ? categories[i] : "Autre";
-                
+
                 var fileValidation = ValidateSingleFile(file, i, category);
                 if (!fileValidation.IsValid)
                 {
@@ -46,7 +46,7 @@ namespace sigao.api.Utilities
                 }
             }
 
-            _logger.LogInformation("File validation completed. Valid: {IsValid}, Errors: {ErrorCount}", 
+            _logger.LogInformation("File validation completed. Valid: {IsValid}, Errors: {ErrorCount}",
                 result.IsValid, result.FileErrors.Count);
 
             return result;

@@ -15,7 +15,7 @@ namespace sigao.api.Utilities
         private readonly ILogger<TransactionManager> _logger;
 
         public TransactionManager(
-            AppDbContext context, 
+            AppDbContext context,
             IFileStorageService fileStorageService,
             ILogger<TransactionManager> logger)
         {
@@ -33,7 +33,7 @@ namespace sigao.api.Utilities
         {
             var transactionId = Guid.NewGuid().ToString("N")[..8];
             var rollbackActions = new List<string>();
-            
+
             _logger.LogInformation("Starting transaction {TransactionId} for project creation with documents", transactionId);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
@@ -41,17 +41,17 @@ namespace sigao.api.Utilities
             {
                 // Execute the main operation
                 var result = await operation(transaction);
-                
+
                 // Commit the transaction
                 await transaction.CommitAsync();
                 _logger.LogInformation("Transaction {TransactionId} committed successfully", transactionId);
-                
+
                 return result;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Transaction {TransactionId} failed, initiating rollback", transactionId);
-                
+
                 try
                 {
                     // Rollback database transaction
@@ -93,7 +93,7 @@ namespace sigao.api.Utilities
         private async Task CleanupStoredFilesAsync(List<string> filePaths, List<string> rollbackActions)
         {
             _logger.LogInformation("Cleaning up {FileCount} stored files during rollback", filePaths.Count);
-            
+
             var cleanupTasks = filePaths.Select(async filePath =>
             {
                 try
@@ -145,7 +145,7 @@ namespace sigao.api.Utilities
     {
         public TransactionErrorResponse TransactionError { get; }
 
-        public TransactionRollbackException(string message, Exception innerException, TransactionErrorResponse transactionError) 
+        public TransactionRollbackException(string message, Exception innerException, TransactionErrorResponse transactionError)
             : base(message, innerException)
         {
             TransactionError = transactionError;

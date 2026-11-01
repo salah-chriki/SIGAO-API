@@ -36,7 +36,7 @@ namespace sigao.api.Services
                 {
                     Port = int.Parse(smtpSettings["Port"] ?? "25"),
                     Credentials = new NetworkCredential(
-                        smtpSettings["Username"] ?? "", 
+                        smtpSettings["Username"] ?? "",
                         smtpSettings["Password"] ?? ""),
                     EnableSsl = bool.Parse(smtpSettings["EnableSsl"] ?? "false")
                 };

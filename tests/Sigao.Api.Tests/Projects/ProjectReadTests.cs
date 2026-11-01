@@ -94,7 +94,10 @@ public class ProjectReadTests(ApiFixture fixture)
         var body = JsonNode.Parse(Json.Body(ProjectApi.NewProject("Ordre")).ReadAsStringAsync().Result)!;
         body["dao"]!["lots"] = new JsonArray(Enumerable.Range(1, 12).Select(i => (JsonNode)new JsonObject
         {
-            ["lotNumber"] = i.ToString(), ["title"] = $"Lot {i}", ["description"] = "", ["estimatedBudget"] = 1000 * i,
+            ["lotNumber"] = i.ToString(),
+            ["title"] = $"Lot {i}",
+            ["description"] = "",
+            ["estimatedBudget"] = 1000 * i,
         }).ToArray());
         var id = (await Json.Read(await st.PostAsync("/api/projects", Json.Body(body))))["id"]!.GetValue<string>();
         await ProjectApi.Patch(admin, id, p =>

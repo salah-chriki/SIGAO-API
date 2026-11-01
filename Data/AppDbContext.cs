@@ -32,7 +32,7 @@ namespace sigao.api.Data
                 entity.Property(d => d.Name)
                     .IsRequired()
                     .HasMaxLength(255);
-                
+
                 entity.Property(d => d.Abbreviation)
                     .IsRequired()
                     .HasMaxLength(50);
@@ -44,14 +44,14 @@ namespace sigao.api.Data
                 entity.Property(d => d.Name)
                     .IsRequired()
                     .HasMaxLength(255);
-                
+
                 entity.Property(d => d.Abbreviation)
                     .IsRequired()
                     .HasMaxLength(50);
-                
+
                 entity.Property(d => d.DirectionId)
                     .IsRequired(false);
-                
+
                 // Configure the relationship with Direction
                 entity.HasOne(d => d.Direction)
                     .WithMany(dir => dir.Divisions)
@@ -65,24 +65,24 @@ namespace sigao.api.Data
                 entity.Property(e => e.PasswordLastChangedAt)
                       .IsRequired(false)
                       .HasColumnType("datetime2");
-                
+
                 entity.Property(e => e.ForcePasswordChange)
                       .IsRequired()
                       .HasDefaultValue(false);
-                
+
                 entity.Property(e => e.PasswordResetToken)
                       .IsRequired(false);
-                
+
                 entity.Property(e => e.PasswordResetTokenExpiry)
                       .IsRequired(false)
                       .HasColumnType("datetime2");
-                
+
                 // Configure the relationship with Division
                 entity.HasOne(u => u.Division)
                     .WithMany(d => d.Users)
                     .HasForeignKey(u => u.DivisionId)
                     .OnDelete(DeleteBehavior.SetNull);
-                
+
                 // Configure optional relationship with Direction
                 entity.HasOne(u => u.Direction)
                     .WithMany()
@@ -101,56 +101,56 @@ namespace sigao.api.Data
                       .IsRequired()
                       .HasMaxLength(50);
             });
-            
+
             // Configure Dao as standalone entity (one-to-one with Project)
             modelBuilder.Entity<Dao>(entity =>
-            {   
+            {
                 // One-to-one with Project - FK on Dao side
                 entity.HasOne(d => d.Project)
                       .WithOne(p => p.Dao)
                       .HasForeignKey<Dao>(d => d.ProjectId)
                       .OnDelete(DeleteBehavior.Cascade);
-                
+
                 // Dao has many Lots
                 entity.HasMany(d => d.Lots)
                       .WithOne(l => l.Dao)
                       .HasForeignKey(l => l.DaoId)
                       .OnDelete(DeleteBehavior.Restrict);
             });
-            
+
             // Configure Revision as polymorphic entity (like Document)
             modelBuilder.Entity<Revision>(entity =>
             {
                 entity.Property(r => r.ReviewableId)
                       .IsRequired()
                       .HasMaxLength(450);
-                
+
                 entity.Property(r => r.ReviewableType)
                       .IsRequired()
                       .HasMaxLength(100);
-                
+
                 // Index for efficient querying by parent
                 entity.HasIndex(r => new { r.ReviewableType, r.ReviewableId });
             });
 
             // Configure Lot as standalone entity
             modelBuilder.Entity<Lot>(entity =>
-            {                
+            {
                 entity.Property(l => l.EstimatedBudget).HasColumnType("decimal(18,4)");
-                
+
                 // Lot has many Bids
                 entity.HasMany(l => l.Bids)
                       .WithOne(b => b.Lot)
                       .HasForeignKey(b => b.LotId)
                       .OnDelete(DeleteBehavior.Restrict);
             });
-            
+
             // Configure Bid as standalone entity
             modelBuilder.Entity<Bid>(entity =>
-            {                
+            {
                 entity.Property(b => b.Amount).HasColumnType("decimal(18,4)");
             });
-            
+
             // Configure UserProjectAccess relationship
             modelBuilder.Entity<UserProjectAccess>(entity =>
             {

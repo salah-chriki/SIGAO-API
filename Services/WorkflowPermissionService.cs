@@ -54,14 +54,14 @@ namespace sigao.api.Services
         /// Validates if a user can perform a document operation based on workflow context
         /// </summary>
         public async Task<WorkflowPermissionResult> ValidateDocumentOperationAsync(
-            string documentId, 
-            string userId, 
-            DocumentOperation operation, 
+            string documentId,
+            string userId,
+            DocumentOperation operation,
             string? workflowStep = null)
         {
             try
             {
-                _logger.LogDebug("Validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}, step {WorkflowStep}", 
+                _logger.LogDebug("Validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}, step {WorkflowStep}",
                     userId, documentId, operation, workflowStep);
 
                 // Basic validation
@@ -115,16 +115,16 @@ namespace sigao.api.Services
                 // Validate operation based on workflow step and user role
                 var result = await ValidateOperationByWorkflowAsync(document, user, operation, currentStep);
 
-                _logger.LogDebug("Workflow permission validation result for user {UserId}: {IsAllowed} - {Reason}", 
+                _logger.LogDebug("Workflow permission validation result for user {UserId}: {IsAllowed} - {Reason}",
                     userId, result.IsAllowed, result.Reason);
 
                 return result;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}", 
+                _logger.LogError(ex, "Error validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}",
                     userId, documentId, operation);
-                
+
                 return new WorkflowPermissionResult
                 {
                     IsAllowed = false,
@@ -138,14 +138,14 @@ namespace sigao.api.Services
         /// Validates if a user can transition a document to a specific workflow step
         /// </summary>
         public async Task<WorkflowPermissionResult> ValidateWorkflowTransitionAsync(
-            string documentId, 
-            string userId, 
-            string fromStep, 
+            string documentId,
+            string userId,
+            string fromStep,
             string toStep)
         {
             try
             {
-                _logger.LogDebug("Validating workflow transition for user {UserId}, document {DocumentId}, from {FromStep} to {ToStep}", 
+                _logger.LogDebug("Validating workflow transition for user {UserId}, document {DocumentId}, from {FromStep} to {ToStep}",
                     userId, documentId, fromStep, toStep);
 
                 // Basic validation
@@ -194,7 +194,7 @@ namespace sigao.api.Services
 
                 // Check if user has permission for this specific transition
                 var canTransition = await CanUserPerformTransitionAsync(user, fromStep, toStep, documentId);
-                
+
                 return new WorkflowPermissionResult
                 {
                     IsAllowed = canTransition.allowed,
@@ -205,7 +205,7 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error validating workflow transition for user {UserId}, document {DocumentId}", userId, documentId);
-                
+
                 return new WorkflowPermissionResult
                 {
                     IsAllowed = false,
@@ -309,7 +309,7 @@ namespace sigao.api.Services
             {
                 // In a real implementation, this would check the document's workflow state
                 // For now, we'll use a simple heuristic based on document properties
-                
+
                 // Check if document is in a project and get project status
                 if (!string.IsNullOrEmpty(document.DocumentableId) && document.DocumentableType == "Project")
                 {
@@ -346,9 +346,9 @@ namespace sigao.api.Services
         /// Validates operation based on workflow step and user role
         /// </summary>
         private async Task<WorkflowPermissionResult> ValidateOperationByWorkflowAsync(
-            Document document, 
-            User user, 
-            DocumentOperation operation, 
+            Document document,
+            User user,
+            DocumentOperation operation,
             string workflowStep)
         {
             // Check basic permissions first
@@ -391,7 +391,7 @@ namespace sigao.api.Services
         {
             // In draft step, document owners and managers can perform most operations
             var allowedRoles = new[] { Roles.Admin, Roles.Manager, Roles.User };
-            
+
             if (!allowedRoles.Contains(user.Role))
             {
                 return new WorkflowPermissionResult
@@ -415,7 +415,7 @@ namespace sigao.api.Services
             if (operation == DocumentOperation.Update || operation == DocumentOperation.Delete)
             {
                 var allowedRoles = new[] { Roles.Admin, Roles.Manager, Roles.Reviewer };
-                
+
                 if (!allowedRoles.Contains(user.Role))
                 {
                     return new WorkflowPermissionResult
@@ -440,7 +440,7 @@ namespace sigao.api.Services
             if (operation == DocumentOperation.Update || operation == DocumentOperation.Delete)
             {
                 var allowedRoles = new[] { Roles.Admin, Roles.Manager, Roles.Approver };
-                
+
                 if (!allowedRoles.Contains(user.Role))
                 {
                     return new WorkflowPermissionResult
@@ -465,7 +465,7 @@ namespace sigao.api.Services
             if (operation == DocumentOperation.Update || operation == DocumentOperation.Delete)
             {
                 var allowedRoles = new[] { Roles.Admin, Roles.Manager };
-                
+
                 if (!allowedRoles.Contains(user.Role))
                 {
                     return new WorkflowPermissionResult

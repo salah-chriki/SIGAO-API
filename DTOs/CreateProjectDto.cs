@@ -8,21 +8,21 @@ namespace sigao.api.DTOs
     public class CreateProjectDto
     {
         [Required]
-        public string ProjectMasterId { get; set; } = string.Empty;        
-        
+        public string ProjectMasterId { get; set; } = string.Empty;
+
         [Required]
         public string InitiatorId { get; set; } = string.Empty;
-                
+
         public string? DivisionId { get; set; }
 
         public string? DirectionId { get; set; }
-        
+
         [Required]
         public CreateDaoDto Dao { get; set; } = new CreateDaoDto();
-        
+
         public List<CreateProjectHistoryDto> History { get; set; } = new List<CreateProjectHistoryDto>();
     }
-    
+
     /// <summary>
     /// DTO for creating a DAO within a project
     /// </summary>
@@ -30,62 +30,62 @@ namespace sigao.api.DTOs
     {
         [Required]
         public string Title { get; set; } = string.Empty;
-        
+
         public string Description { get; set; } = string.Empty;
-        
+
         public decimal EstimatedBudget { get; set; }
-        
+
         public DateTime ExpectedLaunchDate { get; set; }
-        
+
         public string? Reference { get; set; }
 
         public string? Stage { get; set; }
-        
+
         public string Priority { get; set; } = string.Empty;
-        
+
         public string Nature { get; set; } = string.Empty;
-        
+
         public string PassationMode { get; set; } = string.Empty;
-        
+
         public bool? IsPublished { get; set; }
-        
+
         public bool? CommissionTransmission { get; set; }
-        
+
         public bool? DaoSigned { get; set; }
-        
+
         public List<CreateLotDto> Lots { get; set; } = new List<CreateLotDto>();
     }
-    
+
     /// <summary>
     /// DTO for creating a lot within a DAO
     /// </summary>
     public class CreateLotDto
     {
         public string LotNumber { get; set; } = string.Empty;
-        
+
         [Required]
         public string Title { get; set; } = string.Empty;
-        
+
         public string Description { get; set; } = string.Empty;
-        
+
         public decimal EstimatedBudget { get; set; }
     }
-    
+
     /// <summary>
     /// DTO for creating project history entry
     /// </summary>
     public class CreateProjectHistoryDto
     {
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
-        
+
         public string UserId { get; set; } = string.Empty;
-        
+
         public string Details { get; set; } = string.Empty;
-        
+
         public string Action { get; set; } = string.Empty;
-        
+
         public string Stage { get; set; } = string.Empty;
-        
+
         public DateTime ActionDate { get; set; } = DateTime.UtcNow;
     }
 }

@@ -20,8 +20,8 @@ namespace sigao.api.Controllers
         {
             _projectMasterService = projectMasterService;
         }
-        
-        
+
+
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -30,9 +30,9 @@ namespace sigao.api.Controllers
                 // Get current user role to determine access level
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                
+
                 IEnumerable<ProjectMasterDto> projectMasterDtos;
-                
+
                 // If user is admin, get all project masters; otherwise, get project masters based on access
                 if (currentUserRole == "Admin")
                 {
@@ -42,7 +42,7 @@ namespace sigao.api.Controllers
                 {
                     projectMasterDtos = await _projectMasterService.GetAllAsync(currentUserId ?? "");
                 }
-                
+
                 return Ok(projectMasterDtos);
             }
             catch (Exception ex)
@@ -179,4 +179,4 @@ namespace sigao.api.Controllers
             }
         }
     }
-} 
+}

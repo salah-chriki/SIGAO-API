@@ -20,7 +20,7 @@ namespace sigao.api.Services
             try
             {
                 Log.Information("Updating bids for project {ProjectId}", project.Id);
-                
+
                 // Bids are now at Lot level - iterate and sync each lot's bids
                 foreach (var lotDto in projectDto.Dao.Lots)
                 {

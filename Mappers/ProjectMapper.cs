@@ -9,20 +9,20 @@ namespace sigao.api.Mappers
         {
             return ToDto(project, null);
         }
-        
+
         public static ProjectDto ToDto(Project project, IEnumerable<Revision>? revisions)
         {
             if (project == null) throw new ArgumentNullException(nameof(project));
             var dto = new ProjectDto();
             dto.Id = project.Id;
-            dto.ProjectMasterId = project.ProjectMasterId;            
+            dto.ProjectMasterId = project.ProjectMasterId;
             dto.InitiatorId = project.InitiatorId;
-            dto.InitiatorName = project.Initiator?.FullName;            
+            dto.InitiatorName = project.Initiator?.FullName;
             dto.DirectionId = project.DirectionId ?? string.Empty;
             dto.DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty;
             dto.DivisionId = project.DivisionId ?? string.Empty;
             dto.DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty;
-            
+
             // Map Dao Entity to DaoDto (with null check)
             if (project.Dao != null)
             {
@@ -66,7 +66,7 @@ namespace sigao.api.Mappers
                     // Include revisions if provided
                     Revisions = revisions?.Select(ToRevisionDto).ToList() ?? new List<RevisionDto>()
                 };
-                
+
                 // Use provided markets, or fallback to extracting from lots
                 var lotsMarkets = project.Dao.Lots
                         .Where(l => l.Market != null)
@@ -82,7 +82,7 @@ namespace sigao.api.Mappers
             dto.UpdatedAt = project.UpdatedAt;
             return dto;
         }
-        
+
         public static MarketDto ToMarketDto(Market market)
         {
             return new MarketDto
@@ -131,7 +131,7 @@ namespace sigao.api.Mappers
                 }).ToList() ?? new List<LotDto>()
             };
         }
-        
+
         public static RevisionDto ToRevisionDto(Revision revision)
         {
             return new RevisionDto
@@ -160,7 +160,7 @@ namespace sigao.api.Mappers
             project.Id = dto.Id;
             project.ProjectMasterId = dto.ProjectMasterId;
             project.InitiatorId = dto.InitiatorId;
-            
+
             // Map DaoDto back to Dao Entity
             project.Dao = new Dao
             {
@@ -207,20 +207,20 @@ namespace sigao.api.Mappers
             project.UpdatedAt = dto.UpdatedAt;
             return project;
         }
-        
+
         /// <summary>
         /// Creates a new Project entity from CreateProjectDto
         /// </summary>
         public static Project FromCreateDto(CreateProjectDto dto)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));            
-            
+            if (dto == null) throw new ArgumentNullException(nameof(dto));
+
             var project = new Project
-            {                
+            {
                 ProjectMasterId = dto.ProjectMasterId,
                 InitiatorId = dto.InitiatorId,
                 DirectionId = dto.DirectionId,
-                DivisionId = dto.DivisionId,                
+                DivisionId = dto.DivisionId,
                 Dao = new Dao
                 {
                     Title = dto.Dao.Title,
@@ -236,7 +236,7 @@ namespace sigao.api.Mappers
                     CommissionTransmission = dto.Dao.CommissionTransmission,
                     DaoSigned = dto.Dao.DaoSigned,
                     Lots = dto.Dao.Lots.Select((l, index) => new Lot
-                    {                        
+                    {
                         LotNumber = l.LotNumber,
                         Title = l.Title,
                         Description = l.Description,
@@ -244,7 +244,7 @@ namespace sigao.api.Mappers
                     }).ToList()
                 },
                 History = dto.History.Select(h => new ProjectHistory
-                {                    
+                {
                     UserId = h.UserId,
                     Details = h.Details, // Role is stored in Details
                     Action = h.Action,
@@ -253,7 +253,7 @@ namespace sigao.api.Mappers
                     Timestamp = h.Timestamp
                 }).ToList()
             };
-            
+
             return project;
         }
 

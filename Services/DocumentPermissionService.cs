@@ -49,7 +49,7 @@ namespace sigao.api.Services
                     return false;
                 }
 
-                _logger.LogDebug("Checking read permission for document {DocumentId} and user {UserId}", 
+                _logger.LogDebug("Checking read permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
 
                 // All users can download/read documents regardless of ownership
@@ -67,7 +67,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking read permission for document {DocumentId} and user {UserId}", 
+                _logger.LogError(ex, "Error checking read permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
                 return false;
             }
@@ -86,7 +86,7 @@ namespace sigao.api.Services
                     return false;
                 }
 
-                _logger.LogDebug("Checking modify permission for document {DocumentId} and user {UserId}", 
+                _logger.LogDebug("Checking modify permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
 
                 // Check if user is administrator (has override capability)
@@ -119,7 +119,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking modify permission for document {DocumentId} and user {UserId}", 
+                _logger.LogError(ex, "Error checking modify permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
                 return false;
             }
@@ -143,7 +143,7 @@ namespace sigao.api.Services
                         "modify");
                 }
 
-                _logger.LogDebug("Validating modify permission for document {DocumentId} and user {UserId}", 
+                _logger.LogDebug("Validating modify permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
 
                 // Check if user is administrator (has override capability)
@@ -182,7 +182,7 @@ namespace sigao.api.Services
                 var documentOwnerActive = await IsUserActiveAsync(document.UploadedBy);
                 if (!documentOwnerActive)
                 {
-                    _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to modify document {DocumentId} with inactive/deleted owner {OwnerId}", 
+                    _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to modify document {DocumentId} with inactive/deleted owner {OwnerId}",
                         userId, documentId, document.UploadedBy);
                     throw new DocumentOwnershipException(
                         "Only administrators can modify documents whose original owner is no longer active",
@@ -200,7 +200,7 @@ namespace sigao.api.Services
                 }
 
                 // User is not owner and not admin
-                _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to modify document {DocumentId} owned by {OwnerId}", 
+                _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to modify document {DocumentId} owned by {OwnerId}",
                     userId, documentId, document.UploadedBy);
                 throw new DocumentOwnershipException(
                     "You can only modify documents that you uploaded",
@@ -216,7 +216,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating modify permission for document {DocumentId} and user {UserId}", 
+                _logger.LogError(ex, "Error validating modify permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
                 throw new DocumentOwnershipException(
                     "Permission validation failed due to system error",
@@ -241,7 +241,7 @@ namespace sigao.api.Services
                     return false;
                 }
 
-                _logger.LogDebug("Checking delete permission for document {DocumentId} and user {UserId}", 
+                _logger.LogDebug("Checking delete permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
 
                 // Check if user is administrator (has override capability)
@@ -274,7 +274,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking delete permission for document {DocumentId} and user {UserId}", 
+                _logger.LogError(ex, "Error checking delete permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
                 return false;
             }
@@ -298,7 +298,7 @@ namespace sigao.api.Services
                         "delete");
                 }
 
-                _logger.LogDebug("Validating delete permission for document {DocumentId} and user {UserId}", 
+                _logger.LogDebug("Validating delete permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
 
                 // Check if user is administrator (has override capability)
@@ -337,7 +337,7 @@ namespace sigao.api.Services
                 var documentOwnerActive = await IsUserActiveAsync(document.UploadedBy);
                 if (!documentOwnerActive)
                 {
-                    _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to delete document {DocumentId} with inactive/deleted owner {OwnerId}", 
+                    _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to delete document {DocumentId} with inactive/deleted owner {OwnerId}",
                         userId, documentId, document.UploadedBy);
                     throw new DocumentOwnershipException(
                         "Only administrators can delete documents whose original owner is no longer active",
@@ -355,7 +355,7 @@ namespace sigao.api.Services
                 }
 
                 // User is not owner and not admin
-                _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to delete document {DocumentId} owned by {OwnerId}", 
+                _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to delete document {DocumentId} owned by {OwnerId}",
                     userId, documentId, document.UploadedBy);
                 throw new DocumentOwnershipException(
                     "You can only delete documents that you uploaded",
@@ -371,7 +371,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating delete permission for document {DocumentId} and user {UserId}", 
+                _logger.LogError(ex, "Error validating delete permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
                 throw new DocumentOwnershipException(
                     "Permission validation failed due to system error",
@@ -410,7 +410,7 @@ namespace sigao.api.Services
                 {
                     var allDocuments = await _documentRepository.GetAllAsync();
                     var allDocumentIds = allDocuments.Select(d => d.Id).ToList();
-                    _logger.LogDebug("Admin user {UserId} has access to {DocumentCount} documents", 
+                    _logger.LogDebug("Admin user {UserId} has access to {DocumentCount} documents",
                         userId, allDocumentIds.Count);
                     return allDocumentIds;
                 }
@@ -458,7 +458,7 @@ namespace sigao.api.Services
                     return false;
                 }
 
-                _logger.LogDebug("Checking project access for project {ProjectId} and user {UserId}", 
+                _logger.LogDebug("Checking project access for project {ProjectId} and user {UserId}",
                     projectId, userId);
 
                 var user = await _userRepository.GetByIdAsync(userId);
@@ -471,7 +471,7 @@ namespace sigao.api.Services
                 // Admin users have access to all projects
                 if (user.Role == Roles.Admin)
                 {
-                    _logger.LogDebug("User {UserId} is admin, granting project access to {ProjectId}", 
+                    _logger.LogDebug("User {UserId} is admin, granting project access to {ProjectId}",
                         userId, projectId);
                     return true;
                 }
@@ -486,7 +486,7 @@ namespace sigao.api.Services
                 // Project initiator has access
                 if (project.InitiatorId == userId)
                 {
-                    _logger.LogDebug("User {UserId} is project initiator, granting access to {ProjectId}", 
+                    _logger.LogDebug("User {UserId} is project initiator, granting access to {ProjectId}",
                         userId, projectId);
                     return true;
                 }
@@ -500,13 +500,13 @@ namespace sigao.api.Services
                         // Managers can access all projects in their division
                         if (user.Role == Roles.Manager)
                         {
-                            _logger.LogDebug("Manager {UserId} has division access to project {ProjectId}", 
+                            _logger.LogDebug("Manager {UserId} has division access to project {ProjectId}",
                                 userId, projectId);
                             return true;
                         }
 
                         // Regular users can access projects in their division
-                        _logger.LogDebug("User {UserId} has division access to project {ProjectId}", 
+                        _logger.LogDebug("User {UserId} has division access to project {ProjectId}",
                             userId, projectId);
                         return true;
                     }
@@ -517,7 +517,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking project access for project {ProjectId} and user {UserId}", 
+                _logger.LogError(ex, "Error checking project access for project {ProjectId} and user {UserId}",
                     projectId, userId);
                 return false;
             }
@@ -583,7 +583,7 @@ namespace sigao.api.Services
                 // Handle orphaned documents (no owner) - only admins can access
                 if (string.IsNullOrWhiteSpace(document.UploadedBy))
                 {
-                    _logger.LogDebug("Document {DocumentId} is orphaned (no owner), checking admin access for user {UserId}", 
+                    _logger.LogDebug("Document {DocumentId} is orphaned (no owner), checking admin access for user {UserId}",
                         document.Id, userId);
                     return await IsAdminUserAsync(userId);
                 }
@@ -592,7 +592,7 @@ namespace sigao.api.Services
                 var documentOwnerActive = await IsUserActiveAsync(document.UploadedBy);
                 if (!documentOwnerActive)
                 {
-                    _logger.LogWarning("Document {DocumentId} owner {OwnerId} is inactive or deleted, treating as orphaned document", 
+                    _logger.LogWarning("Document {DocumentId} owner {OwnerId} is inactive or deleted, treating as orphaned document",
                         document.Id, document.UploadedBy);
                     // Treat documents with inactive/deleted owners as orphaned - only admins can access
                     return await IsAdminUserAsync(userId);
@@ -600,13 +600,13 @@ namespace sigao.api.Services
 
                 // Standard ownership check - user must be the owner
                 var isOwner = document.UploadedBy == userId;
-                _logger.LogDebug("Document {DocumentId} ownership check for user {UserId}: {IsOwner}", 
+                _logger.LogDebug("Document {DocumentId} ownership check for user {UserId}: {IsOwner}",
                     document.Id, userId, isOwner);
                 return isOwner;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating document ownership for document {DocumentId} and user {UserId}", 
+                _logger.LogError(ex, "Error validating document ownership for document {DocumentId} and user {UserId}",
                     document.Id, userId);
                 return false;
             }
@@ -624,7 +624,7 @@ namespace sigao.api.Services
                     return false;
                 }
 
-                _logger.LogDebug("Checking document ownership for document {DocumentId} and user {UserId}", 
+                _logger.LogDebug("Checking document ownership for document {DocumentId} and user {UserId}",
                     documentId, userId);
 
                 var document = await _documentRepository.GetByIdAsync(documentId);
@@ -638,20 +638,20 @@ namespace sigao.api.Services
                 var project = await _projectRepository.GetByIdAsync(document.DocumentableId);
                 if (project == null)
                 {
-                    _logger.LogWarning("Project {ProjectId} not found for document {DocumentId}", 
+                    _logger.LogWarning("Project {ProjectId} not found for document {DocumentId}",
                         document.DocumentableId, documentId);
                     return false;
                 }
 
                 var isOwner = project.InitiatorId == userId;
-                _logger.LogDebug("User {UserId} ownership of document {DocumentId}: {IsOwner}", 
+                _logger.LogDebug("User {UserId} ownership of document {DocumentId}: {IsOwner}",
                     userId, documentId, isOwner);
 
                 return isOwner;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error checking document ownership for document {DocumentId} and user {UserId}", 
+                _logger.LogError(ex, "Error checking document ownership for document {DocumentId} and user {UserId}",
                     documentId, userId);
                 return false;
             }

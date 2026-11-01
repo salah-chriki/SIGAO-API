@@ -134,7 +134,7 @@ namespace sigao.api.Services
             await _projectRepository.LoadDaosAsync(accessibleProjectIds);
 
             // Filter notifications by accessible projects
-            return notifications.Where(n => 
+            return notifications.Where(n =>
                 n.ProjectId == null || // Keep notifications not tied to any project
                 accessibleProjectIds.Contains(n.ProjectId)
             );

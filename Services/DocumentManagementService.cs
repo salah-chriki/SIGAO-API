@@ -233,7 +233,7 @@ namespace sigao.api.Services
             }
             catch (DocumentOwnershipException ex)
             {
-                _logger.LogWarning("Ownership validation failed for document {DocumentId} update by user {UserId}: {ErrorCode} - {Message}", 
+                _logger.LogWarning("Ownership validation failed for document {DocumentId} update by user {UserId}: {ErrorCode} - {Message}",
                     documentId, userId, ex.ErrorCode, ex.Message);
                 throw; // Re-throw to be handled by controller
             }
@@ -305,7 +305,7 @@ namespace sigao.api.Services
                 }
                 catch (DocumentOwnershipException ex)
                 {
-                    _logger.LogWarning("Ownership validation failed for document {DocumentId} deletion by user {UserId}: {ErrorCode} - {Message}", 
+                    _logger.LogWarning("Ownership validation failed for document {DocumentId} deletion by user {UserId}: {ErrorCode} - {Message}",
                         documentId, userId, ex.ErrorCode, ex.Message);
                     return new DocumentDeletionResult
                     {
@@ -496,7 +496,7 @@ namespace sigao.api.Services
             }
             catch (DocumentOwnershipException ex)
             {
-                _logger.LogWarning("Ownership validation failed for file replacement of document {DocumentId} by user {UserId}: {ErrorCode} - {Message}", 
+                _logger.LogWarning("Ownership validation failed for file replacement of document {DocumentId} by user {UserId}: {ErrorCode} - {Message}",
                     documentId, userId, ex.ErrorCode, ex.Message);
                 throw; // Re-throw to be handled by controller
             }
@@ -582,7 +582,7 @@ namespace sigao.api.Services
                         return $"/{pathFromUploads}";
                     }
                 }
-                
+
                 // Otherwise, construct the proper path for the static file endpoint
                 return $"/uploads/documents/{fileName}";
             }
@@ -606,12 +606,12 @@ namespace sigao.api.Services
             {
                 // Remove the leading slash if present
                 var cleanUrl = documentUrl.TrimStart('/');
-                
+
                 // Check if it follows the expected pattern uploads/documents/{path}
                 if (cleanUrl.StartsWith("uploads/documents/", StringComparison.OrdinalIgnoreCase))
                 {
                     var pathAfterDocuments = cleanUrl.Substring("uploads/documents/".Length);
-                    
+
                     // If there's a filename at the end, remove it to get just the directory path
                     if (pathAfterDocuments.Contains('/'))
                     {
@@ -626,7 +626,7 @@ namespace sigao.api.Services
                         return documentableId;
                     }
                 }
-                
+
                 // Fallback to using the documentable ID if we can't extract a proper path
                 // This maintains backward compatibility
                 _logger.LogWarning("Could not extract directory path from URL: {DocumentUrl}. Using DocumentableId instead.", documentUrl);

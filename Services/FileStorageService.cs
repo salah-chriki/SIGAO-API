@@ -34,7 +34,7 @@ namespace sigao.api.Services
                 // Generate unique filename
                 var uniqueFileName = GenerateUniqueFileName(file.FileName);
                 _logger.LogDebug("Generated unique filename: {UniqueFileName} for original: {OriginalFileName}", uniqueFileName, file.FileName);
-                
+
                 // Create directory path with error handling
                 var directoryPath = Path.Combine(_options.StoragePath, directory);
                 try
@@ -72,7 +72,7 @@ namespace sigao.api.Services
                 var driveInfo = new DriveInfo(driveRoot!);
                 if (driveInfo.AvailableFreeSpace < file.Length * 2) // Require 2x file size for safety
                 {
-                    _logger.LogError("Insufficient disk space. Available: {AvailableSpace}, Required: {RequiredSpace}", 
+                    _logger.LogError("Insufficient disk space. Available: {AvailableSpace}, Required: {RequiredSpace}",
                         driveInfo.AvailableFreeSpace, file.Length * 2);
                     return new FileStorageResult
                     {
@@ -253,7 +253,7 @@ namespace sigao.api.Services
             try
             {
                 var actualPath = ConvertUrlToFilePath(filePath);
-                
+
                 if (await FileExistsAsync(filePath))
                 {
                     File.Delete(actualPath);
@@ -290,7 +290,7 @@ namespace sigao.api.Services
             // Remove the "/uploads/documents" prefix and convert to file system path
             var relativePath = urlOrPath.Substring("/uploads/documents".Length).TrimStart('/');
             var filePath = Path.Combine(_options.StoragePath, relativePath);
-            
+
             return filePath;
         }
 
@@ -300,7 +300,7 @@ namespace sigao.api.Services
             var nameWithoutExtension = Path.GetFileNameWithoutExtension(originalFileName);
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var guid = Guid.NewGuid().ToString("N")[..8]; // First 8 characters of GUID
-            
+
             return $"{nameWithoutExtension}_{timestamp}_{guid}{extension}";
         }
 
@@ -328,7 +328,7 @@ namespace sigao.api.Services
                 }
 
                 var actualPath = ConvertUrlToFilePath(filePath);
-                
+
                 if (!await FileExistsAsync(filePath))
                 {
                     _logger.LogWarning("File not found: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
@@ -355,7 +355,7 @@ namespace sigao.api.Services
                 }
 
                 var actualPath = ConvertUrlToFilePath(filePath);
-                
+
                 if (!await FileExistsAsync(filePath))
                 {
                     return null;
@@ -378,7 +378,7 @@ namespace sigao.api.Services
             }
 
             var extension = Path.GetExtension(filePath).ToLowerInvariant();
-            
+
             return extension switch
             {
                 ".pdf" => "application/pdf",
@@ -551,13 +551,13 @@ namespace sigao.api.Services
 
                 if (start < 0 || start >= fileLength || end < start || end >= fileLength)
                 {
-                    _logger.LogWarning("Invalid range requested for file {FilePath}: {Start}-{End} (File size: {FileSize})", 
+                    _logger.LogWarning("Invalid range requested for file {FilePath}: {Start}-{End} (File size: {FileSize})",
                         filePath, start, end, fileLength);
                     return null;
                 }
 
                 var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                
+
                 if (start > 0)
                 {
                     stream.Seek(start, SeekOrigin.Begin);
@@ -591,7 +591,7 @@ namespace sigao.api.Services
 
             // Check for path traversal patterns
             var dangerousPatterns = new[] { "..", "~", "\\", "//" };
-            
+
             foreach (var pattern in dangerousPatterns)
             {
                 if (filePath.Contains(pattern, StringComparison.OrdinalIgnoreCase))
@@ -663,7 +663,7 @@ namespace sigao.api.Services
 
                 using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
                 using var sha256 = System.Security.Cryptography.SHA256.Create();
-                
+
                 var hashBytes = await sha256.ComputeHashAsync(stream);
                 return Convert.ToHexString(hashBytes);
             }
@@ -717,10 +717,10 @@ namespace sigao.api.Services
         public override bool CanSeek => false;
         public override bool CanWrite => false;
         public override long Length => _maxLength;
-        public override long Position 
-        { 
-            get => _position; 
-            set => throw new NotSupportedException(); 
+        public override long Position
+        {
+            get => _position;
+            set => throw new NotSupportedException();
         }
 
         public override void Flush() => _baseStream.Flush();

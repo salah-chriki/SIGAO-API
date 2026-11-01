@@ -12,7 +12,7 @@ namespace sigao.api.Mappers
                 UserId = notification.UserId ?? string.Empty,
                 ActorName = notification.Actor?.FullName ?? string.Empty,
                 ActorRole = notification.Actor?.Role ?? string.Empty,
-                ActorId= notification.ActorId ?? string.Empty,
+                ActorId = notification.ActorId ?? string.Empty,
                 ProjectId = notification.ProjectId ?? string.Empty,
                 ProjectName = notification.Project?.Dao?.Title ?? string.Empty,
                 Message = notification.Message,

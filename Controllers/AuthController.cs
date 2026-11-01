@@ -52,7 +52,7 @@ namespace sigao.api.Controllers
                 }
 
                 var response = await _authenticationService.AuthenticateAsync(request);
-                
+
                 _logger.LogInformation("User {Email} logged in successfully", request.Email);
                 return Ok(response);
             }
@@ -91,7 +91,7 @@ namespace sigao.api.Controllers
                 }
 
                 await _authenticationService.LogoutAsync(userId);
-                
+
                 _logger.LogInformation("User {UserId} logged out successfully", userId);
                 return Ok(new { message = "Logged out successfully" });
             }
@@ -166,7 +166,7 @@ namespace sigao.api.Controllers
                 }
 
                 await _authenticationService.RequestPasswordResetAsync(request.Email);
-                
+
                 // We always return success for security reasons (don't reveal if email exists)
                 return Ok(new { message = "If your email is registered, you will receive a password reset link shortly." });
             }
@@ -235,7 +235,7 @@ namespace sigao.api.Controllers
 
                 var adminUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var userId = await _authenticationService.CreateUserAsync(request);
-                
+
                 // Get the created user details to return
                 var userDto = await _userService.GetByIdWithDetailsAsync(userId);
                 if (userDto == null)
@@ -331,8 +331,8 @@ namespace sigao.api.Controllers
                 var passwordExpirationDays = _configuration.GetValue<int>("Authentication:PasswordExpirationDays", 90);
                 var passwordExpirationWarningDays = _configuration.GetValue<int>("Authentication:PasswordExpirationWarningDays", 7);
 
-                var daysUntilExpiration = user.PasswordLastChangedAt.HasValue ? 
-                    passwordExpirationDays - (DateTime.UtcNow - user.PasswordLastChangedAt.Value).TotalDays : 
+                var daysUntilExpiration = user.PasswordLastChangedAt.HasValue ?
+                    passwordExpirationDays - (DateTime.UtcNow - user.PasswordLastChangedAt.Value).TotalDays :
                     passwordExpirationDays;
 
                 var response = new PasswordStatusResponse
@@ -348,7 +348,7 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error during password status check for user: {UserId}", 
+                _logger.LogError(ex, "Unexpected error during password status check for user: {UserId}",
                     User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 return StatusCode(500, new { message = "An unexpected error occurred during password status check" });
             }
@@ -384,7 +384,7 @@ namespace sigao.api.Controllers
             try
             {
                 var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                 var email = User.FindFirst(ClaimTypes.Email)?.Value;
+                var email = User.FindFirst(ClaimTypes.Email)?.Value;
                 var role = User.FindFirst(ClaimTypes.Role)?.Value;
                 if (string.IsNullOrEmpty(userId))
                 {
@@ -434,8 +434,8 @@ namespace sigao.api.Controllers
                     return Unauthorized(new { message = "User not found" });
                 }
 
-                return Ok(new 
-                { 
+                return Ok(new
+                {
                     valid = true,
                     user = userDto
                 });

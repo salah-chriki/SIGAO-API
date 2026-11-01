@@ -71,7 +71,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating entity existence for {DocumentableType} with ID: {DocumentableId}", 
+                _logger.LogError(ex, "Error validating entity existence for {DocumentableType} with ID: {DocumentableId}",
                     documentableType, documentableId);
                 return false;
             }

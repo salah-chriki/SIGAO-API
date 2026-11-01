@@ -472,10 +472,10 @@ namespace sigao.api.Controllers
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Creating new project", currentUserId);
-                
+
                 var project = ProjectMapper.FromCreateDto(createDto);
                 var created = await _projectService.CreateAsync(project);
-                
+
                 _logger.LogInformation("[User: {UserId}] Successfully created project {ProjectId}", currentUserId, created.Id);
                 return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
             }

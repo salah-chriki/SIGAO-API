@@ -34,7 +34,7 @@ namespace sigao.api.Extensions
             services.AddScoped<IWorkflowPermissionService, WorkflowPermissionService>();
             services.AddScoped<IAuditLogService, AuditLogService>();
             services.AddScoped<IUserPermissionService, UserPermissionService>();
-            
+
             //core services
             services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
             services.AddScoped<IBidManager, BidManager>();

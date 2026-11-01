@@ -73,12 +73,12 @@ namespace sigao.api.Services
                 _context.AuditLogs.Add(auditLog);
                 await _context.SaveChangesAsync();
 
-                _logger.LogDebug("Audit log entry created: {Operation} on {ResourceType} {ResourceId} by user {UserId}", 
+                _logger.LogDebug("Audit log entry created: {Operation} on {ResourceType} {ResourceId} by user {UserId}",
                     entry.Operation, entry.ResourceType, entry.ResourceId, entry.UserId);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to create audit log entry for operation {Operation} by user {UserId}", 
+                _logger.LogError(ex, "Failed to create audit log entry for operation {Operation} by user {UserId}",
                     entry.Operation, entry.UserId);
             }
         }
@@ -141,17 +141,17 @@ namespace sigao.api.Services
                 // Apply sorting
                 queryable = query.SortBy?.ToLower() switch
                 {
-                    "timestamp" => query.SortOrder == "asc" 
-                        ? queryable.OrderBy(a => a.Timestamp) 
+                    "timestamp" => query.SortOrder == "asc"
+                        ? queryable.OrderBy(a => a.Timestamp)
                         : queryable.OrderByDescending(a => a.Timestamp),
-                    "operation" => query.SortOrder == "asc" 
-                        ? queryable.OrderBy(a => a.Operation) 
+                    "operation" => query.SortOrder == "asc"
+                        ? queryable.OrderBy(a => a.Operation)
                         : queryable.OrderByDescending(a => a.Operation),
-                    "user" => query.SortOrder == "asc" 
-                        ? queryable.OrderBy(a => a.UserEmail) 
+                    "user" => query.SortOrder == "asc"
+                        ? queryable.OrderBy(a => a.UserEmail)
                         : queryable.OrderByDescending(a => a.UserEmail),
-                    "result" => query.SortOrder == "asc" 
-                        ? queryable.OrderBy(a => a.Result) 
+                    "result" => query.SortOrder == "asc"
+                        ? queryable.OrderBy(a => a.Result)
                         : queryable.OrderByDescending(a => a.Result),
                     _ => queryable.OrderByDescending(a => a.Timestamp)
                 };
@@ -219,11 +219,11 @@ namespace sigao.api.Services
                 Category = auditLog.Category,
                 Severity = auditLog.Severity,
                 IsSecurityEvent = auditLog.IsSecurityEvent,
-                Metadata = !string.IsNullOrEmpty(auditLog.Metadata) 
-                    ? JsonSerializer.Deserialize<Dictionary<string, object>>(auditLog.Metadata) 
+                Metadata = !string.IsNullOrEmpty(auditLog.Metadata)
+                    ? JsonSerializer.Deserialize<Dictionary<string, object>>(auditLog.Metadata)
                     : null,
-                Changes = !string.IsNullOrEmpty(auditLog.Changes) 
-                    ? JsonSerializer.Deserialize<Dictionary<string, object>>(auditLog.Changes) 
+                Changes = !string.IsNullOrEmpty(auditLog.Changes)
+                    ? JsonSerializer.Deserialize<Dictionary<string, object>>(auditLog.Changes)
                     : null
             };
         }

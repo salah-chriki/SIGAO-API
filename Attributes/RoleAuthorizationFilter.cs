@@ -28,13 +28,13 @@ namespace sigao.api.Attributes
             // Check if user is authenticated
             if (!user.Identity?.IsAuthenticated ?? true)
             {
-                _logger.LogWarning("Unauthorized access attempt to {Action} from IP {IP}", 
-                    context.ActionDescriptor.DisplayName, 
+                _logger.LogWarning("Unauthorized access attempt to {Action} from IP {IP}",
+                    context.ActionDescriptor.DisplayName,
                     context.HttpContext.Connection.RemoteIpAddress);
 
-                context.Result = new UnauthorizedObjectResult(new 
-                { 
-                    error = new 
+                context.Result = new UnauthorizedObjectResult(new
+                {
+                    error = new
                     {
                         code = "UNAUTHORIZED",
                         message = "Authentication required to access this resource"
@@ -46,12 +46,12 @@ namespace sigao.api.Attributes
             // Check if user has a role claim
             if (string.IsNullOrEmpty(userRole))
             {
-                _logger.LogWarning("User {UserId} ({Email}) attempted to access {Action} but has no role claim", 
+                _logger.LogWarning("User {UserId} ({Email}) attempted to access {Action} but has no role claim",
                     userId, userEmail, context.ActionDescriptor.DisplayName);
 
-                context.Result = new ObjectResult(new 
-                { 
-                    error = new 
+                context.Result = new ObjectResult(new
+                {
+                    error = new
                     {
                         code = "INVALID_USER_ROLE",
                         message = "User role information is missing or invalid"
@@ -66,16 +66,16 @@ namespace sigao.api.Attributes
             // Check if user has any of the required roles
             if (!_requiredRoles.Contains(userRole, StringComparer.OrdinalIgnoreCase))
             {
-                _logger.LogWarning("User {UserId} ({Email}) with role '{Role}' attempted to access {Action} requiring roles: {RequiredRoles}", 
+                _logger.LogWarning("User {UserId} ({Email}) with role '{Role}' attempted to access {Action} requiring roles: {RequiredRoles}",
                     userId, userEmail, userRole, context.ActionDescriptor.DisplayName, string.Join(", ", _requiredRoles));
 
-                context.Result = new ObjectResult(new 
-                { 
-                    error = new 
+                context.Result = new ObjectResult(new
+                {
+                    error = new
                     {
                         code = "INSUFFICIENT_PERMISSIONS",
                         message = $"Access denied. Required role(s): {string.Join(", ", _requiredRoles)}",
-                        details = new 
+                        details = new
                         {
                             userRole = userRole,
                             requiredRoles = _requiredRoles
@@ -89,7 +89,7 @@ namespace sigao.api.Attributes
             }
 
             // Log successful authorization
-            _logger.LogDebug("User {UserId} ({Email}) with role '{Role}' successfully authorized for {Action}", 
+            _logger.LogDebug("User {UserId} ({Email}) with role '{Role}' successfully authorized for {Action}",
                 userId, userEmail, userRole, context.ActionDescriptor.DisplayName);
         }
     }

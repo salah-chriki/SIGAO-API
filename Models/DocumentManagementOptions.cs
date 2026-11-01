@@ -6,10 +6,10 @@ namespace sigao.api.Models
     {
         [Required]
         public string StoragePath { get; set; } = "uploads/documents";
-        
+
         [Range(1, long.MaxValue, ErrorMessage = "MaxFileSize must be greater than 0")]
         public long MaxFileSize { get; set; } = 10 * 1024 * 1024; // 10MB
-        
+
         [Required]
         [MinLength(1, ErrorMessage = "At least one MIME type must be allowed")]
         public string[] AllowedMimeTypes { get; set; } = {
@@ -22,52 +22,52 @@ namespace sigao.api.Models
             "image/png",
             "text/plain"
         };
-        
+
         [Range(1, int.MaxValue)]
         public int MaxConcurrentUploads { get; set; } = 5;
-        
+
         public bool EnableVirusScan { get; set; } = false;
-        
+
         public bool EnableContentValidation { get; set; } = true;
-        
+
         public bool EnableRangeRequests { get; set; } = true;
-        
+
         public bool EnableETagCaching { get; set; } = true;
-        
+
         [Range(1, 365)]
         public int CacheDurationDays { get; set; } = 30;
-        
+
         public string[] RequiredCategories { get; set; } = Array.Empty<string>();
-        
+
         public DocumentSecurityOptions Security { get; set; } = new();
-        
+
         public DocumentPerformanceOptions Performance { get; set; } = new();
     }
-    
+
     public class DocumentSecurityOptions
     {
         public bool EnablePathTraversalProtection { get; set; } = true;
-        
+
         public bool EnableContentTypeValidation { get; set; } = true;
-        
+
         public bool EnableFileSizeValidation { get; set; } = true;
-        
+
         public bool LogSecurityEvents { get; set; } = true;
-        
+
         public string[] BlockedFileExtensions { get; set; } = { ".exe", ".bat", ".cmd", ".scr", ".vbs" };
     }
-    
+
     public class DocumentPerformanceOptions
     {
         [Range(1024, int.MaxValue)]
         public int BufferSize { get; set; } = 8192;
-        
+
         [Range(1, 100)]
         public int MaxRetryAttempts { get; set; } = 3;
-        
+
         [Range(100, 30000)]
         public int TimeoutMilliseconds { get; set; } = 5000;
-        
+
         public bool EnableCompression { get; set; } = true;
     }
 }

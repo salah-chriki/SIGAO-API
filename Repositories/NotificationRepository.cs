@@ -67,7 +67,7 @@ namespace sigao.api.Repositories
         public override async Task<IEnumerable<Notification>> GetAllAsync()
         {
             return await _dbSet
-                .Include(n => n.Actor)            
+                .Include(n => n.Actor)
                 .Include(n => n.Project)
                 .OrderByDescending(n => n.CreatedAt)
                 .ToListAsync();

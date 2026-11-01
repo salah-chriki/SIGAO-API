@@ -12,15 +12,15 @@ namespace sigao.api.Services
     public class BidManager : IBidManager
     {
         private readonly AppDbContext _context;
-        
-        public BidManager(AppDbContext context) 
+
+        public BidManager(AppDbContext context)
         {
             _context = context;
         }
 
         public void UpdateLotBids(Lot lot, LotDto lotDto)
         {
-            if (lotDto.Bids == null) return;            
+            if (lotDto.Bids == null) return;
 
             // 1. Identify existing bids by ID (string)
             var existingBids = lot.Bids.ToDictionary(b => b.Id);

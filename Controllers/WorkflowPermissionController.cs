@@ -45,9 +45,9 @@ namespace sigao.api.Controllers
                 }
 
                 var result = await _workflowPermissionService.ValidateDocumentOperationAsync(
-                    request.DocumentId, 
-                    request.UserId, 
-                    request.Operation, 
+                    request.DocumentId,
+                    request.UserId,
+                    request.Operation,
                     request.WorkflowStep);
 
                 return Ok(new

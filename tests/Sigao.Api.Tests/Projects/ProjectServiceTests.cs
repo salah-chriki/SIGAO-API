@@ -95,7 +95,9 @@ public class ProjectServiceTests(ApiFixture fixture)
             for (var i = 0; i < lots.Count; i++)
                 markets.Add(new JsonObject
                 {
-                    ["id"] = "", ["reference"] = $"M-00{i + 1}/2026", ["stage"] = "CONTRACTING",
+                    ["id"] = "",
+                    ["reference"] = $"M-00{i + 1}/2026",
+                    ["stage"] = "CONTRACTING",
                     ["lots"] = new JsonArray(new JsonObject { ["id"] = lots[i]!["id"]!.DeepClone() }),
                     ["contract"] = new JsonObject { ["content"] = "", ["signedByST"] = i == 0, ["budgetApproved"] = i == 0 ? true : null },
                 });
@@ -169,7 +171,10 @@ public class ProjectServiceTests(ApiFixture fixture)
 
     private static object Project(string title, string? initiator = Seed.St) => new
     {
-        projectMasterId = Seed.ProjectMaster, initiatorId = initiator, directionId = Seed.DirectionA, divisionId = Seed.DivisionA,
+        projectMasterId = Seed.ProjectMaster,
+        initiatorId = initiator,
+        directionId = Seed.DirectionA,
+        divisionId = Seed.DivisionA,
         dao = new { title, description = "", stage = "ELABORATION", priority = "Moyenne", nature = "Travaux", passationMode = "AO", expectedLaunchDate = "2026-04-01", lots = new[] { new { lotNumber = "1", title = "Lot", description = "", estimatedBudget = 10 } } },
     };
 
@@ -239,7 +244,9 @@ public class ProjectServiceTests(ApiFixture fixture)
             lot["awardedBidId"] = lot["bids"]![0]!["id"]!.DeepClone();
             p["markets"] = new JsonArray(new JsonObject
             {
-                ["id"] = "", ["reference"] = "M-DEL/2026", ["stage"] = "CONTRACTING",
+                ["id"] = "",
+                ["reference"] = "M-DEL/2026",
+                ["stage"] = "CONTRACTING",
                 ["lots"] = new JsonArray(new JsonObject { ["id"] = lot["id"]!.DeepClone() }),
                 ["contract"] = new JsonObject { ["content"] = "", ["signedByST"] = false },
             });

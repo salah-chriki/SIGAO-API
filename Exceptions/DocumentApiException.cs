@@ -12,10 +12,10 @@ namespace sigao.api.Exceptions
         public bool IsRetryable { get; }
 
         public DocumentApiException(
-            string errorCode, 
-            string message, 
-            int statusCode = 500, 
-            bool isRetryable = false, 
+            string errorCode,
+            string message,
+            int statusCode = 500,
+            bool isRetryable = false,
             Exception? innerException = null)
             : base(message, innerException)
         {
@@ -33,7 +33,7 @@ namespace sigao.api.Exceptions
         public Dictionary<string, string[]>? ValidationErrors { get; }
 
         public DocumentValidationException(
-            string message, 
+            string message,
             Dictionary<string, string[]>? validationErrors = null)
             : base(DocumentErrorCodes.ValidationError, message, 400)
         {
@@ -49,10 +49,10 @@ namespace sigao.api.Exceptions
         public string? DocumentId { get; }
 
         public DocumentNotFoundException(string? documentId = null)
-            : base(DocumentErrorCodes.DocumentNotFound, 
-                   documentId != null 
+            : base(DocumentErrorCodes.DocumentNotFound,
+                   documentId != null
                        ? $"Document with ID '{documentId}' was not found."
-                       : "The requested document was not found.", 
+                       : "The requested document was not found.",
                    404)
         {
             DocumentId = documentId;
@@ -68,8 +68,8 @@ namespace sigao.api.Exceptions
         public string? RequiredRole { get; }
 
         public DocumentPermissionException(
-            string message, 
-            string? userId = null, 
+            string message,
+            string? userId = null,
             string? requiredRole = null)
             : base(DocumentErrorCodes.PermissionError, message, 403)
         {
@@ -87,8 +87,8 @@ namespace sigao.api.Exceptions
         public string? UserRole { get; }
 
         public WorkflowPermissionException(
-            string message, 
-            string? workflowStep = null, 
+            string message,
+            string? workflowStep = null,
             string? userRole = null)
             : base(DocumentErrorCodes.WorkflowPermissionDenied, message, 403)
         {
@@ -120,11 +120,11 @@ namespace sigao.api.Exceptions
         public long? FileSize { get; }
 
         public FileOperationException(
-            string errorCode, 
-            string message, 
-            int statusCode, 
-            string? fileName = null, 
-            long? fileSize = null, 
+            string errorCode,
+            string message,
+            int statusCode,
+            string? fileName = null,
+            long? fileSize = null,
             Exception? innerException = null)
             : base(errorCode, message, statusCode, false, innerException)
         {
@@ -173,12 +173,12 @@ namespace sigao.api.Exceptions
         public List<BulkOperationError> Errors { get; }
 
         public BulkOperationException(
-            int totalItems, 
-            int successfulItems, 
+            int totalItems,
+            int successfulItems,
             List<BulkOperationError> errors)
             : base(
-                errors.Count == totalItems 
-                    ? DocumentErrorCodes.BulkOperationError 
+                errors.Count == totalItems
+                    ? DocumentErrorCodes.BulkOperationError
                     : DocumentErrorCodes.BulkOperationPartialFailure,
                 $"Bulk operation completed with {errors.Count} errors out of {totalItems} items.",
                 errors.Count == totalItems ? 400 : 207) // 207 Multi-Status for partial failures

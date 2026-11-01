@@ -42,16 +42,16 @@ namespace sigao.api.Services
                     {
                         historyDto.Action = historyDto.Action.Replace("AUTO_GENERATE", projectDto.Dao?.Reference ?? string.Empty);
                     }
-                    
+
                     var model = ProjectHistoryMapper.ToModel(historyDto);
                     model.ProjectId = projectDto.Id;
                     await _historyRepository.AddAsync(model);
-                    Log.Information("Successfully added history entry {HistoryId} for project {ProjectId}", 
+                    Log.Information("Successfully added history entry {HistoryId} for project {ProjectId}",
                         historyDto.Id, projectDto.Id);
                 }
                 catch (Exception ex)
                 {
-                    Log.Error(ex, "Failed to save history ID {HistoryId} for project {ProjectId}", 
+                    Log.Error(ex, "Failed to save history ID {HistoryId} for project {ProjectId}",
                         historyDto.Id, projectDto.Id);
                 }
             }

@@ -34,7 +34,7 @@ namespace sigao.api.Mappers
         public static ProjectHistory ToModel(ProjectHistoryDto dto, string? projectId = null)
         {
             return new ProjectHistory
-            {                
+            {
                 Timestamp = dto.Timestamp,
                 UserId = dto.UserId ?? string.Empty,
                 ProjectId = projectId ?? string.Empty,

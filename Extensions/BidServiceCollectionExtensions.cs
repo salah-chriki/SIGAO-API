@@ -10,7 +10,7 @@ namespace sigao.api.Extensions
         {
             services.AddScoped<IBidManager, BidManager>();
             services.AddScoped<IBidService, BidService>();
-            
+
             return services;
         }
     }

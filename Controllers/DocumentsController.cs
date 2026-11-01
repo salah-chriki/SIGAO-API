@@ -75,15 +75,15 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "File is required and cannot be empty" } });
                 }
 
-                _logger.LogInformation("User {UserId} uploading document: {DocumentName} ({FileSize} bytes) for DAO {DaoId}", 
+                _logger.LogInformation("User {UserId} uploading document: {DocumentName} ({FileSize} bytes) for DAO {DaoId}",
                     currentUserId, request.Name, request.File.Length, request.DaoId);
 
                 // Store the file using FileStorageService with standardized path
                 var storageResult = await _fileStorageService.StoreFileAsync(request.File, request.DaoId);
-                
+
                 if (!storageResult.Success)
                 {
-                    _logger.LogError("File storage failed for document {DocumentName} by user {UserId}: {ErrorMessage}", 
+                    _logger.LogError("File storage failed for document {DocumentName} by user {UserId}: {ErrorMessage}",
                         request.Name, currentUserId, storageResult.ErrorMessage);
                     return StatusCode(500, new { error = new { code = storageResult.ErrorCode, message = storageResult.ErrorMessage } });
                 }
@@ -106,7 +106,7 @@ namespace sigao.api.Controllers
                 var createdDocument = await _documentService.CreateDocumentAsync(createDocumentRequest);
                 var documentDto = DocumentMapper.ToDto(createdDocument);
 
-                _logger.LogInformation("Successfully uploaded document {DocumentId} for user {UserId}", 
+                _logger.LogInformation("Successfully uploaded document {DocumentId} for user {UserId}",
                     createdDocument.Id, currentUserId);
 
                 return CreatedAtAction(nameof(GetDocumentsByDaoId), new { daoId = request.DaoId }, new
@@ -118,19 +118,19 @@ namespace sigao.api.Controllers
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("Validation error uploading document by user {UserId}: {Message}", 
+                _logger.LogWarning("Validation error uploading document by user {UserId}: {Message}",
                     User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogError(ex, "Operation error uploading document by user {UserId}", 
+                _logger.LogError(ex, "Operation error uploading document by user {UserId}",
                     User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 return StatusCode(500, new { error = new { code = "OPERATION_ERROR", message = ex.Message } });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error uploading document by user {UserId}", 
+                _logger.LogError(ex, "Unexpected error uploading document by user {UserId}",
                     User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 return StatusCode(500, new { error = new { code = "SERVER_ERROR", message = "Internal server error occurred" } });
             }
@@ -168,7 +168,7 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "File is required and cannot be empty" } });
                 }
 
-                _logger.LogInformation("User {UserId} attempting to replace file for document {DocumentId} with {FileName} ({FileSize} bytes)", 
+                _logger.LogInformation("User {UserId} attempting to replace file for document {DocumentId} with {FileName} ({FileSize} bytes)",
                     currentUserId, documentId, request.File.FileName, request.File.Length);
 
                 var updatedDocument = await _documentManagementService.ReplaceDocumentFileAsync(documentId, request.File, currentUserId);
@@ -184,7 +184,7 @@ namespace sigao.api.Controllers
             }
             catch (KeyNotFoundException ex)
             {
-                _logger.LogWarning("Document {DocumentId} not found for file replacement by user {UserId}: {Message}", 
+                _logger.LogWarning("Document {DocumentId} not found for file replacement by user {UserId}: {Message}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = ex.Message } });
             }
@@ -197,25 +197,25 @@ namespace sigao.api.Controllers
             }
             catch (UnauthorizedAccessException ex)
             {
-                _logger.LogWarning("Permission denied for document {DocumentId} file replacement by user {UserId}: {Message}", 
+                _logger.LogWarning("Permission denied for document {DocumentId} file replacement by user {UserId}: {Message}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return Forbid();
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("Validation error replacing file for document {DocumentId} by user {UserId}: {Message}", 
+                _logger.LogWarning("Validation error replacing file for document {DocumentId} by user {UserId}: {Message}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogError(ex, "Operation error replacing file for document {DocumentId} by user {UserId}", 
+                _logger.LogError(ex, "Operation error replacing file for document {DocumentId} by user {UserId}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 return StatusCode(500, new { error = new { code = "OPERATION_ERROR", message = ex.Message } });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error replacing file for document {DocumentId} by user {UserId}", 
+                _logger.LogError(ex, "Unexpected error replacing file for document {DocumentId} by user {UserId}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 return StatusCode(500, new { error = new { code = "SERVER_ERROR", message = "Internal server error occurred" } });
             }
@@ -244,7 +244,7 @@ namespace sigao.api.Controllers
 
                 if (!result.Success)
                 {
-                    _logger.LogWarning("Download failed for document {DocumentId} by user {UserId}: {ErrorMessage}", 
+                    _logger.LogWarning("Download failed for document {DocumentId} by user {UserId}: {ErrorMessage}",
                         documentId, currentUserId, result.ErrorMessage);
 
                     return result.ErrorCode switch
@@ -255,18 +255,18 @@ namespace sigao.api.Controllers
                     };
                 }
 
-                _logger.LogInformation("Successfully serving download for document {DocumentId} to user {UserId}", 
+                _logger.LogInformation("Successfully serving download for document {DocumentId} to user {UserId}",
                     documentId, currentUserId);
 
                 // Set appropriate headers for file download
                 var response = File(result.FileStream!, result.ContentType!, result.FileName);
-                
+
                 // Add caching headers
                 if (!string.IsNullOrEmpty(result.ETag))
                 {
                     Response.Headers["ETag"] = result.ETag;
                 }
-                
+
                 if (result.LastModified.HasValue)
                 {
                     Response.Headers["Last-Modified"] = result.LastModified.Value.ToString("R");
@@ -308,7 +308,7 @@ namespace sigao.api.Controllers
 
                 if (!result.Success)
                 {
-                    _logger.LogWarning("Delete failed for document {DocumentId} by user {UserId}: {ErrorMessage}", 
+                    _logger.LogWarning("Delete failed for document {DocumentId} by user {UserId}: {ErrorMessage}",
                         documentId, currentUserId, result.ErrorMessage);
 
                     return result.ErrorCode switch
@@ -392,19 +392,19 @@ namespace sigao.api.Controllers
             }
             catch (KeyNotFoundException ex)
             {
-                _logger.LogWarning("Document {DocumentId} not found for update by user {UserId}: {Message}", 
+                _logger.LogWarning("Document {DocumentId} not found for update by user {UserId}: {Message}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = ex.Message } });
             }
             catch (UnauthorizedAccessException ex)
             {
-                _logger.LogWarning("Permission denied for document {DocumentId} update by user {UserId}: {Message}", 
+                _logger.LogWarning("Permission denied for document {DocumentId} update by user {UserId}: {Message}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return Forbid();
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("Validation error updating document {DocumentId} by user {UserId}: {Message}", 
+                _logger.LogWarning("Validation error updating document {DocumentId} by user {UserId}: {Message}",
                     documentId, User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
             }
@@ -439,12 +439,12 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "Invalid search parameters", details = ModelState } });
                 }
 
-                _logger.LogInformation("User {UserId} searching documents with filters: Search={Search}, Category={Category}, ProjectId={ProjectId}, Limit={Limit}, Offset={Offset}", 
+                _logger.LogInformation("User {UserId} searching documents with filters: Search={Search}, Category={Category}, ProjectId={ProjectId}, Limit={Limit}, Offset={Offset}",
                     currentUserId, request.Search, request.Category, request.ProjectId, request.Limit, request.Offset);
 
                 var result = await _documentSearchService.SearchDocumentsAsync(request, currentUserId);
 
-                _logger.LogInformation("Document search completed for user {UserId}. Found {TotalCount} documents, returning {DocumentCount} results", 
+                _logger.LogInformation("Document search completed for user {UserId}. Found {TotalCount} documents, returning {DocumentCount} results",
                     currentUserId, result.Pagination.TotalCount, result.Documents.Count());
 
                 return Ok(new
@@ -456,7 +456,7 @@ namespace sigao.api.Controllers
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("Invalid search parameters by user {UserId}: {Message}", 
+                _logger.LogWarning("Invalid search parameters by user {UserId}: {Message}",
                     User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
             }
@@ -495,7 +495,7 @@ namespace sigao.api.Controllers
                 var (isValid, validationErrors) = await _bulkOperationService.ValidateBulkOperationRequestAsync(request);
                 if (!isValid)
                 {
-                    _logger.LogWarning("Bulk operation validation failed for user {UserId}: {Errors}", 
+                    _logger.LogWarning("Bulk operation validation failed for user {UserId}: {Errors}",
                         currentUserId, string.Join(", ", validationErrors));
                     return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "Bulk operation validation failed", details = validationErrors } });
                 }
@@ -504,12 +504,12 @@ namespace sigao.api.Controllers
                 var maxBatchSize = _bulkOperationService.GetMaxBatchSize();
                 if (request.DocumentIds.Count() > maxBatchSize)
                 {
-                    _logger.LogWarning("Bulk operation exceeds max batch size for user {UserId}: {Count} > {MaxSize}", 
+                    _logger.LogWarning("Bulk operation exceeds max batch size for user {UserId}: {Count} > {MaxSize}",
                         currentUserId, request.DocumentIds.Count(), maxBatchSize);
                     return BadRequest(new { error = new { code = "BATCH_SIZE_EXCEEDED", message = $"Maximum batch size is {maxBatchSize} documents" } });
                 }
 
-                _logger.LogInformation("User {UserId} performing bulk {Operation} on {Count} documents", 
+                _logger.LogInformation("User {UserId} performing bulk {Operation} on {Count} documents",
                     currentUserId, request.Operation, request.DocumentIds.Count());
 
                 BulkOperationResult result;
@@ -535,7 +535,7 @@ namespace sigao.api.Controllers
 
                 result.Duration = DateTime.UtcNow - startTime;
 
-                _logger.LogInformation("Bulk {Operation} completed for user {UserId}. Processed: {Processed}, Successful: {Successful}, Failed: {Failed}", 
+                _logger.LogInformation("Bulk {Operation} completed for user {UserId}. Processed: {Processed}, Successful: {Successful}, Failed: {Failed}",
                     request.Operation, currentUserId, result.Results.Processed, result.Results.Successful, result.Results.Failed);
 
                 var statusCode = result.Success ? 200 : (result.Results.Successful > 0 ? 207 : 400); // 207 for partial success
@@ -549,7 +549,7 @@ namespace sigao.api.Controllers
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("Invalid bulk operation parameters by user {UserId}: {Message}", 
+                _logger.LogWarning("Invalid bulk operation parameters by user {UserId}: {Message}",
                     User.FindFirst(ClaimTypes.NameIdentifier)?.Value, ex.Message);
                 return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
             }
@@ -667,7 +667,7 @@ namespace sigao.api.Controllers
                         return $"/{pathFromUploads}";
                     }
                 }
-                
+
                 // Otherwise, construct the proper path for the static file endpoint
                 return $"/uploads/documents/{fileName}";
             }

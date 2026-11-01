@@ -14,4 +14,4 @@ public class ProjectMaster : BaseEntity
     public bool IsPpm { get; set; }
 
     public ICollection<Project> Projects { get; set; } = new List<Project>();
-} 
+}

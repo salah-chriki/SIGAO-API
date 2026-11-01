@@ -20,7 +20,7 @@ namespace sigao.api.Services
         {
             _configuration = configuration;
             _logger = logger;
-            
+
             _secretKey = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey not configured");
             _issuer = _configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer not configured");
             _audience = _configuration["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience not configured");
@@ -75,7 +75,7 @@ namespace sigao.api.Services
                 );
 
                 var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-                
+
                 _logger.LogInformation("JWT token generated for user {UserId}", user.Id);
                 return tokenString;
             }
@@ -106,9 +106,9 @@ namespace sigao.api.Services
                 };
 
                 var principal = tokenHandler.ValidateToken(token, validationParameters, out SecurityToken validatedToken);
-                
+
                 // Ensure the token is a JWT token
-                if (validatedToken is not JwtSecurityToken jwtToken || 
+                if (validatedToken is not JwtSecurityToken jwtToken ||
                     !jwtToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
                 {
                     _logger.LogWarning("Invalid JWT token format or algorithm");
@@ -139,7 +139,7 @@ namespace sigao.api.Services
             try
             {
                 var tokenHandler = new JwtSecurityTokenHandler();
-                
+
                 if (!tokenHandler.CanReadToken(token))
                 {
                     return true;

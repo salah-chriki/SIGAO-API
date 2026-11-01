@@ -94,7 +94,7 @@ namespace sigao.api.Controllers
                 // Allow users to access their own notifications, or require admin role for others
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
-                
+
                 if (currentUserId != userId && currentUserRole != "Admin")
                 {
                     return Forbid("You can only access your own notifications unless you are an administrator");
@@ -117,7 +117,7 @@ namespace sigao.api.Controllers
                 // Allow users to access their own notifications, or require admin role for others
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
-                
+
                 if (currentUserId != userId && currentUserRole != "Admin")
                 {
                     return Forbid("You can only access your own notifications unless you are an administrator");
@@ -232,7 +232,7 @@ namespace sigao.api.Controllers
                 // Allow users to mark their own notifications as read, or require admin role for others
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
-                
+
                 if (currentUserId != userId && currentUserRole != "Admin")
                 {
                     return Forbid("You can only mark your own notifications as read unless you are an administrator");

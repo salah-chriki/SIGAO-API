@@ -73,8 +73,14 @@ public class ProjectWorkflowTests(ApiFixture fixture)
 
     private static JsonObject Bid(string company, string taxId, decimal amount) => new()
     {
-        ["id"] = "", ["lotId"] = "", ["companyName"] = company, ["taxId"] = taxId, ["amount"] = amount,
-        ["executionTimeframe"] = "3 Mois", ["submissionDate"] = "2026-03-01T00:00:00", ["observations"] = "",
+        ["id"] = "",
+        ["lotId"] = "",
+        ["companyName"] = company,
+        ["taxId"] = taxId,
+        ["amount"] = amount,
+        ["executionTimeframe"] = "3 Mois",
+        ["submissionDate"] = "2026-03-01T00:00:00",
+        ["observations"] = "",
     };
 
     [Fact]
@@ -134,7 +140,10 @@ public class ProjectWorkflowTests(ApiFixture fixture)
                 lot["awardedBidId"] = lot["bids"]!.AsArray().Single(b => b!["companyName"]!.GetValue<string>() == company)!["id"]!.DeepClone();
                 markets.Add(new JsonObject
                 {
-                    ["id"] = "", ["reference"] = reference, ["stage"] = "CONTRACTING", ["lots"] = new JsonArray(new JsonObject { ["id"] = lot["id"]!.DeepClone() }),
+                    ["id"] = "",
+                    ["reference"] = reference,
+                    ["stage"] = "CONTRACTING",
+                    ["lots"] = new JsonArray(new JsonObject { ["id"] = lot["id"]!.DeepClone() }),
                     ["contract"] = new JsonObject { ["content"] = "", ["signedByST"] = false },
                 });
             }
@@ -200,8 +209,13 @@ public class ProjectWorkflowTests(ApiFixture fixture)
         {
             var dao = new Dictionary<string, object?>
             {
-                ["title"] = "Création", ["description"] = "", ["stage"] = "ELABORATION", ["expectedLaunchDate"] = "2026-04-01",
-                ["priority"] = "Moyenne", ["nature"] = "Travaux", ["passationMode"] = "AO",
+                ["title"] = "Création",
+                ["description"] = "",
+                ["stage"] = "ELABORATION",
+                ["expectedLaunchDate"] = "2026-04-01",
+                ["priority"] = "Moyenne",
+                ["nature"] = "Travaux",
+                ["passationMode"] = "AO",
                 ["lots"] = new[] { new { lotNumber = "1", title = "Lot", description = "", estimatedBudget = 10 } },
             };
             change(dao);

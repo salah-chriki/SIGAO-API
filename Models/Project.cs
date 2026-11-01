@@ -4,18 +4,18 @@ namespace sigao.api.Models
     {
         public string? ProjectMasterId { get; set; } = string.Empty;
         public ProjectMaster? ProjectMaster { get; set; }
-        
+
         public string? InitiatorId { get; set; } = string.Empty;
         public User? Initiator { get; set; }
-        
+
         public string? DirectionId { get; set; } = string.Empty;
         public Direction? Direction { get; set; }
-        
+
         public string? DivisionId { get; set; } = string.Empty;
         public Division? Division { get; set; }
-        
+
         public Dao? Dao { get; set; }
-        
+
         public List<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
     }
 }

@@ -95,7 +95,7 @@ namespace sigao.api.Services
             var projectMasters = await _repository.GetAllWithProjectsAsync();
             return ProjectMasterMapper.ToSummaryDtos(projectMasters);
         }
-        
+
         public async Task<IEnumerable<ProjectMasterDto>> GetProjectMastersForUserAsync(string userId)
         {
             var projectMasters = await _repository.GetByUserAccessAsync(userId);

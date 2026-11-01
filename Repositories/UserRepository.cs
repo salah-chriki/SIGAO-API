@@ -70,7 +70,7 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 .Include(d => d.Direction)
-                .Include(u => u.Division)            
+                .Include(u => u.Division)
                 .Include(u => u.ProjectAccesses)
                 .Include(u => u.Permissions)
                 .OrderByDescending(u => u.UpdatedAt)
@@ -109,7 +109,7 @@ namespace sigao.api.Repositories
                 .Include(u => u.Division)
                 .Where(u => u.DirectionId == null && u.Division != null)
                 .ToListAsync();
-                
+
             bool hasChanges = false;
             foreach (var user in users)
             {
@@ -119,7 +119,7 @@ namespace sigao.api.Repositories
                     hasChanges = true;
                 }
             }
-            
+
             if (hasChanges)
             {
                 await _context.SaveChangesAsync();
@@ -136,21 +136,21 @@ namespace sigao.api.Repositories
         public async Task<IEnumerable<User>> GetUsersWithAccessToProjectAsync(string projectId)
         {
             var project = await _context.Projects.Where(p => p.Id == projectId).Select(u => new { u.DirectionId, u.DivisionId }).FirstOrDefaultAsync();
-            if(project == null)
+            if (project == null)
             {
                 throw new KeyNotFoundException($"Project with id {projectId} not found");
             }
 
             var usersIds = await _context.UserProjectAccess
                 .Where(u => u.DirectionId == project.DirectionId && (u.DivisionId == project.DivisionId || u.DivisionId == null))
-                .ToListAsync();            
+                .ToListAsync();
 
             var users = await _dbSet
                 .Where(u => usersIds.Select(upa => upa.UserId).Contains(u.Id))
                 .Include(d => d.Direction)
-                .Include(u => u.Division)                    
+                .Include(u => u.Division)
                 .ToListAsync();
-                
+
             return users;
         }
     }

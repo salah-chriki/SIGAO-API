@@ -93,12 +93,12 @@ namespace sigao.api.Services
 
                 var cacheKey = $"{USER_PERMISSIONS_PREFIX}{userId}_{documentId}";
                 var cached = _memoryCache.Get<UserDocumentPermissions>(cacheKey);
-                
+
                 if (cached != null)
                 {
                     _logger.LogDebug("Retrieved user permissions from cache for user {UserId} and document {DocumentId}", userId, documentId);
                 }
-                
+
                 return await Task.FromResult(cached);
             }
             catch (Exception ex)
@@ -126,7 +126,7 @@ namespace sigao.api.Services
                 };
 
                 _memoryCache.Set(cacheKey, permissions, cacheOptions);
-                _logger.LogDebug("Cached user permissions for user {UserId} and document {DocumentId} for {Minutes} minutes", 
+                _logger.LogDebug("Cached user permissions for user {UserId} and document {DocumentId} for {Minutes} minutes",
                     userId, documentId, _options.PermissionsCacheMinutes);
                 await Task.CompletedTask;
             }
@@ -148,12 +148,12 @@ namespace sigao.api.Services
 
                 var cacheKey = $"{DOCUMENT_METADATA_PREFIX}{documentId}";
                 var cached = _memoryCache.Get<DocumentDto>(cacheKey);
-                
+
                 if (cached != null)
                 {
                     _logger.LogDebug("Retrieved document metadata from cache for document {DocumentId}", documentId);
                 }
-                
+
                 return await Task.FromResult(cached);
             }
             catch (Exception ex)
@@ -181,7 +181,7 @@ namespace sigao.api.Services
                 };
 
                 _memoryCache.Set(cacheKey, document, cacheOptions);
-                _logger.LogDebug("Cached document metadata for document {DocumentId} for {Minutes} minutes", 
+                _logger.LogDebug("Cached document metadata for document {DocumentId} for {Minutes} minutes",
                     documentId, _options.MetadataCacheMinutes);
                 await Task.CompletedTask;
             }
@@ -203,12 +203,12 @@ namespace sigao.api.Services
 
                 var cacheKey = $"{SEARCH_RESULTS_PREFIX}{searchKey}";
                 var cached = _memoryCache.Get<DocumentSearchResult>(cacheKey);
-                
+
                 if (cached != null)
                 {
                     _logger.LogDebug("Retrieved search results from cache for key {SearchKey}", searchKey);
                 }
-                
+
                 return await Task.FromResult(cached);
             }
             catch (Exception ex)
@@ -236,7 +236,7 @@ namespace sigao.api.Services
                 };
 
                 _memoryCache.Set(cacheKey, results, cacheOptions);
-                _logger.LogDebug("Cached search results for key {SearchKey} for {Minutes} minutes", 
+                _logger.LogDebug("Cached search results for key {SearchKey} for {Minutes} minutes",
                     searchKey, _options.SearchCacheMinutes);
                 await Task.CompletedTask;
             }
@@ -304,7 +304,7 @@ namespace sigao.api.Services
                 // MemoryCache doesn't have a clear all method, so we'd need to track keys
                 // For now, we'll remove the main caches we know about
                 _memoryCache.Remove(CATEGORIES_CACHE_KEY);
-                
+
                 _logger.LogInformation("Cleared document cache");
                 await Task.CompletedTask;
             }
@@ -337,7 +337,7 @@ namespace sigao.api.Services
                 };
 
                 var key = string.Join("_", keyParts);
-                
+
                 // Hash the key if it's too long
                 if (key.Length > 200)
                 {

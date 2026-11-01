@@ -11,13 +11,13 @@ namespace sigao.api.Interfaces
         string GenerateUniqueFileName(string originalFileName);
         bool IsValidFileType(string contentType);
         bool IsValidFileSize(long fileSize);
-        
+
         // New methods for document management
         Task<Stream?> GetFileStreamAsync(string filePath);
         Task<FileInfo?> GetFileInfoAsync(string filePath);
         string GetMimeType(string filePath);
         string GenerateETag(string filePath, DateTime lastModified);
-        
+
         // Security and performance enhancements
         Task<Stream?> GetSecureFileStreamAsync(string filePath, string? userId = null);
         Task<bool> ValidateFileContentAsync(IFormFile file);

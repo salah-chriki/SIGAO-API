@@ -21,8 +21,8 @@ namespace sigao.api.Repositories
         public async Task<UserProjectAccess?> GetByUserAndProjectAsync(string userId, string? directionId, string? divisionId)
         {
             return await _dbSet
-                .FirstOrDefaultAsync(up => up.UserId == userId && 
-                                          up.DirectionId == directionId && 
+                .FirstOrDefaultAsync(up => up.UserId == userId &&
+                                          up.DirectionId == directionId &&
                                           up.DivisionId == divisionId);
         }
 
@@ -31,7 +31,7 @@ namespace sigao.api.Repositories
             var userAccesses = await _dbSet
                 .Where(up => up.UserId == userId)
                 .ToListAsync();
-            
+
             _dbSet.RemoveRange(userAccesses);
             await _context.SaveChangesAsync();
         }

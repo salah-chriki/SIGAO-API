@@ -77,25 +77,26 @@ namespace sigao.api.Services
                 .Where(p => p.Dao != null)
                 .Select(p => p.Dao!.Id)
                 .ToList();
-            
+
             // Query all revisions for these DAOs in one query
             var allRevisions = await _context.Set<Revision>()
                 .Where(r => daoIds.Contains(r.ReviewableId) && r.ReviewableType == ReviewableTypes.Dao)
                 .Include(r => r.User)
                 .ToListAsync();
-            
+
             // Group revisions by DAO ID
             var revisionsByDaoId = allRevisions
                 .GroupBy(r => r.ReviewableId)
                 .ToDictionary(g => g.Key, g => g.ToList());
-            
+
             // Map projects with their revisions
             // Markets are loaded via navigation: Dao.Lots.Market (via repository include)
-            return projectList.Select(p => {
-                var revisions = p.Dao != null && revisionsByDaoId.TryGetValue(p.Dao.Id, out var daoRevisions) 
-                    ? daoRevisions 
+            return projectList.Select(p =>
+            {
+                var revisions = p.Dao != null && revisionsByDaoId.TryGetValue(p.Dao.Id, out var daoRevisions)
+                    ? daoRevisions
                     : new List<Revision>();
-                
+
                 return ProjectMapper.ToDto(p, revisions);
             });
         }
@@ -151,15 +152,15 @@ namespace sigao.api.Services
                     _logger.LogWarning("Project {ProjectId} not found", id);
                     return null;
                 }
-                
+
                 // Query revisions for this DAO (polymorphic - stored separately)
-                var revisions = project.Dao != null 
+                var revisions = project.Dao != null
                     ? _context.Set<Revision>()
                         .Where(r => r.ReviewableId == project.Dao.Id && r.ReviewableType == ReviewableTypes.Dao)
                         .Include(r => r.User)
                         .ToList()
                     : new List<Revision>();
-                
+
                 return ProjectMapper.ToDto(project, revisions);
             }
             catch (Exception ex)
@@ -615,7 +616,7 @@ namespace sigao.api.Services
                 _logger.LogError(ex, "Failed to fix Direction and Division IDs for projects");
                 throw;
             }
-        }        
+        }
 
         /// <summary>
         /// Validates project data for creation with comprehensive error messages

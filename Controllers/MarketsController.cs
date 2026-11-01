@@ -73,7 +73,7 @@ namespace sigao.api.Controllers
             {
                 _logger.LogInformation("Creating markets for project {ProjectId}", projectId);
                 var markets = await _marketService.CreateMarketsForProjectAsync(projectId);
-                
+
                 var marketDtos = markets.Select(ProjectMapper.ToMarketDto);
 
                 return CreatedAtAction(nameof(GetMarketsForProject), new { projectId }, marketDtos);

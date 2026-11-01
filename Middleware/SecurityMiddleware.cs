@@ -116,7 +116,7 @@ namespace sigao.api.Middleware
                 }
 
                 var requests = _rateLimitTracker[clientId];
-                
+
                 // Remove old requests outside the window
                 requests.RemoveAll(r => r < windowStart);
 
@@ -243,7 +243,7 @@ namespace sigao.api.Middleware
         private void LogAccess((string method, string path, string clientId, string userAgent) accessLogInfo, HttpContext context)
         {
             var userId = GetUserIdentifier(context);
-            
+
             // Changed format to avoid potential duplication with external logging configurations
             _logger.LogInformation("User {UserId} accessed {Method} {Path} from {ClientId} ({UserAgent})",
                 userId, accessLogInfo.method, accessLogInfo.path, accessLogInfo.clientId, accessLogInfo.userAgent);
@@ -261,8 +261,8 @@ namespace sigao.api.Middleware
                 }
 
                 // Fallback to other common claim types
-                var userIdClaim = context.User.FindFirst("sub")?.Value ?? 
-                                 context.User.FindFirst("userid")?.Value ?? 
+                var userIdClaim = context.User.FindFirst("sub")?.Value ??
+                                 context.User.FindFirst("userid")?.Value ??
                                  context.User.FindFirst("id")?.Value;
                 if (!string.IsNullOrEmpty(userIdClaim))
                 {

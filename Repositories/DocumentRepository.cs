@@ -38,7 +38,7 @@ namespace sigao.api.Repositories
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
 
-                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId}", 
+                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId}",
                     documents.Count, documentableId);
 
                 return documents;
@@ -72,7 +72,7 @@ namespace sigao.api.Repositories
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
 
-                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable type: {DocumentableType}", 
+                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable type: {DocumentableType}",
                     documents.Count, documentableType);
 
                 return documents;
@@ -96,12 +96,12 @@ namespace sigao.api.Repositories
             {
                 if (string.IsNullOrWhiteSpace(documentableId) || string.IsNullOrWhiteSpace(documentableType))
                 {
-                    _logger.LogWarning("GetByDocumentableAsync called with null or empty parameters. DocumentableId: {DocumentableId}, DocumentableType: {DocumentableType}", 
+                    _logger.LogWarning("GetByDocumentableAsync called with null or empty parameters. DocumentableId: {DocumentableId}, DocumentableType: {DocumentableType}",
                         documentableId ?? "null", documentableType ?? "null");
                     return Enumerable.Empty<Document>();
                 }
 
-                _logger.LogDebug("Retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}", 
+                _logger.LogDebug("Retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}",
                     documentableId, documentableType);
 
                 var documents = await _dbSet
@@ -109,14 +109,14 @@ namespace sigao.api.Repositories
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
 
-                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId} and type: {DocumentableType}", 
+                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId} and type: {DocumentableType}",
                     documents.Count, documentableId, documentableType);
 
                 return documents;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}", 
+                _logger.LogError(ex, "Error retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}",
                     documentableId, documentableType);
                 throw new InvalidOperationException($"Error retrieving documents for documentable ID '{documentableId}' and type '{documentableType}'", ex);
             }

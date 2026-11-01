@@ -95,15 +95,15 @@ namespace sigao.api.Services
                 }
 
                 createdMarkets.Add(market);
-                _logger.LogInformation("Created Market {MarketId} with {LotCount} lots for TaxId {TaxId}", 
+                _logger.LogInformation("Created Market {MarketId} with {LotCount} lots for TaxId {TaxId}",
                     market.Id, lotsInGroup.Count, taxId);
             }
 
             await _context.SaveChangesAsync();
-            
-            _logger.LogInformation("Created {MarketCount} markets for project {ProjectId}", 
+
+            _logger.LogInformation("Created {MarketCount} markets for project {ProjectId}",
                 createdMarkets.Count, projectId);
-            
+
             return createdMarkets;
         }
 
@@ -134,7 +134,7 @@ namespace sigao.api.Services
             var year = DateTime.UtcNow.Year;
             var projectShort = projectId.Length > 8 ? projectId.Substring(0, 8) : projectId;
             var lotNumbers = string.Join("-", lots.Select(l => l.LotNumber));
-            
+
             return $"MARKET-{projectShort}-{year}-{lotNumbers}";
         }
     }

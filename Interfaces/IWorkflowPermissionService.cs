@@ -16,9 +16,9 @@ namespace sigao.api.Interfaces
         /// <param name="workflowStep">Optional workflow step context</param>
         /// <returns>Workflow permission validation result</returns>
         Task<WorkflowPermissionResult> ValidateDocumentOperationAsync(
-            string documentId, 
-            string userId, 
-            DocumentOperation operation, 
+            string documentId,
+            string userId,
+            DocumentOperation operation,
             string? workflowStep = null);
 
         /// <summary>
@@ -30,9 +30,9 @@ namespace sigao.api.Interfaces
         /// <param name="toStep">Target workflow step</param>
         /// <returns>Workflow permission validation result</returns>
         Task<WorkflowPermissionResult> ValidateWorkflowTransitionAsync(
-            string documentId, 
-            string userId, 
-            string fromStep, 
+            string documentId,
+            string userId,
+            string fromStep,
             string toStep);
 
         /// <summary>
