@@ -7,6 +7,24 @@ Scope: `SIGAO-API` (ASP.NET Core 9, EF Core / SQL Server, branch `test-prod` @ `
 Status legend: **CONFIRMED** = reproduced by a test against the real API and a real SQL Server database (the
 project's own `ApiFactory` host). **SUSPECTED** = reasoning only; the entry says what would confirm it.
 
+## 0. Second pass (same day): open items closed
+
+| ID | Change | Where |
+|---|---|---|
+| SEC-08 variant | Project masters: `GET {id}`, `PATCH {id}`, `direction/{id}`, `division/{id}` apply the caller's scope; a master cannot be moved into a division outside it | SIGAO-API `ProjectMastersController` |
+| SEC-01b | `GET divisions/{id}/users` only for a division in the caller's scope | SIGAO-API `DivisionsController` |
+| Hardening | Login, forgot-password and reset-with-token rate limited per client IP (`Security:AuthRateLimitPerMinute`, default 10); CORS admits only `Frontend:BaseUrl` and `Security:AllowedCorsOrigins` (was any origin); forwarded IP trusted from loopback only | SIGAO-API `Program.cs`, `AuthController` |
+| SEC-12 | CONFIRMED (json-2-csv 5.5.10 emitted `=HYPERLINK(...)`, `+1+1`, `@SUM(1)` raw); text cells starting with `= + - @ tab CR` get a leading apostrophe | SIGAO-3 `src/lib/export-utils.ts` |
+| DEP-01 | `next` 15.5.18 → 15.5.29 (critical advisory gone); `npm audit fix`; unused `zod` removed. `npm audit --omit=dev`: 20 issues (1 critical, 7 high) → 11 (0 critical, 1 high) | SIGAO-3 `package.json` |
+
+Still open: **SEC-10** (server-side role × stage rules, needs the product owner); PostCSS 8.4.31 bundled inside
+Next 15 (high, build-time CSS stringify XSS; only Next 16 fixes it); `exceljs`/`archiver`/`uuid`/`glob`
+(moderate, build and export tooling; the audit's fix is a breaking downgrade); JWT in `localStorage`
+(needs a cookie-session redesign); project-master **creation** is not checked against the creator's division scope.
+
+Tests: SIGAO-API 59 pass, 1 skipped (SEC-10), 5 failures that exist on the untouched baseline; SIGAO-3 602 pass
+(599 before), `next build` succeeds.
+
 ## 1. Summary
 
 | ID | Finding | Severity | Status | Fix |

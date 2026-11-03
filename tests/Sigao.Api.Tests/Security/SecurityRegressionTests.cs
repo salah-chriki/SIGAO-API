@@ -245,7 +245,7 @@ public class SecurityRegressionTests(ApiFixture fixture)
     }
 
     // SEC-08 variant (CWE-639): an ST edits another direction's project master; the list endpoints are scoped.
-    [Fact(Skip = "SEC-08 variant: open, see the audit report")]
+    [Fact]
     public async Task An_st_edits_only_project_masters_in_scope()
     {
         var id = $"pm-sec08v-{Guid.NewGuid():N}"[..20];
@@ -261,7 +261,7 @@ public class SecurityRegressionTests(ApiFixture fixture)
     }
 
     // SEC-01 variant (CWE-200): division membership (names, e-mails, roles) of any division; GET /api/users is scoped.
-    [Fact(Skip = "SEC-01 variant: open, see the audit report")]
+    [Fact]
     public async Task Division_members_are_listed_only_within_scope()
     {
         var text = await (await Api.ClientFor(Seed.OtherSt).GetAsync($"/api/divisions/{Seed.DivisionA}/users")).Content.ReadAsStringAsync();
@@ -311,5 +311,34 @@ public class SecurityRegressionTests(ApiFixture fixture)
         Api.WithDb(db => db.Users.Where(u => u.Id == id).ExecuteUpdate(s => s.SetProperty(u => u.IsActive, false)));
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/projects")).StatusCode);
+    }
+
+    // Hardening: the anonymous auth endpoints are rate limited per client.
+    [Fact]
+    public async Task Anonymous_auth_endpoints_are_rate_limited()
+    {
+        using var limited = Api.WithWebHostBuilder(b => b.UseSetting("Security:AuthRateLimitPerMinute", "3"));
+        var client = limited.CreateClient();
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 6; i++)
+            statuses.Add((await client.PostAsync("/api/auth/login", Json.Body(new { email = "nobody@sigao.test", password = "Wrong-Passw0rd!" }))).StatusCode);
+        Assert.Contains(HttpStatusCode.TooManyRequests, statuses);
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, statuses.Take(3));
+    }
+
+    // Hardening: only the configured front end may call the API from a browser.
+    [Fact]
+    public async Task Cors_admits_only_the_configured_front_end()
+    {
+        async Task<string?> AllowedOrigin(string origin)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Options, "/api/projects");
+            request.Headers.Add("Origin", origin);
+            request.Headers.Add("Access-Control-Request-Method", "GET");
+            var response = await Api.CreateClient().SendAsync(request);
+            return response.Headers.TryGetValues("Access-Control-Allow-Origin", out var v) ? v.Single() : null;
+        }
+        Assert.Equal("http://localhost:3000", await AllowedOrigin("http://localhost:3000"));
+        Assert.Null(await AllowedOrigin("https://evil.example"));
     }
 }

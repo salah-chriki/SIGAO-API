@@ -40,6 +40,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["FileStorage:StoragePath"] = _storage,
             ["DocumentManagement:StoragePath"] = _storage,
             ["Serilog:MinimumLevel:Default"] = "Warning",
+            ["Security:AuthRateLimitPerMinute"] = "100000", // the rate-limit test builds its own host
         })
             builder.UseSetting(key, value);
     }

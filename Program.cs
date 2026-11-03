@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -126,6 +127,23 @@ builder
 
 builder.Services.AddAuthorization();
 
+// Brute force and mail-bombing guard on the anonymous auth endpoints (audit hardening). One window per client IP:
+// behind the Next.js proxy the IP comes from X-Forwarded-For, trusted from loopback only (see UseForwardedHeaders).
+var authRequestsPerMinute = builder.Configuration.GetValue("Security:AuthRateLimitPerMinute", 10);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext => RateLimitPartition.GetFixedWindowLimiter(
+        httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = authRequestsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
+
+// Browsers reach the API through the Next.js rewrite (same origin) and server actions call it server to server,
+// so CORS only has to admit the configured front end(s), not every origin.
+var corsOrigins = builder.Configuration.GetSection("Security:AllowedCorsOrigins").Get<string[]>()
+    ?.Append(builder.Configuration["Frontend:BaseUrl"] ?? "").Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => o.TrimEnd('/')).Distinct().ToArray()
+    ?? new[] { (builder.Configuration["Frontend:BaseUrl"] ?? "http://localhost:3000").TrimEnd('/') };
+
 // Application Services
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplicationServices();
@@ -204,7 +222,9 @@ app.UseHttpsRedirection();
 // Uploaded documents are not served as static files: that bypassed authentication and every permission check.
 // They are read through GET /api/documents/{id}/download, which applies both (audit SEC-03).
 
-app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor });
+app.UseCors(policy => policy.WithOrigins(corsOrigins).AllowAnyMethod().AllowAnyHeader());
+app.UseRateLimiter();
 
 // Authentication and authorization must come before security middleware
 app.UseAuthentication();

@@ -13,10 +13,12 @@ namespace sigao.api.Controllers
     public class ProjectMastersController : ControllerBase
     {
         private readonly IProjectMasterService _projectMasterService;
+        private readonly IDivisionService _divisionService;
 
-        public ProjectMastersController(IProjectMasterService projectMasterService)
+        public ProjectMastersController(IProjectMasterService projectMasterService, IDivisionService divisionService)
         {
             _projectMasterService = projectMasterService;
+            _divisionService = divisionService;
         }
 
 
@@ -67,11 +69,37 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Admin sees every project master, anyone else the ones their access rows cover (as the list endpoints do);
+        // 403 when it exists outside that scope, 404 when it does not exist (audit SEC-08 variant)
+        private async Task<IActionResult?> DenyUnlessInScopeAsync(string id)
+        {
+            if (User.FindFirst(ClaimTypes.Role)?.Value == "Admin") return null;
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+            if ((await _projectMasterService.GetAllAsync(userId)).Any(pm => pm.Id == id)) return null;
+            return await _projectMasterService.GetByIdAsync(id) == null ? NotFound() : Forbid();
+        }
+
+        private async Task<bool> DivisionOutOfScopeAsync(string? divisionId)
+        {
+            if (string.IsNullOrEmpty(divisionId) || User.FindFirst(ClaimTypes.Role)?.Value == "Admin") return false;
+            var divisions = await _divisionService.GetAllAsync(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "");
+            return !divisions.Any(d => d.Id == divisionId);
+        }
+
+        private async Task<IEnumerable<ProjectMasterDto>> InScopeAsync(IEnumerable<ProjectMasterDto> items)
+        {
+            if (User.FindFirst(ClaimTypes.Role)?.Value == "Admin") return items;
+            var visible = (await _projectMasterService.GetAllAsync(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? ""))
+                .Select(pm => pm.Id).ToHashSet();
+            return items.Where(pm => visible.Contains(pm.Id)).ToList();
+        }
+
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(string id)
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
                 var projectMasterDto = await _projectMasterService.GetByIdAsync(id);
                 if (projectMasterDto == null)
                     return NotFound();
@@ -112,6 +140,9 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
+                // nor may it be moved into a division outside their scope
+                if (await DivisionOutOfScopeAsync(projectMaster.DivisionId)) return Forbid();
                 await _projectMasterService.UpdateAsync(id, projectMaster);
                 var projectMasterDto = await _projectMasterService.GetByIdAsync(id);
                 if (projectMasterDto != null)
@@ -159,7 +190,7 @@ namespace sigao.api.Controllers
             try
             {
                 var projectMasterDtos = await _projectMasterService.GetByDirectionAsync(directionId);
-                return Ok(projectMasterDtos);
+                return Ok(await InScopeAsync(projectMasterDtos));
             }
             catch (Exception ex)
             {
@@ -173,7 +204,7 @@ namespace sigao.api.Controllers
             try
             {
                 var projectMasterDtos = await _projectMasterService.GetByDivisionAsync(divisionId);
-                return Ok(projectMasterDtos);
+                return Ok(await InScopeAsync(projectMasterDtos));
             }
             catch (Exception ex)
             {

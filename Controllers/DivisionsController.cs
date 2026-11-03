@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using sigao.api.Interfaces;
 using sigao.api.Attributes;
+using System.Security.Claims;
 
 namespace sigao.api.Controllers
 {
@@ -91,7 +92,12 @@ namespace sigao.api.Controllers
             try
             {
                 var division = await _divisionService.GetWithUsersAsync(id);
-                return division == null ? NotFound() : Ok(division);
+                if (division == null) return NotFound();
+                // Members are listed only for a division in the caller's scope, as GET /api/users does (audit SEC-01b)
+                if (User.FindFirst(ClaimTypes.Role)?.Value != "Admin"
+                    && !(await _divisionService.GetAllAsync(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "")).Any(d => d.Id == id))
+                    return Forbid();
+                return Ok(division);
             }
             catch (Exception ex)
             {

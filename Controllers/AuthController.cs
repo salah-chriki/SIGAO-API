@@ -39,6 +39,7 @@ namespace sigao.api.Controllers
         /// <param name="request">Login credentials</param>
         /// <returns>JWT token and user information</returns>
         [HttpPost("login")]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> Login([FromBody] AuthenticationRequest request)
         {
             try
@@ -153,6 +154,7 @@ namespace sigao.api.Controllers
         /// <returns>Success response</returns>
         [HttpPost("forgot-password")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
         {
             try
@@ -182,6 +184,7 @@ namespace sigao.api.Controllers
         /// <returns>Success response</returns>
         [HttpPost("reset-password-with-token")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ResetPasswordWithToken([FromBody] ResetPasswordTokenRequest request)
         {
             try
