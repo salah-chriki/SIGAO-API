@@ -243,6 +243,31 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Project with id {id} not found");
                 }
 
+                // Role rules, before anything is applied (audit SEC-10)
+                if (existing.Dao != null)
+                {
+                    var marketIds = existing.Dao.Lots.Where(l => l.MarketId != null).Select(l => l.MarketId!).ToList();
+                    var markets = await _context.Markets.AsNoTracking().Include(m => m.Contract).Where(m => marketIds.Contains(m.Id)).ToListAsync();
+                    var role = _httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.Role)?.Value;
+                    var violation = WorkflowWriteGuard.Violation(role, existing.Dao, markets, projectDto);
+                    if (violation != null)
+                    {
+                        _logger.LogWarning("Workflow write refused for {UserId} ({Role}) on project {ProjectId}: {Violation}", currentUserId, role, id, violation);
+                        throw new WorkflowPermissionException(violation);
+                    }
+
+                    // A stage change always leaves a trace, even when the client sent no history entry with it
+                    if (projectDto.Dao.Stage != existing.Dao.Stage
+                        && !(projectDto.History ?? Enumerable.Empty<ProjectHistoryDto>()).Any(h => string.IsNullOrEmpty(h.Id) || !existing.History.Any(e => e.Id == h.Id)))
+                        projectDto.History = (projectDto.History ?? Enumerable.Empty<ProjectHistoryDto>()).Append(new ProjectHistoryDto
+                        {
+                            ProjectId = id,
+                            Action = "STAGE_CHANGED",
+                            Stage = projectDto.Dao.Stage,
+                            Details = $"{existing.Dao.Stage} → {projectDto.Dao.Stage}",
+                        }).ToList();
+                }
+
                 // Before anything is applied: author and validate the new history entries (audit R16)
                 _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId);
                 EnsureSbReserveOverrideIsJustified(existing, projectDto);
@@ -251,7 +276,7 @@ namespace sigao.api.Services
                 await _historyService.UpdateProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
             }
-            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException)
+            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException and not WorkflowPermissionException)
             {
                 _logger.LogError(ex, "Failed to update project {ProjectId}", id);
                 throw;

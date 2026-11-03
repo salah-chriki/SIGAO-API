@@ -278,20 +278,100 @@ public class SecurityRegressionTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.PostAsync($"/api/markets/project/{projectId}/create", null)).StatusCode);
     }
 
-    // SEC-10 (CWE-602/CWE-863): the workflow is enforced only by the role views; the API takes any change from any
-    // in-scope role. TP (read-only in the UI) publishes a DAO here. Fails on the code it was written against; skipped
-    // until the role × stage × field matrix exists server-side (it needs the product owner, see the audit report).
-    [Fact(Skip = "SEC-10: open, needs the server-side role/stage matrix")]
-    public async Task A_read_only_role_cannot_move_a_dao_through_the_workflow()
+    // SEC-10 (CWE-602/CWE-863): the workflow used to be enforced only by the role views; the API took any change from
+    // any in-scope role. The rules are the ones the views and ProjectWorkflowTests follow.
+    private static string Today => DateTime.UtcNow.ToString("yyyy-MM-dd");
+
+    private async Task<HttpResponseMessage> Patch(string user, string projectId, Action<JsonObject> change, JsonArray? history = null)
+    {
+        var body = await ProjectApi.Full(Api.ClientFor(Seed.Admin), projectId);
+        change(body);
+        body["history"] = history ?? new JsonArray();
+        return await Api.ClientFor(user).PatchAsync($"/api/projects/{projectId}", Json.Body(body));
+    }
+
+    private string StageOf(string projectId) => Api.WithDb(db => db.Daos.Single(d => d.ProjectId == projectId).Stage);
+
+    [Theory]
+    [InlineData(Seed.Tp, "TENDERING")]          // read-only roles move nothing
+    [InlineData(Seed.Sor, "AWARDING")]
+    [InlineData(Seed.St, "TENDERING")]          // an ST publishes nothing: that is the SM's step
+    [InlineData(Seed.Ce, "CONTRACTING")]
+    [InlineData(Seed.Sb, "VALIDATION_CE")]
+    public async Task A_role_cannot_move_a_dao_to_a_stage_that_is_not_its_step(string user, string stage)
     {
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), $"SEC-10 {Guid.NewGuid():N}");
-        var body = await ProjectApi.Full(Api.ClientFor(Seed.Tp), projectId);
-        body["dao"]!["stage"] = "PUBLICATION";
-        body["history"] = new JsonArray();
-        var response = await Api.ClientFor(Seed.Tp).PatchAsync($"/api/projects/{projectId}", Json.Body(body));
+        var response = await Patch(user, projectId, p => p["dao"]!["stage"] = stage);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Equal("ELABORATION", Api.WithDb(db => db.Daos.Single(d => d.ProjectId == projectId).Stage));
+        Assert.Equal("ELABORATION", StageOf(projectId));
+    }
+
+    [Fact]
+    public async Task Publishing_signing_and_awarding_belong_to_the_sm()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), $"SEC-10b {Guid.NewGuid():N}");
+        Assert.Equal(HttpStatusCode.Forbidden, (await Patch(Seed.St, projectId, p => p["dao"]!["daoSigned"] = true)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Patch(Seed.Tp, projectId, p => p["dao"]!["isPublished"] = true)).StatusCode);
+        var bid = new JsonObject { ["id"] = "", ["lotId"] = "", ["companyName"] = "Alpha", ["taxId"] = "001", ["amount"] = 1, ["executionTimeframe"] = "1 Mois", ["submissionDate"] = "2026-03-01T00:00:00", ["observations"] = "" };
+        Assert.Equal(HttpStatusCode.Forbidden, (await Patch(Seed.St, projectId, p => p["dao"]!["lots"]![0]!["bids"]!.AsArray().Add(bid))).StatusCode);
+        Assert.False(Api.WithDb(db => db.Daos.Single(d => d.ProjectId == projectId).DaoSigned ?? false));
+        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.Sm, projectId, p => p["dao"]!["daoSigned"] = true)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Each_role_can_still_do_its_own_step_of_the_workflow()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), $"SEC-10c {Guid.NewGuid():N}");
+        async Task Step(string user, string stage, string action) =>
+            Assert.Equal(HttpStatusCode.NoContent, (await Patch(user, projectId, p => p["dao"]!["stage"] = stage, ProjectApi.History(action, stage, user, Today))).StatusCode);
+
+        await Step(Seed.St, "VALIDATION_SM", "DAO_SUBMITTED_SM");
+        await Step(Seed.Sm, "VALIDATION_CE", "DAO_SENT_TO_CE");
+        await Step(Seed.Ce, "VALIDATION_ESTIMATION_SB", "DAO_VALIDATED_CE");
+        await Step(Seed.Sb, "READY_FOR_PUBLICATION", "ESTIMATION_VALIDATED_SB");
+        await Step(Seed.Sm, "TENDERING", "DAO_TRANSMITTED_COMMISSION");
+        Assert.Equal("TENDERING", StageOf(projectId));
+        // the Admin is not bound by the role table
+        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.Admin, projectId, p => p["dao"]!["stage"] = "AWARDING", ProjectApi.History("ADMIN_OVERRIDE", "AWARDING", Seed.Admin, Today))).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_stage_change_always_leaves_a_history_entry()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), $"SEC-10d {Guid.NewGuid():N}");
+        var before = Api.WithDb(db => db.ProjectHistories.Count(h => h.ProjectId == projectId));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.St, projectId, p => p["dao"]!["stage"] = "VALIDATION_SM")).StatusCode); // no history sent
+
+        var entries = Api.WithDb(db => db.ProjectHistories.Where(h => h.ProjectId == projectId).OrderByDescending(h => h.Timestamp).ToList());
+        Assert.Equal(before + 1, entries.Count);
+        Assert.Equal("STAGE_CHANGED", entries[0].Action);
+        Assert.Equal(Seed.St, entries[0].UserId);
+    }
+
+    [Fact]
+    public async Task Contract_fields_belong_to_their_signatory()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.Sm), $"SEC-10e {Guid.NewGuid():N}");
+        // SM records a bid and awards the lot, creating the market, as in the walk
+        await Patch(Seed.Sm, projectId, p => p["dao"]!["lots"]![0]!["bids"]!.AsArray().Add(new JsonObject { ["id"] = "", ["lotId"] = "", ["companyName"] = "Alpha", ["taxId"] = "001", ["amount"] = 1, ["executionTimeframe"] = "1 Mois", ["submissionDate"] = "2026-03-01T00:00:00", ["observations"] = "" }));
+        var award = await Patch(Seed.Sm, projectId, p =>
+        {
+            var lot = p["dao"]!["lots"]![0]!;
+            lot["awardedBidId"] = lot["bids"]![0]!["id"]!.DeepClone();
+            p["markets"] = new JsonArray(new JsonObject { ["id"] = "", ["reference"] = $"M-{Guid.NewGuid():N}"[..14], ["stage"] = "CONTRACTING", ["lots"] = new JsonArray(new JsonObject { ["id"] = lot["id"]!.DeepClone() }), ["contract"] = new JsonObject { ["content"] = "", ["signedByST"] = false } });
+        });
+        Assert.Equal(HttpStatusCode.NoContent, award.StatusCode);
+
+        Task<HttpResponseMessage> Set(string user, string field) => Patch(user, projectId, p => p["markets"]![0]!["contract"]![field] = true);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Set(Seed.Tp, "signedByST")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Set(Seed.Sm, "signedByST")).StatusCode);   // the ST signs for the ST
+        Assert.Equal(HttpStatusCode.NoContent, (await Set(Seed.St, "signedByST")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Set(Seed.St, "budgetApproved")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Set(Seed.Sb, "budgetApproved")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Set(Seed.Sb, "marketVisa")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Set(Seed.Sm, "marketVisa")).StatusCode);
     }
 
     // SEC-11 (CWE-613): a deactivated user keeps full access until the 24 h token expires.
@@ -340,5 +420,20 @@ public class SecurityRegressionTests(ApiFixture fixture)
         }
         Assert.Equal("http://localhost:3000", await AllowedOrigin("http://localhost:3000"));
         Assert.Null(await AllowedOrigin("https://evil.example"));
+    }
+
+    // SEC-08 variant: a project master can only be created in a division the caller has access to.
+    [Fact]
+    public async Task An_st_creates_project_masters_only_in_scope()
+    {
+        var id = $"pm-sec08c-{Guid.NewGuid():N}"[..20];
+        object Body(string division) => new { id, identifier = id, title = "SEC-08c", description = "", divisionId = division, priority = "Moyenne", nature = "Travaux", passationMode = "AO" };
+
+        var outside = await Api.ClientFor(Seed.OtherSt).PostAsync("/api/projectMasters", Json.Body(Body(Seed.DivisionA)));
+        Assert.Equal(HttpStatusCode.Forbidden, outside.StatusCode);
+        Assert.False(Api.WithDb(db => db.ProjectMasters.Any(p => p.Id == id)));
+
+        var inside = await Api.ClientFor(Seed.OtherSt).PostAsync("/api/projectMasters", Json.Body(Body(Seed.DivisionB)));
+        Assert.Equal(HttpStatusCode.Created, inside.StatusCode);
     }
 }

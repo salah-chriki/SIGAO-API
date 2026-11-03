@@ -17,13 +17,43 @@ project's own `ApiFactory` host). **SUSPECTED** = reasoning only; the entry says
 | SEC-12 | CONFIRMED (json-2-csv 5.5.10 emitted `=HYPERLINK(...)`, `+1+1`, `@SUM(1)` raw); text cells starting with `= + - @ tab CR` get a leading apostrophe | SIGAO-3 `src/lib/export-utils.ts` |
 | DEP-01 | `next` 15.5.18 → 15.5.29 (critical advisory gone); `npm audit fix`; unused `zod` removed. `npm audit --omit=dev`: 20 issues (1 critical, 7 high) → 11 (0 critical, 1 high) | SIGAO-3 `package.json` |
 
-Still open: **SEC-10** (server-side role × stage rules, needs the product owner); PostCSS 8.4.31 bundled inside
-Next 15 (high, build-time CSS stringify XSS; only Next 16 fixes it); `exceljs`/`archiver`/`uuid`/`glob`
-(moderate, build and export tooling; the audit's fix is a breaking downgrade); JWT in `localStorage`
-(needs a cookie-session redesign); project-master **creation** is not checked against the creator's division scope.
+## 0b. Third pass: the remaining open items
 
-Tests: SIGAO-API 59 pass, 1 skipped (SEC-10), 5 failures that exist on the untouched baseline; SIGAO-3 602 pass
-(599 before), `next build` succeeds.
+| ID | Change | Where |
+|---|---|---|
+| SEC-10 | **Server-side role rules** for `PATCH /api/projects/{id}` (`Services/WorkflowWriteGuard.cs`): each role may set only the DAO stages its view sets (ST, SM, CE, SB; SOR/TP/others none); publish/sign/commission and bids/awards are SM-only; market creation SM; contract fields by signatory (`signedByST` ST, `budgetApproved` SB, the rest SM); Admin unrestricted. Only *changes* are checked. A stage change with no history entry now writes a `STAGE_CHANGED` one. Refusals are 403 `WORKFLOW_PERMISSION_DENIED`. | SIGAO-API |
+| SEC-08 variant | Project-master **creation** requires a division in the caller's scope | SIGAO-API |
+| Token storage | The JWT now lives only in an **HttpOnly, SameSite=Strict** cookie set by the server (`/api/auth/login`, cleared by `/api/auth/logout`); the page holds an unsigned placeholder with the same expiry, and `src/middleware.ts` replaces any `Authorization` header on `/api/*` with the cookie's token | SIGAO-3 |
+| DEP-01 | `overrides` for the PostCSS copy bundled in Next 15 and for `uuid` under `exceljs`; `npm audit --omit=dev`: **0 critical, 0 high**, 8 moderate | SIGAO-3 |
+
+**How SEC-10's rules were derived (please review):** from the stage each role view sets (`*-dao-view.tsx`) and from the
+role performing each step in `ProjectWorkflowTests.A_DAO_from_draft_to_execution`. With the guard on, all 22 role steps
+of that walk, draft → contracting → every contract signature, still return 204 (the walk's later steps and its
+snapshots fail on the pre-existing date issue, below). The rules are a table at the top of `WorkflowWriteGuard.cs`;
+the product owner should confirm it, especially `ST → EXECUTION/RECEPTION/LIQUIDATION/CLOSED`, which come from the
+ST view and are not exercised by any test. Not covered: a role editing DAO text fields, lots in a later stage, or
+`execution`/`payment` data (not persisted by this endpoint).
+
+**Token storage, verified end to end** (real API + Next production build, throwaway database): login returns the user
+and a placeholder; the JWT is in a `HttpOnly; SameSite=strict` cookie and appears nowhere in the response body; calls
+with the cookie alone return 200; no cookie → 401; a placeholder or forged `Authorization` header is ignored; logout
+expires the cookie. Deployment notes:
+- People already signed in keep their old JS-readable cookie and localStorage token until they log in again. Rotating
+  `Jwt__SecretKey` (SEC-02) logs everyone out, which also fixes that.
+- The cookie is `Secure` when the request is HTTPS (or `X-Forwarded-Proto: https`); on plain HTTP it is not.
+- **Rate limiting is per client IP taken from `X-Forwarded-For`.** Next sets that header from the socket address but
+  passes a client-supplied one through unchanged, so a client reaching Next directly can spoof it and dodge the limit.
+  Put a reverse proxy that overwrites `X-Forwarded-For` in front of Next, or treat the limit as best effort. Account
+  lockout (5 failures) still protects each account.
+
+**Still open / accepted:**
+- 8 moderate npm advisories in `exceljs`'s `archiver`/`glob`/`minimatch` chain (write-only zip handling; the audit's fix
+  is a breaking downgrade) and the `next` range flag.
+- The 5 backend tests that fail on the untouched baseline: the R16 date check (commit `1ef8368`) made server-clock
+  "today" the earliest allowed action date, and those tests use fixed April 2026 dates. Fix the dates in
+  `ProjectApi.History` and re-verify the snapshots deliberately; I did not re-accept them.
+
+Tests: SIGAO-API 69 pass, 5 baseline failures; SIGAO-3 610 pass; `next build` succeeds.
 
 ## 1. Summary
 

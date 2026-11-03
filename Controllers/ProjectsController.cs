@@ -650,6 +650,10 @@ namespace sigao.api.Controllers
             {
                 return Conflict(ex.Message);
             }
+            catch (sigao.api.Services.WorkflowPermissionException ex)
+            {
+                return StatusCode(403, new { error = new { code = "WORKFLOW_PERMISSION_DENIED", message = ex.Message } });
+            }
             catch (ArgumentException ex)
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";

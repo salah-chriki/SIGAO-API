@@ -117,6 +117,10 @@ namespace sigao.api.Controllers
         {
             try
             {
+                // A master is created in a division the caller has access to, not in any division (audit)
+                if (string.IsNullOrEmpty(projectMaster.DivisionId) && User.FindFirst(ClaimTypes.Role)?.Value != "Admin")
+                    return BadRequest("A division is required");
+                if (await DivisionOutOfScopeAsync(projectMaster.DivisionId)) return Forbid();
                 var projectMasterDto = await _projectMasterService.CreateAsync(projectMaster);
                 return CreatedAtAction(nameof(Get), new { id = projectMasterDto.Id }, projectMasterDto);
             }
