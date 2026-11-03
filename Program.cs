@@ -1,7 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
@@ -72,6 +71,11 @@ var jwtSettings = builder.Configuration.GetSection("Jwt");
 var secretKey =
     jwtSettings["SecretKey"]
     ?? throw new InvalidOperationException("JWT SecretKey is not configured");
+// The key in appsettings.json is public (it is in the repository): anyone holding it can mint an Admin token.
+// Outside Development and the test host, the real key must come from the environment (Jwt__SecretKey) (audit SEC-02).
+if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing")
+    && (secretKey == "your-256-bit-secret-key-here-change-in-production-environment-for-security" || secretKey.Length < 32))
+    throw new InvalidOperationException("Jwt:SecretKey is the committed placeholder or shorter than 32 characters; set Jwt__SecretKey for this environment.");
 
 builder
     .Services.AddAuthentication(options =>
@@ -102,15 +106,20 @@ builder
                     .LogWarning("JWT Authentication failed: {Error}", context.Exception.Message);
                 return Task.CompletedTask;
             },
-            OnTokenValidated = context =>
+            OnTokenValidated = async context =>
             {
+                // A token outlives a deactivation or deletion by up to Jwt:ExpirationHours: check the account is
+                // still active on every request (one primary-key lookup) (audit SEC-11)
+                var userId = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                if (userId == null || !await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.IsActive))
+                {
+                    context.Fail("The account is inactive or no longer exists");
+                    return;
+                }
                 context
                     .HttpContext.RequestServices.GetRequiredService<ILogger<Program>>()
-                    .LogDebug(
-                        "JWT Token validated for user: {UserId}",
-                        context.Principal?.FindFirst("sub")?.Value
-                    );
-                return Task.CompletedTask;
+                    .LogDebug("JWT Token validated for user: {UserId}", userId);
             },
         };
     });
@@ -192,23 +201,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Configure static file serving for uploaded documents
-var documentOptions = builder.Configuration.GetSection("DocumentManagement").Get<sigao.api.Models.DocumentManagementOptions>();
-var storagePath = documentOptions?.StoragePath ?? builder.Configuration.GetSection("FileStorage")["StoragePath"];
-
-if (!string.IsNullOrEmpty(storagePath))
-{
-    var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), storagePath);
-    Directory.CreateDirectory(uploadsPath); // Ensure directory exists
-    
-    app.UseStaticFiles(new StaticFileOptions
-    {
-        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsPath),
-        RequestPath = "/uploads/documents"
-    });
-    
-    app.Logger.LogInformation("Static file serving configured for uploads at: {UploadsPath} -> /uploads/documents", uploadsPath);
-}
+// Uploaded documents are not served as static files: that bypassed authentication and every permission check.
+// They are read through GET /api/documents/{id}/download, which applies both (audit SEC-03).
 
 app.UseCors(policy => policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 

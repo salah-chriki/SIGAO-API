@@ -61,8 +61,13 @@ namespace sigao.api.Controllers
                     projects = await _projectService.GetAllAsync(currentUserId ?? "");
                 }
 
-                var users = await _userService.GetAllAsync();
-                var notifications = await _notificationService.GetAllAsync();
+                // The same scope as GET /api/users and GET /api/notifications/my-notifications (audit SEC-07)
+                var users = currentUserRole == "Admin"
+                    ? await _userService.GetAllAsync()
+                    : await _userService.GetAllWithDetailsByUserAccessAsync(currentUserId ?? "");
+                var notifications = currentUserRole == "Admin"
+                    ? await _notificationService.GetAllAsync()
+                    : await _notificationService.GetByUserWithProjectAccessAsync(currentUserId ?? "");
 
                 // Return a flat array combining all data
                 var allData = new List<object>();

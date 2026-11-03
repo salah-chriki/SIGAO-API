@@ -315,7 +315,8 @@ namespace sigao.api.Repositories
             int offset,
             int limit,
             string sortBy,
-            string sortOrder)
+            string sortOrder,
+            IReadOnlyCollection<string>? withinProjectIds = null)
         {
             try
             {
@@ -323,6 +324,13 @@ namespace sigao.api.Repositories
                     searchTerm, category, projectId, userId);
 
                 var query = _dbSet.AsQueryable();
+
+                // The caller's project scope (null: unrestricted); a document hangs off a project or its DAO
+                if (withinProjectIds != null)
+                {
+                    query = query.Where(d => withinProjectIds.Contains(d.DocumentableId)
+                        || _context.Daos.Any(x => x.Id == d.DocumentableId && withinProjectIds.Contains(x.ProjectId)));
+                }
 
                 // Apply search term filter
                 if (!string.IsNullOrWhiteSpace(searchTerm))

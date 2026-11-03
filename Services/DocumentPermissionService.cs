@@ -51,13 +51,22 @@ namespace sigao.api.Services
                 _logger.LogDebug("Checking read permission for document {DocumentId} and user {UserId}",
                     documentId, userId);
 
-                // All users can download/read documents regardless of ownership
-                // Check if document exists
+                // Any user may read a document regardless of ownership, within their project scope (audit SEC-05)
                 var document = await _documentRepository.GetByIdAsync(documentId);
                 if (document == null)
                 {
                     _logger.LogWarning("Document {DocumentId} not found", documentId);
                     return false;
+                }
+
+                if (!await IsAdminUserAsync(userId))
+                {
+                    var projectId = await _projectRepository.ResolveProjectIdAsync(document.DocumentableId);
+                    if (projectId == null || !(await _projectRepository.GetAccessibleProjectIdsAsync(userId)).Contains(projectId))
+                    {
+                        _logger.LogWarning("User {UserId} denied read access to document {DocumentId} outside their project scope", userId, documentId);
+                        return false;
+                    }
                 }
 
                 _logger.LogDebug("User {UserId} granted read access to document {DocumentId}", userId, documentId);

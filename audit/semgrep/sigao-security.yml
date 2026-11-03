@@ -1,0 +1,70 @@
+# Security audit 2026-11: one rule per bug pattern behind the confirmed findings.
+# Run: semgrep scan --config audit/semgrep/sigao-security.yml --metrics=off .
+# Not executed by the auditor (Semgrep was not installed); audit/variants.py enumerates the same pattern for rule 1.
+rules:
+  # SEC-05/06/07/08/09: an action on a project-owned resource reaches a service with a client-chosen id and no
+  # scope, ownership or role check on the way.
+  - id: sigao-action-without-object-authorization
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      Action '$ACTION' takes '$ID' from the request and has no scope/ownership/role check
+      (DenyUnlessInScopeAsync, DenyUnlessOwnAsync, InScopeAsync, [RequireRole]). Check who may use this resource.
+    paths:
+      include: [Controllers/]
+    patterns:
+      - pattern: |
+          public async $RET $ACTION(..., string $ID, ...) { ... }
+      - metavariable-regex:
+          metavariable: $ID
+          regex: (?i)^(id|.*Id)$
+      - pattern-not: |
+          [RequireRole(...)]
+          public async $RET $ACTION(...) { ... }
+      - pattern-not: |
+          public async $RET $ACTION(...) { ... DenyUnlessInScopeAsync(...); ... }
+      - pattern-not: |
+          public async $RET $ACTION(...) { ... DenyUnlessOwnAsync(...); ... }
+      - pattern-not: |
+          public async $RET $ACTION(...) { ... InScopeAsync(...); ... }
+      - pattern-not: |
+          public async $RET $ACTION(...) { ... if ($CUR != $ID && $ROLE != "Admin") { ... } ... }
+
+  # SEC-01: credential state on an entity that controllers serialize.
+  - id: sigao-credential-field-serialized
+    languages: [csharp]
+    severity: ERROR
+    message: Credential-like property '$P' on a model is serialized unless it carries [JsonIgnore].
+    paths:
+      include: [Models/]
+    patterns:
+      - pattern: public $T $P { get; set; }
+      - metavariable-regex:
+          metavariable: $P
+          regex: (?i)(password|secret|token|apikey|hash)
+      - pattern-not: |
+          [JsonIgnore]
+          public $T $P { get; set; }
+
+  # SEC-04: a request value reaches a filesystem path. Path.Combine follows ".." and drops its first argument
+  # when a later one is rooted.
+  - id: sigao-request-value-in-file-path
+    languages: [csharp]
+    severity: ERROR
+    message: A value from the request reaches a filesystem path; resolve it and check it stays under the storage root.
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              public async $RET $ACTION(..., [FromForm] $REQ $R, ...) { ... }
+          - pattern: $R.$FIELD
+      - patterns:
+          - pattern-inside: |
+              public async $RET $ACTION(..., string $P, ...) { ... }
+          - pattern: $P
+    pattern-sinks:
+      - pattern: Path.Combine(...)
+      - pattern: new FileStream(...)
+      - pattern: $FS.StoreFileAsync($F, $DIR)
+    pattern-sanitizers:
+      - pattern: DenyUnlessInScopeAsync(...)

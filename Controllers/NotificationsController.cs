@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
+using sigao.api.Attributes;
+using sigao.api.Utilities;
 
 namespace sigao.api.Controllers
 {
@@ -12,13 +14,25 @@ namespace sigao.api.Controllers
     public class NotificationsController : ControllerBase
     {
         private readonly INotificationService _notificationService;
+        private readonly IProjectService _projectService;
 
-        public NotificationsController(INotificationService notificationService)
+        public NotificationsController(INotificationService notificationService, IProjectService projectService)
         {
             _notificationService = notificationService;
+            _projectService = projectService;
+        }
+
+        // A notification is its recipient's (or an Admin's): anyone else gets the 404 an unknown id gets (audit SEC-06)
+        private async Task<IActionResult?> DenyUnlessOwnAsync(string id)
+        {
+            var notification = await _notificationService.GetByIdAsync(id);
+            if (notification == null || (!User.IsAdmin() && notification.UserId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value))
+                return NotFound();
+            return null;
         }
 
         [HttpGet]
+        [RequireRole("Admin")]
         public async Task<IActionResult> GetAll([FromQuery] string? userId)
         {
             try
@@ -37,8 +51,8 @@ namespace sigao.api.Controllers
         {
             try
             {
-                var notification = await _notificationService.GetByIdAsync(id);
-                return notification == null ? NotFound() : Ok(notification);
+                if (await DenyUnlessOwnAsync(id) is { } denied) return denied;
+                return Ok(await _notificationService.GetByIdAsync(id));
             }
             catch (Exception ex)
             {
@@ -137,8 +151,10 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await this.DenyUnlessInScopeAsync(_projectService, projectId) is { } denied) return denied;
                 var notifications = await _notificationService.GetByProjectAsync(projectId);
-                return Ok(notifications);
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                return Ok(User.IsAdmin() ? notifications : notifications.Where(n => n.UserId == currentUserId));
             }
             catch (Exception ex)
             {
@@ -151,6 +167,9 @@ namespace sigao.api.Controllers
         {
             try
             {
+                // The sender is the caller, and only about a project in their scope (audit SEC-06)
+                if (await this.DenyUnlessInScopeAsync(_projectService, notificationDto.ProjectId) is { } denied) return denied;
+                notificationDto.ActorId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
                 var created = await _notificationService.CreateAsync(notificationDto);
                 return Ok(created);
             }
@@ -169,6 +188,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessOwnAsync(id) is { } denied) return denied;
                 await _notificationService.UpdateAsync(id, notification);
                 return NoContent();
             }
@@ -191,6 +211,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessOwnAsync(id) is { } denied) return denied;
                 await _notificationService.MarkAsReadAsync(id);
                 return NoContent();
             }
@@ -252,6 +273,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await DenyUnlessOwnAsync(id) is { } denied) return denied;
                 await _notificationService.DeleteAsync(id);
                 return NoContent();
             }

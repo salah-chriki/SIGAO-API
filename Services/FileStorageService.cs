@@ -34,8 +34,21 @@ namespace sigao.api.Services
                 var uniqueFileName = GenerateUniqueFileName(file.FileName);
                 _logger.LogDebug("Generated unique filename: {UniqueFileName} for original: {OriginalFileName}", uniqueFileName, file.FileName);
 
-                // Create directory path with error handling
+                // Create directory path with error handling. The folder comes from the request (the DAO id): it must
+                // stay inside the storage root, as Path.Combine follows "..", and drops the root for a rooted path (audit SEC-04)
                 var directoryPath = Path.Combine(_options.StoragePath, directory);
+                var storageRoot = Path.GetFullPath(_options.StoragePath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (string.IsNullOrWhiteSpace(directory) || Path.IsPathRooted(directory)
+                    || !Path.GetFullPath(directoryPath).TrimEnd(Path.DirectorySeparatorChar).Equals(storageRoot + directory.Trim('/', '\\').Replace('/', Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogWarning("Rejected storage folder {Directory} outside the storage root", directory);
+                    return new FileStorageResult
+                    {
+                        Success = false,
+                        ErrorMessage = "Invalid storage folder",
+                        ErrorCode = "INVALID_STORAGE_FOLDER"
+                    };
+                }
                 try
                 {
                     Directory.CreateDirectory(directoryPath);

@@ -388,6 +388,16 @@ namespace sigao.api.Repositories
             return (await query.Select(p => p.Id).ToListAsync()).ToHashSet();
         }
 
+        // The project an id belongs to: a project id, its DAO's id (documents use either as DocumentableId) or one
+        // of its markets' ids. Null when it is none of these, so scope checks have one owner to test.
+        public async Task<string?> ResolveProjectIdAsync(string projectDaoOrMarketId)
+        {
+            if (await _dbSet.AnyAsync(p => p.Id == projectDaoOrMarketId))
+                return projectDaoOrMarketId;
+            return await _context.Daos.Where(d => d.Id == projectDaoOrMarketId).Select(d => d.ProjectId).FirstOrDefaultAsync()
+                ?? await _context.Lots.Where(l => l.MarketId == projectDaoOrMarketId && l.Dao != null).Select(l => l.Dao!.ProjectId).FirstOrDefaultAsync();
+        }
+
         // Tracks the DAOs of these projects so EF fixes up Project.Dao on projects already tracked in this
         // context. Mappers read Project.Dao.Title through notifications and history entries whose queries
         // don't include it; the full project graph load used to provide it as a side effect.

@@ -35,7 +35,8 @@ namespace sigao.api.Interfaces
             int offset,
             int limit,
             string sortBy,
-            string sortOrder);
+            string sortOrder,
+            IReadOnlyCollection<string>? withinProjectIds = null);
 
         // Bulk operation methods
         Task<IEnumerable<Document>> GetDocumentsByIdsAsync(IEnumerable<string> documentIds);

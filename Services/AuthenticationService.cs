@@ -492,8 +492,8 @@ namespace sigao.api.Services
                 // Set token expiration (1 hour from now)
                 var tokenExpiry = DateTime.UtcNow.AddHours(1);
 
-                // Update user with reset token
-                user.PasswordResetToken = resetToken;
+                // Update user with reset token; only its hash is stored, the e-mail carries the token (audit SEC-01)
+                user.PasswordResetToken = HashResetToken(resetToken);
                 user.PasswordResetTokenExpiry = tokenExpiry;
                 user.UpdatedAt = DateTime.UtcNow;
 
@@ -528,10 +528,9 @@ namespace sigao.api.Services
                     throw new ArgumentException("New password does not meet complexity requirements");
                 }
 
-                // Find user by reset token
-                // Note: This is a simplified approach. In a production environment, you might want to use a separate table for tokens.
-                var user = await _userRepository.GetAllAsync();
-                var targetUser = user.FirstOrDefault(u => u.PasswordResetToken == token);
+                // Find user by reset token (stored hashed)
+                var tokenHash = HashResetToken(token ?? string.Empty);
+                var targetUser = (await _userRepository.FindAsync(u => u.PasswordResetToken == tokenHash)).FirstOrDefault();
 
                 if (targetUser == null)
                 {
@@ -595,6 +594,9 @@ namespace sigao.api.Services
             }
             return Convert.ToBase64String(tokenBytes);
         }
+
+        private static string HashResetToken(string token) =>
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
 
         private bool IsAccountLocked(User user)
         {

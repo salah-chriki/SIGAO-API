@@ -135,6 +135,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [RequireRole("Admin")] // dropped in d24f867 (audit SEC-08)
         public async Task<IActionResult> Delete(string id)
         {
             try

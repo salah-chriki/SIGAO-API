@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Mappers;
+using sigao.api.Utilities;
 
 namespace sigao.api.Controllers
 {
@@ -12,10 +13,12 @@ namespace sigao.api.Controllers
     public class MarketsController : ControllerBase
     {
         private readonly IMarketService _marketService;
+        private readonly IProjectService _projectService;
         private readonly ILogger<MarketsController> _logger;
 
-        public MarketsController(IMarketService marketService, ILogger<MarketsController> logger)
+        public MarketsController(IMarketService marketService, IProjectService projectService, ILogger<MarketsController> logger)
         {
+            _projectService = projectService;
             _marketService = marketService;
             _logger = logger;
         }
@@ -28,6 +31,8 @@ namespace sigao.api.Controllers
         {
             try
             {
+                // Markets carry the awardee and the amounts: the project's scope applies (audit SEC-09)
+                if (await this.DenyUnlessInScopeAsync(_projectService, projectId) is IActionResult denied) return (ActionResult)denied;
                 var markets = await _marketService.GetMarketsForProjectAsync(projectId);
                 var marketDtos = markets.Select(ProjectMapper.ToMarketDto);
                 return Ok(marketDtos);
@@ -47,6 +52,7 @@ namespace sigao.api.Controllers
         {
             try
             {
+                if (await this.DenyUnlessInScopeAsync(_projectService, id) is IActionResult denied) return (ActionResult)denied;
                 var market = await _marketService.GetByIdAsync(id);
                 if (market == null)
                 {
@@ -72,6 +78,7 @@ namespace sigao.api.Controllers
             try
             {
                 _logger.LogInformation("Creating markets for project {ProjectId}", projectId);
+                if (await this.DenyUnlessInScopeAsync(_projectService, projectId) is IActionResult denied) return (ActionResult)denied;
                 var markets = await _marketService.CreateMarketsForProjectAsync(projectId);
 
                 var marketDtos = markets.Select(ProjectMapper.ToMarketDto);

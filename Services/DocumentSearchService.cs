@@ -26,7 +26,7 @@ namespace sigao.api.Services
         /// <param name="request">Search request with filters and pagination</param>
         /// <param name="userId">ID of the user performing the search</param>
         /// <returns>Search results with documents and pagination info</returns>
-        public async Task<DocumentSearchResult> SearchDocumentsAsync(DocumentSearchRequest request, string userId)
+        public async Task<DocumentSearchResult> SearchDocumentsAsync(DocumentSearchRequest request, string userId, IReadOnlyCollection<string>? withinProjectIds)
         {
             if (request == null)
             {
@@ -52,7 +52,8 @@ namespace sigao.api.Services
                     offset: request.Offset,
                     limit: request.Limit,
                     sortBy: request.SortBy,
-                    sortOrder: request.SortOrder
+                    sortOrder: request.SortOrder,
+                    withinProjectIds: withinProjectIds
                 );
 
                 // Convert documents to DTOs

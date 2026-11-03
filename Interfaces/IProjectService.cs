@@ -11,6 +11,8 @@ namespace sigao.api.Interfaces
         Task<bool> ExistsAsync(string id);
         /// <summary>The ids of the projects a non-admin user may access (their direction/division access rows).</summary>
         Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId);
+        /// <summary>The project a project, DAO or market id belongs to; null when there is none.</summary>
+        Task<string?> ResolveProjectIdAsync(string projectDaoOrMarketId);
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
         Task UpdateAsync(string id, ProjectDto projectDto, string? currentUserId);

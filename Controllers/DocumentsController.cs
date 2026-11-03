@@ -23,6 +23,7 @@ namespace sigao.api.Controllers
         private readonly IDocumentRepository _documentRepository;
         private readonly IDocumentService _documentService;
         private readonly IFileStorageService _fileStorageService;
+        private readonly IProjectService _projectService;
         private readonly ILogger<DocumentsController> _logger;
 
         public DocumentsController(
@@ -32,6 +33,7 @@ namespace sigao.api.Controllers
             IDocumentRepository documentRepository,
             IDocumentService documentService,
             IFileStorageService fileStorageService,
+            IProjectService projectService,
             ILogger<DocumentsController> logger)
         {
             _documentManagementService = documentManagementService;
@@ -40,6 +42,7 @@ namespace sigao.api.Controllers
             _documentRepository = documentRepository;
             _documentService = documentService;
             _fileStorageService = fileStorageService;
+            _projectService = projectService;
             _logger = logger;
         }
 
@@ -76,6 +79,12 @@ namespace sigao.api.Controllers
 
                 _logger.LogInformation("User {UserId} uploading document: {DocumentName} ({FileSize} bytes) for DAO {DaoId}",
                     currentUserId, request.Name, request.File.Length, request.DaoId);
+
+                // DaoId names the storage folder too: only an existing project or DAO in the caller's scope (audit SEC-04, SEC-05)
+                if (await this.DenyUnlessInScopeAsync(_projectService, request.DaoId) is { } denied)
+                    return denied is NotFoundObjectResult
+                        ? BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "DaoId is not a known project or DAO" } })
+                        : denied;
 
                 // Store the file using FileStorageService with standardized path
                 var storageResult = await _fileStorageService.StoreFileAsync(request.File, request.DaoId);
@@ -249,7 +258,8 @@ namespace sigao.api.Controllers
                     return result.ErrorCode switch
                     {
                         "DOCUMENT_NOT_FOUND" => NotFound(new { error = new { code = result.ErrorCode, message = result.ErrorMessage } }),
-                        "PERMISSION_DENIED" => Forbid(),
+                        // GetDocumentForDownloadAsync reports a denied read as PERMISSION_ERROR
+                        "PERMISSION_DENIED" or "PERMISSION_ERROR" => Forbid(),
                         _ => StatusCode(500, new { error = new { code = result.ErrorCode, message = result.ErrorMessage } })
                     };
                 }
@@ -441,7 +451,7 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("User {UserId} searching documents with filters: Search={Search}, Category={Category}, ProjectId={ProjectId}, Limit={Limit}, Offset={Offset}",
                     currentUserId, request.Search, request.Category, request.ProjectId, request.Limit, request.Offset);
 
-                var result = await _documentSearchService.SearchDocumentsAsync(request, currentUserId);
+                var result = await _documentSearchService.SearchDocumentsAsync(request, currentUserId, await User.AccessibleProjectIdsAsync(_projectService));
 
                 _logger.LogInformation("Document search completed for user {UserId}. Found {TotalCount} documents, returning {DocumentCount} results",
                     currentUserId, result.Pagination.TotalCount, result.Documents.Count());
@@ -622,6 +632,8 @@ namespace sigao.api.Controllers
                 }
 
                 _logger.LogInformation("User {UserId} requesting documents for DAO {DaoId}", currentUserId, daoId);
+
+                if (await this.DenyUnlessInScopeAsync(_projectService, daoId) is { } denied) return denied;
 
                 var documents = await _documentService.GetByDaoIdAsync(daoId);
                 var dtoList = DocumentMapper.ToDtos(documents);
