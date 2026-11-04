@@ -169,7 +169,7 @@ public class ProjectWorkflowTests(ApiFixture fixture)
             m["contract"]!["osNotificationDate"] = "2026-04-20";
             m["contract"]!["osEffectiveDate"] = "2026-04-21";
             m["execution"] = new JsonObject { ["status"] = "En cours" }; // sent by the view, not part of MarketDto
-        }, ProjectApi.History("SERVICE_ORDER_ISSUED", "EXECUTION", Seed.Sm, actionDate: "2026-04-20"));
+        }, ProjectApi.History("SERVICE_ORDER_ISSUED", "EXECUTION", Seed.Sm));
 
         await Verify(walk.Steps.ToJsonString(Json.Web), "json");
     }

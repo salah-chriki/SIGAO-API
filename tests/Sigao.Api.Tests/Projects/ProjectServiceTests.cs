@@ -96,7 +96,8 @@ public class ProjectServiceTests(ApiFixture fixture)
                 markets.Add(new JsonObject
                 {
                     ["id"] = "",
-                    ["reference"] = $"M-00{i + 1}/2026",
+                    // distinct from the walk's M-001/2026: market references are unique across the shared test database (audit R17)
+                    ["reference"] = $"M-PA{i + 1}/2026",
                     ["stage"] = "CONTRACTING",
                     ["lots"] = new JsonArray(new JsonObject { ["id"] = lots[i]!["id"]!.DeepClone() }),
                     ["contract"] = new JsonObject { ["content"] = "", ["signedByST"] = i == 0, ["budgetApproved"] = i == 0 ? true : null },

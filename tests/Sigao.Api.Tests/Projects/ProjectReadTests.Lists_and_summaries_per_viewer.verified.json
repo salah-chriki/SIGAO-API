@@ -59,7 +59,7 @@
           "history": [
             {
               "id": "id_6",
-              "timestamp": "2026-02-01T08:00:00",
+              "timestamp": "<now>",
               "userId": "user-st",
               "userName": "ST user-st",
               "role": "ST",
@@ -133,7 +133,7 @@
           "history": [
             {
               "id": "id_10",
-              "timestamp": "2026-02-01T08:00:00",
+              "timestamp": "<now>",
               "userId": "user-st-b",
               "userName": "ST user-st-b",
               "role": "ST",
@@ -701,7 +701,7 @@
           "history": [
             {
               "id": "id_6",
-              "timestamp": "2026-02-01T08:00:00",
+              "timestamp": "<now>",
               "userId": "user-st",
               "userName": "ST user-st",
               "role": "ST",
@@ -1137,7 +1137,7 @@
           "history": [
             {
               "id": "id_6",
-              "timestamp": "2026-02-01T08:00:00",
+              "timestamp": "<now>",
               "userId": "user-st",
               "userName": "ST user-st",
               "role": "ST",
@@ -1537,7 +1537,7 @@
           "history": [
             {
               "id": "id_10",
-              "timestamp": "2026-02-01T08:00:00",
+              "timestamp": "<now>",
               "userId": "user-st-b",
               "userName": "ST user-st-b",
               "role": "ST",

@@ -176,12 +176,12 @@
     }
   },
   "DELETE /{id}/history?stage=ELABORATION (dev-only)": {
-    "status": "404 NotFound",
+    "status": "403 Forbidden",
     "body": {
-      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
-      "title": "Not Found",
-      "status": 404,
-      "traceId": "<trace>"
+      "error": {
+        "code": "INSUFFICIENT_PERMISSIONS",
+        "message": "Access denied. Required role(s): Admin. Current role: ST"
+      }
     }
   },
   "DELETE by an ST of direction B": {
@@ -251,7 +251,7 @@
       "history": [
         {
           "id": "id_13",
-          "timestamp": "2026-02-01T08:00:00",
+          "timestamp": "<now>",
           "userId": "user-st",
           "userName": "ST user-st",
           "role": "ST",

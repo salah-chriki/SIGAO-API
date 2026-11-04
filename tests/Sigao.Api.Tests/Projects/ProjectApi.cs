@@ -54,13 +54,20 @@ public static class ProjectApi
         if ((int)response.StatusCode >= 300) throw new InvalidOperationException($"PATCH {id}: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
     }
 
+    /// <summary>
+    /// Today's date, the default action date. The server stamps creation with its own clock and refuses an action
+    /// dated before the latest one recorded (audit R16), so a fixed calendar date stops working once it is in the past.
+    /// Snapshot turns dates within a day of the run into &lt;now&gt;.
+    /// </summary>
+    public static string Today => DateTime.Now.ToString("yyyy-MM-dd");
+
     /// <summary>One history entry, the way the views build it (they send only the new entries)</summary>
-    public static JsonArray History(string action, string stage, string userId, string actionDate = "2026-04-15", string? details = null, string? marketId = null)
+    public static JsonArray History(string action, string stage, string userId, string? actionDate = null, string? details = null, string? marketId = null)
     {
         var entry = new JsonObject
         {
-            ["timestamp"] = "2026-04-15T10:00:00.000Z",
-            ["actionDate"] = actionDate,
+            ["timestamp"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+            ["actionDate"] = actionDate ?? Today,
             ["userId"] = userId,
             ["action"] = action,
             ["stage"] = stage,

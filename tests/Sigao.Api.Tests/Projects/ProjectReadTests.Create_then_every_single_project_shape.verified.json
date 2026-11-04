@@ -57,7 +57,7 @@
       "history": [
         {
           "id": "id_5",
-          "timestamp": "2026-02-01T08:00:00Z",
+          "timestamp": "<now>",
           "userId": "user-st",
           "userName": "ST user-st",
           "role": "ST",
@@ -135,7 +135,7 @@
       "history": [
         {
           "id": "id_5",
-          "timestamp": "2026-02-01T08:00:00",
+          "timestamp": "<now>",
           "userId": "user-st",
           "userName": "ST user-st",
           "role": "ST",
@@ -212,7 +212,7 @@
       "history": [
         {
           "id": "id_5",
-          "timestamp": "2026-02-01T08:00:00",
+          "timestamp": "<now>",
           "userId": "user-st",
           "userName": "ST user-st",
           "role": "ST",
@@ -289,7 +289,7 @@
       "history": [
         {
           "id": "id_5",
-          "timestamp": "2026-02-01T08:00:00",
+          "timestamp": "<now>",
           "userId": "user-st",
           "userName": "ST user-st",
           "role": "ST",
@@ -358,7 +358,6 @@
                 {
                   "fullName": "ST user-st",
                   "email": "user-st@sigao.test",
-                  "passwordHash": "x",
                   "role": "ST",
                   "isActive": true,
                   "directionId": "dir-a",
@@ -378,12 +377,8 @@
                   "projectAccesses": [],
                   "permissions": [],
                   "lastLoginAt": null,
-                  "failedLoginAttempts": 0,
-                  "lockedUntil": null,
                   "passwordLastChangedAt": null,
                   "forcePasswordChange": false,
-                  "passwordResetToken": null,
-                  "passwordResetTokenExpiry": null,
                   "id": "user-st",
                   "createdAt": "2026-01-01T00:00:00",
                   "updatedAt": "2026-01-01T00:00:00"
@@ -409,7 +404,6 @@
           "initiator": {
             "fullName": "ST user-st",
             "email": "user-st@sigao.test",
-            "passwordHash": "x",
             "role": "ST",
             "isActive": true,
             "directionId": "dir-a",
@@ -463,12 +457,8 @@
             "projectAccesses": [],
             "permissions": [],
             "lastLoginAt": null,
-            "failedLoginAttempts": 0,
-            "lockedUntil": null,
             "passwordLastChangedAt": null,
             "forcePasswordChange": false,
-            "passwordResetToken": null,
-            "passwordResetTokenExpiry": null,
             "id": "user-st",
             "createdAt": "2026-01-01T00:00:00",
             "updatedAt": "2026-01-01T00:00:00"
@@ -489,7 +479,6 @@
                   {
                     "fullName": "ST user-st",
                     "email": "user-st@sigao.test",
-                    "passwordHash": "x",
                     "role": "ST",
                     "isActive": true,
                     "directionId": "dir-a",
@@ -499,12 +488,8 @@
                     "projectAccesses": [],
                     "permissions": [],
                     "lastLoginAt": null,
-                    "failedLoginAttempts": 0,
-                    "lockedUntil": null,
                     "passwordLastChangedAt": null,
                     "forcePasswordChange": false,
-                    "passwordResetToken": null,
-                    "passwordResetTokenExpiry": null,
                     "id": "user-st",
                     "createdAt": "2026-01-01T00:00:00",
                     "updatedAt": "2026-01-01T00:00:00"
@@ -540,7 +525,6 @@
               {
                 "fullName": "ST user-st",
                 "email": "user-st@sigao.test",
-                "passwordHash": "x",
                 "role": "ST",
                 "isActive": true,
                 "directionId": "dir-a",
@@ -560,12 +544,8 @@
                 "projectAccesses": [],
                 "permissions": [],
                 "lastLoginAt": null,
-                "failedLoginAttempts": 0,
-                "lockedUntil": null,
                 "passwordLastChangedAt": null,
                 "forcePasswordChange": false,
-                "passwordResetToken": null,
-                "passwordResetTokenExpiry": null,
                 "id": "user-st",
                 "createdAt": "2026-01-01T00:00:00",
                 "updatedAt": "2026-01-01T00:00:00"
@@ -578,14 +558,13 @@
           "dao": null,
           "history": [
             {
-              "timestamp": "2026-02-01T08:00:00",
+              "timestamp": "<now>",
               "projectId": "id_1",
               "project": null,
               "userId": "user-st",
               "user": {
                 "fullName": "ST user-st",
                 "email": "user-st@sigao.test",
-                "passwordHash": "x",
                 "role": "ST",
                 "isActive": true,
                 "directionId": "dir-a",
@@ -639,12 +618,8 @@
                 "projectAccesses": [],
                 "permissions": [],
                 "lastLoginAt": null,
-                "failedLoginAttempts": 0,
-                "lockedUntil": null,
                 "passwordLastChangedAt": null,
                 "forcePasswordChange": false,
-                "passwordResetToken": null,
-                "passwordResetTokenExpiry": null,
                 "id": "user-st",
                 "createdAt": "2026-01-01T00:00:00",
                 "updatedAt": "2026-01-01T00:00:00"
@@ -708,7 +683,7 @@
       "payment": null,
       "history": [
         {
-          "timestamp": "2026-02-01T08:00:00",
+          "timestamp": "<now>",
           "projectId": "id_1",
           "project": {
             "projectMasterId": "pm-1",
@@ -737,7 +712,6 @@
                   {
                     "fullName": "ST user-st",
                     "email": "user-st@sigao.test",
-                    "passwordHash": "x",
                     "role": "ST",
                     "isActive": true,
                     "directionId": "dir-a",
@@ -757,12 +731,8 @@
                     "projectAccesses": [],
                     "permissions": [],
                     "lastLoginAt": null,
-                    "failedLoginAttempts": 0,
-                    "lockedUntil": null,
                     "passwordLastChangedAt": null,
                     "forcePasswordChange": false,
-                    "passwordResetToken": null,
-                    "passwordResetTokenExpiry": null,
                     "id": "user-st",
                     "createdAt": "2026-01-01T00:00:00",
                     "updatedAt": "2026-01-01T00:00:00"
@@ -788,7 +758,6 @@
             "initiator": {
               "fullName": "ST user-st",
               "email": "user-st@sigao.test",
-              "passwordHash": "x",
               "role": "ST",
               "isActive": true,
               "directionId": "dir-a",
@@ -842,12 +811,8 @@
               "projectAccesses": [],
               "permissions": [],
               "lastLoginAt": null,
-              "failedLoginAttempts": 0,
-              "lockedUntil": null,
               "passwordLastChangedAt": null,
               "forcePasswordChange": false,
-              "passwordResetToken": null,
-              "passwordResetTokenExpiry": null,
               "id": "user-st",
               "createdAt": "2026-01-01T00:00:00",
               "updatedAt": "2026-01-01T00:00:00"
@@ -868,7 +833,6 @@
                     {
                       "fullName": "ST user-st",
                       "email": "user-st@sigao.test",
-                      "passwordHash": "x",
                       "role": "ST",
                       "isActive": true,
                       "directionId": "dir-a",
@@ -878,12 +842,8 @@
                       "projectAccesses": [],
                       "permissions": [],
                       "lastLoginAt": null,
-                      "failedLoginAttempts": 0,
-                      "lockedUntil": null,
                       "passwordLastChangedAt": null,
                       "forcePasswordChange": false,
-                      "passwordResetToken": null,
-                      "passwordResetTokenExpiry": null,
                       "id": "user-st",
                       "createdAt": "2026-01-01T00:00:00",
                       "updatedAt": "2026-01-01T00:00:00"
@@ -919,7 +879,6 @@
                 {
                   "fullName": "ST user-st",
                   "email": "user-st@sigao.test",
-                  "passwordHash": "x",
                   "role": "ST",
                   "isActive": true,
                   "directionId": "dir-a",
@@ -939,12 +898,8 @@
                   "projectAccesses": [],
                   "permissions": [],
                   "lastLoginAt": null,
-                  "failedLoginAttempts": 0,
-                  "lockedUntil": null,
                   "passwordLastChangedAt": null,
                   "forcePasswordChange": false,
-                  "passwordResetToken": null,
-                  "passwordResetTokenExpiry": null,
                   "id": "user-st",
                   "createdAt": "2026-01-01T00:00:00",
                   "updatedAt": "2026-01-01T00:00:00"
@@ -1013,7 +968,6 @@
           "user": {
             "fullName": "ST user-st",
             "email": "user-st@sigao.test",
-            "passwordHash": "x",
             "role": "ST",
             "isActive": true,
             "directionId": "dir-a",
@@ -1067,12 +1021,8 @@
             "projectAccesses": [],
             "permissions": [],
             "lastLoginAt": null,
-            "failedLoginAttempts": 0,
-            "lockedUntil": null,
             "passwordLastChangedAt": null,
             "forcePasswordChange": false,
-            "passwordResetToken": null,
-            "passwordResetTokenExpiry": null,
             "id": "user-st",
             "createdAt": "2026-01-01T00:00:00",
             "updatedAt": "2026-01-01T00:00:00"
