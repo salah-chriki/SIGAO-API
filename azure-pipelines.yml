@@ -4,7 +4,8 @@
 # Stage Checks (every PR, Microsoft-hosted): API build + the layer rules (perf/scripts/check_api_layers.py).
 # Stage Perf (nightly + on demand, self-hosted Windows agent shaped like production: one box with SQL Server
 # Express, as in perf/PHASE0.md): rebuilds SIGAO_DB_PERF, starts the Release API and the SIGAO-3 production build,
-# then runs the contract/equivalence checks, the API latency budget (k6, 50 VUs) and the Lighthouse LCP budgets.
+# then runs the contract/equivalence checks, the API latency budget (k6, 50 VUs), the Lighthouse LCP and
+# accessibility budgets, and the e2e accessibility suite (axe, WCAG 2.1 AA).
 #
 # Prerequisites for the Perf stage:
 # - an agent pool "SIGAO-Perf" whose agent has SQL Server Express (instance .\SQLEXPRESS01 with SIGAO_DB_MULTI_LOT,
@@ -104,7 +105,37 @@ stages:
           - bash: npm run check:lighthouse -- "$(Build.ArtifactStagingDirectory)/lighthouse"
             workingDirectory: $(Pipeline.Workspace)/s/SIGAO-3
             env: { PERF_PASSWORD: $(PERF_PASSWORD) }
-            displayName: Lighthouse LCP budgets (/login, /daos, /dashboard)
+            displayName: Lighthouse budgets, LCP and accessibility score (/login, /daos, /dashboard, /dao/<id>)
+
+          # axe WCAG 2.1 AA on each role's pages with real data; fails on violations not in e2e/a11y-baseline.json.
+          # The perf users stand in for the e2e test users (one per role, same password as the Lighthouse step).
+          - bash: |
+              npx playwright install chromium
+              npm run test:a11y
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-3
+            env:
+              CI: 'true'
+              E2E_BASE_URL: http://localhost:3000
+              E2E_API_URL: http://localhost:5010/api
+              TEST_USER_ST_EMAIL: perf.st.0001@sigao.test
+              TEST_USER_SM_EMAIL: perf.sm.0017@sigao.test
+              TEST_USER_CE_EMAIL: perf.ce.0001@sigao.test
+              TEST_USER_SB_EMAIL: perf.sb.0001@sigao.test
+              TEST_USER_SOR_EMAIL: perf.sor.0001@sigao.test
+              TEST_USER_TP_EMAIL: perf.tp.0001@sigao.test
+              TEST_USER_ADMIN_EMAIL: admin@onssa.gov.ma
+              TEST_USER_ST_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_SM_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_CE_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_SB_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_SOR_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_TP_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_ADMIN_PASSWORD: $(PERF_PASSWORD)
+            displayName: Accessibility e2e (axe WCAG 2.1 AA, fails on new violations)
+
+          - publish: $(Pipeline.Workspace)/s/SIGAO-3/playwright-report
+            artifact: a11y-report
+            condition: always()
 
           - publish: $(Build.ArtifactStagingDirectory)
             artifact: perf-budgets
