@@ -84,17 +84,27 @@ namespace sigao.api.Repositories
         // query, EF re-joins the whole parent chain and sorts the joined rows, which made SQL Server ask
         // for a ~2 GB memory grant at 50k history rows and starve every other query (perf/FIXES.md, L2).
         // The projects are tracked, so EF fixes up project.History; the order matches the old Include.
+        // The entries' Users are loaded by their own query too: as an Include, the hash join over the users'
+        // nvarchar(max) columns needed a memory grant, and on a memory-starved server the query queued for it
+        // past the 30 s timeout, so GET /projects failed and the report page stayed empty. Without the join the
+        // history query is a plain scan that needs no grant; EF fixes up h.User from the tracked users. The user
+        // ids are inlined (EF.Constant): as an OPENJSON parameter the IN still asked for a grant and waited ~10 s,
+        // as constants it's a key seek (~10 ms at 200 users).
         private async Task LoadHistoryAsync(List<Project> projects, bool allProjects)
         {
             if (projects.Count == 0) return;
 
-            var query = _context.ProjectHistories.Include(h => h.User).AsQueryable();
+            var query = _context.ProjectHistories.AsQueryable();
             if (!allProjects)
             {
                 var projectIds = projects.Select(p => p.Id).ToList();
                 query = query.Where(h => h.ProjectId != null && projectIds.Contains(h.ProjectId));
             }
-            await query.LoadAsync();
+            var history = await query.ToListAsync();
+
+            var userIds = history.Where(h => h.UserId != null).Select(h => h.UserId!).Distinct().ToList();
+            if (userIds.Count > 0)
+                await _context.Users.Where(u => EF.Constant(userIds).Contains(u.Id)).LoadAsync();
 
             foreach (var project in projects)
                 project.History = project.History.OrderByDescending(h => h.CreatedAt).ToList();
