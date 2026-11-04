@@ -150,25 +150,11 @@ builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices();
 builder.Services.AddAuthenticationServices();
 
-// SignalR for real-time progress tracking
-builder.Services.AddSignalR();
-
-// Configure document cache options
-builder.Services.Configure<sigao.api.Models.DocumentCacheOptions>(
-    builder.Configuration.GetSection("DocumentCache"));
-
-// Configure security options
-builder.Services.Configure<sigao.api.Models.SecurityOptions>(
-    builder.Configuration.GetSection("Security"));
-
 // Add memory caching
 builder.Services.AddMemoryCache();
 
 // Email Service
 builder.Services.AddScoped<IEmailService, EmailService>();
-
-// Background services - maintenance features removed
-// builder.Services.AddHostedService<sigao.api.Services.DocumentBackgroundService>();
 
 // API Documentation
 builder.Services.AddEndpointsApiExplorer();
@@ -230,16 +216,10 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Add security middleware after authentication
-// app.UseMiddleware<sigao.api.Middleware.SecurityMiddleware>();
-
 // Add document API exception handling middleware
 app.UseMiddleware<sigao.api.Middleware.DocumentApiExceptionMiddleware>();
 
 app.MapControllers();
-
-// Map SignalR hubs
-app.MapHub<SIGAO_API_2.Hubs.DocumentProgressHub>("/hubs/document-progress");
 
 // Simple startup log
 app.Logger.LogInformation("SIGAO API starting in {Environment}", app.Environment.EnvironmentName);

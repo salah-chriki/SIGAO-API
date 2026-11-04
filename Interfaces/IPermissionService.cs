@@ -30,13 +30,6 @@ namespace sigao.api.Interfaces
         Task<bool> CanDeleteDocumentAsync(string documentId, string userId);
 
         /// <summary>
-        /// Gets all document IDs that a user has access to read
-        /// </summary>
-        /// <param name="userId">The user ID</param>
-        /// <returns>Collection of document IDs the user can access</returns>
-        Task<IEnumerable<string>> GetAccessibleDocumentIdsAsync(string userId);
-
-        /// <summary>
         /// Checks if a user has access to a specific project
         /// </summary>
         /// <param name="projectId">The project ID to check</param>

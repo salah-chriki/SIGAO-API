@@ -44,24 +44,6 @@ namespace sigao.api.Extensions
 
             return services;
         }
-
-        public static IServiceCollection AddDocumentManagementWithCustomStorage(
-            this IServiceCollection services,
-            IConfiguration configuration,
-            Func<IServiceProvider, IFileStorageService> storageServiceFactory)
-        {
-            services.Configure<DocumentManagementOptions>(
-                configuration.GetSection("DocumentManagement"));
-
-            services.AddScoped(storageServiceFactory);
-            services.AddScoped<IDocumentRepository, DocumentRepository>();
-            services.AddScoped<IDocumentService, DocumentService>();
-
-            services.AddSingleton<IValidateOptions<DocumentManagementOptions>,
-                DocumentManagementOptionsValidator>();
-
-            return services;
-        }
     }
 
     public class DocumentManagementOptionsValidator : IValidateOptions<DocumentManagementOptions>

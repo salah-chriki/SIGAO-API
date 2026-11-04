@@ -21,17 +21,13 @@ namespace sigao.api.Extensions
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IProjectPropertiesService, ProjectPropertiesService>();
             services.AddScoped<IAuthenticationService, AuthenticationService>();
-            services.AddScoped<IFileStorageService, FileStorageService>();
-            services.AddScoped<IDocumentService, DocumentService>();
+            // IFileStorageService, IDocumentService and IDocumentRepository: AddDocumentManagement (Program.cs)
             services.AddScoped<IDocumentValidationService, DocumentValidationService>();
             services.AddScoped<IPermissionService, DocumentPermissionService>();
             services.AddScoped<IDocumentManagementService, DocumentManagementService>();
             services.AddScoped<IDocumentSearchService, DocumentSearchService>();
             services.AddScoped<IBulkOperationService, BulkOperationService>();
-            services.AddScoped<SIGAO_API_2.Interfaces.IProgressTrackingService, SIGAO_API_2.Services.ProgressTrackingService>();
-            services.AddScoped<IDocumentCacheService, DocumentCacheService>();
             services.AddScoped<IWorkflowPermissionService, WorkflowPermissionService>();
-            services.AddScoped<IAuditLogService, AuditLogService>();
             services.AddScoped<IUserPermissionService, UserPermissionService>();
 
             //core services
@@ -48,8 +44,6 @@ namespace sigao.api.Extensions
             // Register Authentication Services
             services.AddScoped<IPasswordService, PasswordService>();
             services.AddScoped<IJwtService, JwtService>();
-            // IAuthenticationService is already registered in AddApplicationServices
-            // services.AddScoped<IAuthenticationService, AuthenticationService>();
 
             return services;
         }
@@ -65,7 +59,6 @@ namespace sigao.api.Extensions
             services.AddScoped<IProjectRepository, ProjectRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IProjectHistoryRepository, ProjectHistoryRepository>();
-            services.AddScoped<IDocumentRepository, DocumentRepository>();
 
             return services;
         }

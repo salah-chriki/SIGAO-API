@@ -392,68 +392,6 @@ namespace sigao.api.Services
         }
 
         /// <summary>
-        /// Gets all document IDs that a user has access to read
-        /// </summary>
-        public async Task<IEnumerable<string>> GetAccessibleDocumentIdsAsync(string userId)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(userId))
-                {
-                    _logger.LogWarning("GetAccessibleDocumentIdsAsync called with null or empty userId");
-                    return Enumerable.Empty<string>();
-                }
-
-                _logger.LogDebug("Getting accessible document IDs for user {UserId}", userId);
-
-                var user = await _userRepository.GetByIdAsync(userId);
-                if (user == null)
-                {
-                    _logger.LogWarning("User {UserId} not found", userId);
-                    return Enumerable.Empty<string>();
-                }
-
-                // Admin users can access all documents
-                if (user.Role == Roles.Admin)
-                {
-                    var allDocuments = await _documentRepository.GetAllAsync();
-                    var allDocumentIds = allDocuments.Select(d => d.Id).ToList();
-                    _logger.LogDebug("Admin user {UserId} has access to {DocumentCount} documents",
-                        userId, allDocumentIds.Count);
-                    return allDocumentIds;
-                }
-
-                // Get projects the user has access to
-                var accessibleProjects = await GetAccessibleProjectsAsync(userId);
-                var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToList();
-
-                if (!accessibleProjectIds.Any())
-                {
-                    _logger.LogDebug("User {UserId} has no accessible projects", userId);
-                    return Enumerable.Empty<string>();
-                }
-
-                // Get documents from accessible projects
-                var accessibleDocuments = new List<Document>();
-                foreach (var projectId in accessibleProjectIds)
-                {
-                    var projectDocuments = await _documentRepository.GetDocumentsByDocumentableIdAsync(projectId);
-                    accessibleDocuments.AddRange(projectDocuments);
-                }
-
-                var documentIds = accessibleDocuments.Select(d => d.Id).Distinct().ToList();
-                _logger.LogDebug("User {UserId} has access to {DocumentCount} documents", userId, documentIds.Count);
-
-                return documentIds;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting accessible document IDs for user {UserId}", userId);
-                return Enumerable.Empty<string>();
-            }
-        }
-
-        /// <summary>
         /// Checks if a user has access to a specific project
         /// </summary>
         public async Task<bool> HasProjectAccessAsync(string projectId, string userId)
