@@ -518,28 +518,26 @@ namespace sigao.api.Services
         {
             try
             {
-                var projects = await _repository.GetByDirectionAsync(directionId);
-                var summaryDtos = new List<DirectionDaoSummaryDto>();
+                var projects = (await _repository.GetByDirectionAsync(directionId)).ToList();
 
-                foreach (var project in projects)
+                // Document counts for every project's DAO in one query (was one query per project)
+                Dictionary<string, int> documentCounts;
+                try
                 {
-                    var summaryDto = ProjectMapper.ToDirectionDaoSummaryDto(project);
-
-                    // Get the actual documents count using the new DocumentService method
-                    try
-                    {
-                        summaryDto.Dao.DocumentsCount = await _documentService.GetDaoDocumentCountAsync(project.Id);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Failed to get documents count for project {ProjectId}, using default value", project.Id);
-                        summaryDto.Dao.DocumentsCount = 0;
-                    }
-
-                    summaryDtos.Add(summaryDto);
+                    documentCounts = await _documentService.GetDaoDocumentCountsAsync(projects.Select(p => p.Id));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to get documents counts for direction {DirectionId}, using default value", directionId);
+                    documentCounts = new Dictionary<string, int>();
                 }
 
-                return summaryDtos;
+                return projects.Select(project =>
+                {
+                    var summaryDto = ProjectMapper.ToDirectionDaoSummaryDto(project);
+                    summaryDto.Dao.DocumentsCount = documentCounts.TryGetValue(project.Id, out var count) ? count : 0;
+                    return summaryDto;
+                }).ToList();
             }
             catch (Exception ex)
             {
