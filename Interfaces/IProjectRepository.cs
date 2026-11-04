@@ -19,6 +19,7 @@ namespace sigao.api.Interfaces
         Task<string?> ResolveProjectIdAsync(string projectDaoOrMarketId);
         Task<List<ProjectSummaryRow>> GetSummaryRowsAsync(string? userId);
         Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
+        Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId);
         Task LoadDaosAsync(IEnumerable<string> projectIds);
     }
 }

@@ -49,16 +49,15 @@ Do it in one PR per step, with step 1 first. Each PR passes the full gate (Vites
 ## Fitness functions to tighten in the same PRs
 
 - `SIGAO-3/.dependency-cruiser.cjs`: remove `src/app/daos/page.tsx` and `src/components/admin/dashboard/pending-actions-widget.tsx` from `PROJECT_LIST_READERS`. They no longer import the store, so the rule then forbids any return.
-- `src/test/architecture/per-view-data.arch.test.ts`: the "detector check" cases that point at the deleted old code move to a role dashboard that still reads the list, or go once ADR 0002 step 4 is done.
+- `src/test/architecture/per-view-data.arch.test.ts`: the "detector check" cases that point at the deleted old code go with it (step 4 is done, so no role dashboard is left to point them at).
 - `perf/scripts/check_api_layers.py`: no change.
 - `perf/contract/reference-index.json`: stays valid. The API's existing endpoints don't change when the web's old paths go. Re-take it only if an endpoint is deliberately changed or removed.
 
 ## Not part of this cleanup
 
-`GET /projects` (the full aggregate) is still read by:
-- the role dashboards;
-- `/reports`;
-- `/projects-cadres/[id]`;
-- `login()` for non-Admin roles.
+`GET /projects` (the full aggregate) is still read by `/reports`, `/projects-cadres/[id]` and `/dao/new`, which ADR 0002 keeps on it. With the flag on, no dashboard and no `login()` reads it since step 4 (`STEP4.md`).
 
-It leaves the dashboards only with ADR 0002 step 4, which has not been started (`../REPORT.md`, open items).
+**Step 4 (role dashboards)**, once it has had its own 4 weeks:
+- The flag-off branch of `useDashboardProjects` in `hooks/use-dashboard-projects.tsx`: the role homes read `/projects/dashboard-projects` only.
+- `role-home.per-view.test.tsx` keeps its fixture checks, run on the new path only.
+- `src/hooks/use-dashboard-projects\.tsx` leaves `PROJECT_LIST_READERS`.

@@ -353,6 +353,25 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Every project in the user's scope with only what the role dashboards and the task inbox read
+        // (perf/adr/0002 step 4): replaces the full project list on those dashboards
+        [HttpGet("dashboard-projects")]
+        public async Task<IActionResult> GetDashboardProjects()
+        {
+            try
+            {
+                var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+                var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                return Ok(await _projectService.GetDashboardProjectsAsync(
+                    currentUserRole == "Admin" ? null : currentUserId ?? ""));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving dashboard projects");
+                return StatusCode(500, "Internal server error");
+            }
+        }
+
         [HttpGet("direction/{directionId}/dao-summary")]
         public async Task<IActionResult> GetDirectionDaoSummary(string directionId)
         {

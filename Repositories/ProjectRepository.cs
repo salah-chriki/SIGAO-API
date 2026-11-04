@@ -387,6 +387,140 @@ namespace sigao.api.Repositories
             }).ToList();
         }
 
+        // The projects (all, or those the user can access) newest first, with what the role dashboards and the task
+        // inbox read (perf/adr/0002 step 4): the values GetAllAsync / GetByUserAccessAsync + ProjectMapper give those
+        // fields, read as a few column projections instead of the whole graph (bids, documents, users of history).
+        // Same orders as the list: lots by CreatedAt then Id, markets in lot order, history newest first.
+        public async Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId)
+        {
+            var query = _dbSet.AsQueryable();
+            if (userId != null)
+            {
+                var accessible = await AccessibleProjectsAsync(userId);
+                if (accessible == null)
+                    return new List<DashboardProjectDto>();
+                query = accessible;
+            }
+
+            var projects = (await query.AsNoTracking()
+                .Select(p => new
+                {
+                    p.Id,
+                    p.CreatedAt,
+                    p.DirectionId,
+                    p.DivisionId,
+                    InitiatorName = p.Initiator != null ? p.Initiator.FullName : null,
+                    DaoId = p.Dao != null ? p.Dao.Id : null,
+                    Title = p.Dao != null ? p.Dao.Title : null,
+                    Stage = p.Dao != null ? p.Dao.Stage : null,
+                    Reference = p.Dao != null ? p.Dao.Reference : null,
+                    ExpectedLaunchDate = p.Dao != null ? (DateTime?)p.Dao.ExpectedLaunchDate : null,
+                })
+                .ToListAsync())
+                // ordered here so the text columns stay out of a SQL sort (and its memory grant), as in GetSummaryRowsAsync
+                .OrderByDescending(p => p.CreatedAt)
+                .ToList();
+            if (projects.Count == 0)
+                return new List<DashboardProjectDto>();
+
+            var projectIds = projects.Select(p => p.Id).ToList();
+            var daoIds = projects.Where(p => p.DaoId != null).Select(p => p.DaoId!).ToList();
+
+            var lots = _context.Lots.AsNoTracking().AsQueryable();
+            var revisions = _context.Revisions.AsNoTracking().Where(r => r.ReviewableType == ReviewableTypes.Dao);
+            var history = _context.ProjectHistories.AsNoTracking().Where(h => h.ProjectId != null);
+            if (userId != null)
+            {
+                lots = lots.Where(l => daoIds.Contains(l.DaoId));
+                revisions = revisions.Where(r => daoIds.Contains(r.ReviewableId));
+                history = history.Where(h => projectIds.Contains(h.ProjectId!));
+            }
+
+            var lotsByDao = (await lots
+                    .Select(l => new
+                    {
+                        l.DaoId,
+                        l.Id,
+                        l.CreatedAt,
+                        l.EstimatedBudget,
+                        MarketId = l.Market != null ? l.Market.Id : null,
+                        MarketStage = l.Market != null ? l.Market.Stage : null,
+                        SignedByST = l.Market != null ? (bool?)l.Market.Contract.SignedByST : null,
+                        SignedByHolder = l.Market != null ? l.Market.Contract.SignedByHolder : null,
+                        MarketApproved = l.Market != null ? l.Market.Contract.MarketApproved : null,
+                        BudgetApproved = l.Market != null ? l.Market.Contract.BudgetApproved : null,
+                    })
+                    .ToListAsync())
+                .GroupBy(l => l.DaoId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList());
+
+            var revisionsByDao = (await revisions.Select(r => new { r.ReviewableId, r.Id }).ToListAsync())
+                .GroupBy(r => r.ReviewableId)
+                .ToDictionary(g => g.Key, g => g.Select(r => new DashboardIdDto { Id = r.Id }).ToList());
+
+            var historyByProject = (await history
+                    .Select(h => new { h.ProjectId, h.Id, h.CreatedAt, h.Timestamp, h.Action, h.Stage, h.ActionDate, h.EndDate })
+                    .ToListAsync())
+                .GroupBy(h => h.ProjectId!)
+                .ToDictionary(g => g.Key, g => g
+                    .OrderByDescending(h => h.CreatedAt).ThenBy(h => h.Id, StringComparer.Ordinal)
+                    .Select(h => new DashboardHistoryDto
+                    {
+                        Timestamp = h.Timestamp,
+                        Action = h.Action,
+                        Stage = h.Stage,
+                        ActionDate = h.ActionDate,
+                        EndDate = h.EndDate,
+                    })
+                    .ToList());
+
+            return projects.Select(p =>
+            {
+                var dto = new DashboardProjectDto
+                {
+                    Id = p.Id,
+                    DirectionId = p.DirectionId ?? string.Empty,
+                    DivisionId = p.DivisionId ?? string.Empty,
+                    InitiatorName = p.InitiatorName,
+                    History = historyByProject.TryGetValue(p.Id, out var events) ? events : new List<DashboardHistoryDto>(),
+                };
+                // A project without a DAO maps to ProjectDto's default DaoDto (stage ELABORATION, no lots or markets)
+                if (p.DaoId != null)
+                {
+                    var daoLots = lotsByDao.TryGetValue(p.DaoId, out var found) ? found : new();
+                    dto.Dao = new DashboardDaoDto
+                    {
+                        Title = p.Title!,
+                        Stage = p.Stage!,
+                        Reference = p.Reference,
+                        ExpectedLaunchDate = p.ExpectedLaunchDate!.Value,
+                        EstimatedBudget = daoLots.Sum(l => l.EstimatedBudget),
+                        Lots = daoLots.Select(l => new DashboardIdDto { Id = l.Id }).ToList(),
+                        Revisions = revisionsByDao.TryGetValue(p.DaoId, out var daoRevisions) ? daoRevisions : new List<DashboardIdDto>(),
+                    };
+                    dto.Markets = daoLots
+                        .Where(l => l.MarketId != null)
+                        .DistinctBy(l => l.MarketId)
+                        .Select(l => new DashboardMarketDto
+                        {
+                            Id = l.MarketId!,
+                            Stage = l.MarketStage!,
+                            Contract = new DashboardContractDto
+                            {
+                                SignedByST = l.SignedByST!.Value,
+                                SignedByHolder = l.SignedByHolder,
+                                MarketApproved = l.MarketApproved,
+                                BudgetApproved = l.BudgetApproved,
+                            },
+                        })
+                        .ToList();
+                }
+                dto.Name = dto.Dao.Title ?? string.Empty;
+                dto.Stage = dto.Dao.Stage ?? string.Empty;
+                return dto;
+            }).ToList();
+        }
+
         // Same scope as GetByUserAccessAsync, ids only. Callers that only need to know which projects a user
         // may see used to load the whole project graph (lots, bids, history) for it (perf/fixes/LOG.md, L1).
         public async Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId)

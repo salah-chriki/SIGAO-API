@@ -26,6 +26,7 @@ namespace sigao.api.Interfaces
         Task<ProjectSummaryPageDto> GetProjectsSummaryPageAsync(string? userId, ProjectSummaryQuery query);
         Task<ProjectSummaryFacetsDto> GetProjectsSummaryFacetsAsync(string? userId);
         Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
+        Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId);
         Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(string directionId);
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
         /// <param name="scopeUserId">null = every project (Admin); otherwise only those this user can access</param>
