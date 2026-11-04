@@ -46,7 +46,7 @@ if (!label || !PASSWORD) {
 const REPS = Number(repsArg ?? 5);
 const JOURNEYS = (journeysArg ?? 'J1,J2,J3,J4').split(',');
 const ROLES = process.env.ROLES ? process.env.ROLES.split(',') : null;  // e.g. ROLES=ADMIN to measure one role
-// e.g. FLAGS='{"PER_VIEW_DATA":true}': feature flags for this browser (window.__SIGAO_FLAGS__), so one build serves both paths
+// e.g. FLAGS='{"SESSION_BOOTSTRAP":true}': feature flags for this browser (window.__SIGAO_FLAGS__), so one build serves both paths
 const FLAGS = process.env.FLAGS ? JSON.parse(process.env.FLAGS) : null;
 const outDir = path.join(perfDir, 'raw/journeys', label);
 fs.mkdirSync(outDir, { recursive: true });

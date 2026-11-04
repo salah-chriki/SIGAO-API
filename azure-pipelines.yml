@@ -54,10 +54,6 @@ stages:
     pool: SIGAO-Perf
     variables:
       - group: sigao-perf
-      - name: PER_VIEW_DATA
-        value: '1'   # the k6 page mix of ADR 0002 steps 1–2; drop with the flag (perf/migration/CLEANUP.md)
-      - name: NEXT_PUBLIC_PER_VIEW_DATA
-        value: '1'
     jobs:
       - job: budgets
         timeoutInMinutes: 60

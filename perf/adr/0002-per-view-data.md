@@ -1,6 +1,6 @@
 # ADR 0002 — Per-view data instead of a global "all projects" store
 
-**Status:** **accepted** (2026-10-30); steps 1–4 built behind `PER_VIEW_DATA` (`../migration/STEP1.md`–`STEP4.md`); step 4 tested but not yet measured · **Date:** 2026-10-30 · **Covers:** S2 + S3 in `../diagnosis/REDIAGNOSIS.md`
+**Status:** **accepted** (2026-10-30); steps 1–4 built (`../migration/STEP1.md`–`STEP4.md`); the old paths and `PER_VIEW_DATA` removed 2026-11-04, before any canary (`../migration/CLEANUP.md`); step 4 tested but not yet measured · **Date:** 2026-10-30 · **Covers:** S2 + S3 in `../diagnosis/REDIAGNOSIS.md`
 
 ## Problem and evidence
 

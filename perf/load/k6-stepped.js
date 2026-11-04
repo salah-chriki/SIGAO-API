@@ -46,22 +46,21 @@ export const options = {
 };
 
 // BUDGET=1: fail the run (k6 exit code 99) when the 50-VU step breaks the Phase 0 budget (perf/PHASE0.md): p95
-// ≤ 300 ms over all calls and per endpoint, and no failed requests. Two endpoints hold a ratchet at their current
-// level instead (perf/REPORT.md); lower them when they're fixed, never raise them:
-// - `projects` (≈ 300–360 ms with PER_VIEW_DATA=1): the role dashboards still load the full list, until ADR 0002 step 4;
+// ≤ 300 ms over all calls and per endpoint, and no failed requests. One endpoint holds a ratchet at its current
+// level instead (perf/REPORT.md); lower it when it's fixed, never raise it:
 // - `recent-history` (195–316 ms over 6 runs): only the Admin VU calls it, so its p95 is one of ~12 samples and
 //   crossed 300 ms in 1 of 6 runs.
+// `projects` (the full list) is not in the mix: since ADR 0002 step 4 no measured page calls it.
 function budgetThresholds() {
   if (__ENV.BUDGET !== '1') return {};
   const step = STEPS.indexOf(50);
   if (step < 0) throw new Error('BUDGET=1 needs a 50-VU step in STEPS');
   const endpoints = ['validate', 'password-status', 'directions', 'divisions', 'users', 'projectMasters', 'my-notifications',
-    'kpis', 'documents-by-dao', 'download'].concat(__ENV.PER_VIEW_DATA === '1'
-    ? ['summary-page', 'summary-facets', 'pending-action-projects', 'project-full'] : ['summary']);
+    'kpis', 'documents-by-dao', 'download', 'summary-page', 'summary-facets', 'pending-action-projects', 'project-full',
+    'dashboard-projects'];
   const t = {
     [`http_req_duration{step:${step}}`]: ['p(95)<=300'],
     [`http_req_failed{step:${step}}`]: ['rate==0'],
-    [`http_req_duration{step:${step},name:projects}`]: ['p(95)<=400'],
     [`http_req_duration{step:${step},name:recent-history}`]: ['p(95)<=400'],
   };
   for (const name of endpoints) t[`http_req_duration{step:${step},name:${name}}`] = ['p(95)<=300'];
@@ -109,18 +108,12 @@ function run(batch) {
   for (const r of res) check(r, { 'status 2xx': x => x.status >= 200 && x.status < 300 });
 }
 
-// Hard page load bootstrap, as observed: validate → password-status → directions → divisions → users →
-// projects, then projectMasters ∥ notifications. Sequential calls are sequential here too.
-// PER_VIEW_DATA=1 models ADR 0002 steps 1-3: the /daos page view, the Admin dashboard and the detail page (the
-// role dashboards load the same data either way: with the flag, they fetch the project list themselves instead of
-// at start-up). PER_VIEW_STEPS=2 leaves out step 3, to compare with the step 2 runs (perf/migration/STEP3.md).
-const PER_VIEW_DATA = __ENV.PER_VIEW_DATA === '1';
-const PER_VIEW_STEP3 = PER_VIEW_DATA && Number(__ENV.PER_VIEW_STEPS || 3) >= 3;
-
-function bootstrap(slot, withProjects = true) {
+// Hard page load bootstrap: validate → password-status → directions → divisions → users, then
+// projectMasters ∥ notifications. Sequential calls are sequential here too. The full project list is not part of it
+// (perf/adr/0002): each page fetches the data it shows.
+function bootstrap(slot) {
   for (const [p, n] of [['auth/validate', 'validate'], ['auth/password-status', 'password-status'],
-                        ['directions', 'directions'], ['divisions', 'divisions'], ['users', 'users'], ['projects', 'projects']]) {
-    if (p === 'projects' && !withProjects) continue;
+                        ['directions', 'directions'], ['divisions', 'divisions'], ['users', 'users']]) {
     run([get(slot, p, n)]);
   }
   run([get(slot, 'projectMasters', 'projectMasters'), get(slot, 'notifications/my-notifications', 'my-notifications')]);
@@ -128,42 +121,29 @@ function bootstrap(slot, withProjects = true) {
 
 const pages = {
   dashboard(slot) {
-    if (PER_VIEW_DATA && slot.role === 'ADMIN') {
-      // perf/adr/0002 step 2: the Admin dashboard doesn't read the project list; its widget gets a slim one
-      bootstrap(slot, false);
+    bootstrap(slot);
+    if (slot.role === 'ADMIN') {
+      // perf/adr/0002 step 2: KPIs, recent activity and the slim pending-action list
       run([get(slot, 'projects/kpis', 'kpis')]);
       run([get(slot, 'projects/recent-history', 'recent-history')]);
       run([get(slot, 'projects/pending-action-projects', 'pending-action-projects')]);
       return;
     }
-    bootstrap(slot);
-    if (slot.role === 'ADMIN') {
-      run([get(slot, 'projects/kpis', 'kpis')]);
-      run([get(slot, 'projects/recent-history', 'recent-history')]);
-    }
+    // perf/adr/0002 step 4: the role home's slim list, shared by "Mes tâches" and the role dashboard
+    run([get(slot, 'projects/dashboard-projects', 'dashboard-projects')]);
   },
   daos(slot) {
-    if (PER_VIEW_DATA) {
-      // perf/adr/0002 step 1: no project list at start-up on a hard load; one page of the summary + facets
-      bootstrap(slot, false);
-      run([get(slot, 'auth/password-status', 'password-status'),
-           get(slot, 'projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=50', 'summary-page'),
-           get(slot, 'projects/summary/facets', 'summary-facets')]);
-      return;
-    }
+    // perf/adr/0002 step 1: one page of the summary + facets
     bootstrap(slot);
-    run([get(slot, 'auth/password-status', 'password-status'), get(slot, 'projects/summary', 'summary')]);
+    run([get(slot, 'auth/password-status', 'password-status'),
+         get(slot, 'projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=50', 'summary-page'),
+         get(slot, 'projects/summary/facets', 'summary-facets')]);
   },
   detail(slot) {
     const pid = slot.projects[Math.floor(Math.random() * slot.projects.length)];
-    if (PER_VIEW_STEP3) {
-      // perf/adr/0002 step 3: the page fetches its project, not the list (password-status and the project overlap)
-      bootstrap(slot, false);
-      run([get(slot, 'auth/password-status', 'password-status'), get(slot, `projects/${pid}/full`, 'project-full')]);
-    } else {
-      bootstrap(slot);
-      run([get(slot, 'auth/password-status', 'password-status')]);
-    }
+    // perf/adr/0002 step 3: the page fetches its project, not the list (password-status and the project overlap)
+    bootstrap(slot);
+    run([get(slot, 'auth/password-status', 'password-status'), get(slot, `projects/${pid}/full`, 'project-full')]);
     const docs = http.get(`${API}/documents/dao/${pid}`, {
       headers: { Authorization: `Bearer ${slot.token}` }, responseType: 'text',
       tags: { name: 'documents-by-dao', role: slot.role, step: stepTag() } });

@@ -3,7 +3,7 @@
 # 30 s warm-up, then 50 VUs for DURATION_S (default 120 s) with the seeded page mix; fails (exit 99 from k6)
 # when p95 > 300 ms overall or per endpoint, or any request fails (thresholds in load/k6-stepped.js, BUDGET=1).
 # Run on a freshly rebuilt DB (datagen/run.sh) against the Release API (launch config sigao-api-bench).
-# Usage: PERF_PASSWORD=... [PER_VIEW_DATA=1] perf/ci/api-budget.sh [out-dir]
+# Usage: PERF_PASSWORD=... perf/ci/api-budget.sh [out-dir]
 set -euo pipefail
 out="$(realpath -m "${1:-$(dirname "$0")/../raw/load/ci-budget}")"; rm -rf "$out"; mkdir -p "$out"
 cd "$(dirname "$0")/../load"

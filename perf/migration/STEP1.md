@@ -58,6 +58,8 @@
 
 Rehearsed (`step1-rollback-browser.md`): on one build, switching the flag off brings back the old page exactly (Admin 5,003 rows, no pager; SM 429), and the API's old call is unchanged. **To roll back:** turn the flag off. No data or schema change is involved.
 
+> **Superseded (2026-11-04):** the old paths and `PER_VIEW_DATA` were removed before any canary (`CLEANUP.md`). Rolling back now means reverting that change.
+
 ## Canary plan (prepared, not executed)
 
 **Prerequisite.** The flag is build-time (`NEXT_PUBLIC_PER_VIEW_DATA`), plus a per-browser override (`window.__SIGAO_FLAGS__`). A percentage canary needs a per-user switch:

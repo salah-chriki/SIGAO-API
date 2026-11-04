@@ -1,5 +1,21 @@
 # When the old paths and `PER_VIEW_DATA` can be deleted
 
+> **Done early (2026-11-04), at the owner's request, without the preconditions below.** None of steps 1–4 had been
+> deployed or canaried, and step 4 had not been measured. Removed in both repositories:
+> - the old `/daos` page, pending-action input, detail page (and the ST view's list read), role-dashboard path,
+>   `updateProject`'s full-list re-read and the full list at session start-up (`login()` and `restoreSession()`,
+>   including the `projects` start-up dataset);
+> - `PER_VIEW_DATA` itself, `NEXT_PUBLIC_PER_VIEW_DATA` in both pipelines, the flag branches of `k6-stepped.js`
+>   (whose mix now includes step 4's `dashboard-projects`; the `projects` ratchet is gone with the endpoint's last
+>   measured caller), and the two rollback-rehearsal scripts;
+> - the old-path tests (`daos-page.characterization`, `dao-page.characterization`, and the flag-off cases of the
+>   ST view, store and start-up tests). The `/daos` filter rules they pinned are covered on the server by the API test
+>   `ProjectServiceTests.Summary_filters_and_paging`.
+>
+> **Rollback is now a revert of that change**, not a flag. Kept: `SESSION_BOOTSTRAP` (ADR 0001), the unpaged
+> `GET /projects/summary` (read by `/overview`) and `GET /projects`, still read by `/reports`, `/projects-cadres/[id]`
+> and `/dao/new`. The text below is the original plan, kept for the record.
+
 Applies to ADR 0002 steps 1–3 (`STEP1.md`, `STEP2.md`, `STEP3.md`). Until then both paths stay, and the flag-off path stays the tested default of the Playwright suite.
 
 ## Preconditions (all of them)

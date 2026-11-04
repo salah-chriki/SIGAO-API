@@ -11,8 +11,8 @@
 - **Still over:** the per-endpoint reading of the API budget, for one call. `GET /projects` (the full list the role dashboards still load) is at ~270–350 ms. ADR 0002 step 4 removes it; it has not been started (§1, §7).
 - **Delivery state:**
   - Everything is on branch `perf/optimization` in both repositories; nothing is pushed or deployed.
-  - The per-view-data work (ADR 0002 steps 1–3) is behind `PER_VIEW_DATA`, which is **off by default**.
-  - The results below are with it on, as they would be after the canary.
+  - The per-view-data work (ADR 0002 steps 1–3) was behind `PER_VIEW_DATA`, **off by default**; the results below are with it on.
+  - **Update 2026-11-04:** step 4 was added and the flag and old paths were removed (`migration/CLEANUP.md`), on branch `perf/adr-0002-step4`. The per-view paths are now the only ones.
 
 **Where things are:**
 - targets: `PHASE0.md`

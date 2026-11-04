@@ -70,6 +70,8 @@ These are pre-existing gaps, the same on both paths. They're listed here so the 
 
 Turn the flag off. There's no data or schema change. The new endpoint is read-only and unused with the flag off.
 
+> **Superseded (2026-11-04):** the old paths and `PER_VIEW_DATA` were removed before any canary (`CLEANUP.md`). Rolling back now means reverting that change.
+
 ## Canary
 
 - **Plan:** same as `STEP1.md`.

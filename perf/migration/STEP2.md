@@ -65,6 +65,8 @@
 
 Turn the flag off (rehearsed). There's no data or schema change.
 
+> **Superseded (2026-11-04):** the old paths and `PER_VIEW_DATA` were removed before any canary (`CLEANUP.md`). Rolling back now means reverting that change.
+
 ## Canary
 
 Same plan as step 1 (`STEP1.md`), with one extra comparison: Admin dashboard time to settled, canary vs control.

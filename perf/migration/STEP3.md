@@ -97,6 +97,8 @@ The Phase 7 Lighthouse check measured `/dao/[id]` for Admin, which J3 never cove
 - **How:** turn the flag off. There's no data or schema change.
 - **Rehearsed:** the flag-off runs above are the same build with the flag switched off in the browser. Every repetition used the full list again, as before, and all J3 steps completed.
 
+> **Superseded (2026-11-04):** the old paths and `PER_VIEW_DATA` were removed before any canary (`CLEANUP.md`). Rolling back now means reverting that change.
+
 ## Canary
 
 - **Plan:** same as `STEP1.md`.
