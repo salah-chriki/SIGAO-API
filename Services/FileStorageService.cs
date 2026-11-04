@@ -496,7 +496,7 @@ namespace sigao.api.Services
                 // Basic content validation - check for executable headers
                 using var stream = file.OpenReadStream();
                 var buffer = new byte[Math.Min(1024, file.Length)];
-                await stream.ReadAsync(buffer, 0, buffer.Length);
+                await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false);
 
                 // Check for common executable signatures
                 var executableSignatures = new byte[][]

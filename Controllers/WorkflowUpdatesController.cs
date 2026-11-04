@@ -14,9 +14,9 @@ namespace sigao.api.Controllers
         [HttpGet("stream")]
         public async Task Stream(CancellationToken cancellationToken)
         {
-            Response.Headers.Add("Cache-Control", "no-cache");
-            Response.Headers.Add("Connection", "keep-alive");
-            Response.Headers.Add("X-Accel-Buffering", "no"); // for proxies like Nginx
+            Response.Headers.CacheControl = "no-cache";
+            Response.Headers.Connection = "keep-alive";
+            Response.Headers["X-Accel-Buffering"] = "no"; // for proxies like Nginx
             Response.ContentType = "text/event-stream";
 
             // Initial comment to open the stream deterministically

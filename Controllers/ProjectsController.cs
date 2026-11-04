@@ -1,4 +1,3 @@
-using sigao.api.Attributes;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -720,6 +719,7 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error retrieving recent history");
                 return StatusCode(500, "Internal server error");
             }
         }
@@ -771,6 +771,7 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error fixing project direction and division ids");
                 return StatusCode(500, "Internal server error");
             }
         }
