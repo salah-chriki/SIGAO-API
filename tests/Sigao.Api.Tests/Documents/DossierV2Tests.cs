@@ -1,0 +1,225 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using sigao.api.Data;
+using sigao.api.Models;
+using Sigao.Api.Tests.Infrastructure;
+using Sigao.Api.Tests.Projects;
+
+namespace Sigao.Api.Tests.Documents;
+
+/// <summary>
+/// "Documents du DAO" v2 (ux-audit phase 3): with DocumentManagement:DossierV2Enabled on, the server enforces who may
+/// change documents at each stage, the required pieces before submitting, the validators' reads (per file version)
+/// before moving the DAO on, and lets the SM fix files of an inactive uploader with a reason. Document events are
+/// written to AuditLogs. The flag-off behaviour is the existing characterization suite, unchanged.
+/// </summary>
+[Collection(DossierV2Collection.Name)]
+public class DossierV2Tests(DossierV2Fixture fixture)
+{
+    private ApiFactory Api => fixture.Factory;
+
+    private static MultipartFormDataContent UploadForm(string projectId, string category, string fileName)
+    {
+        var file = new ByteArrayContent("%PDF-1.4 dossier"u8.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        return new MultipartFormDataContent
+        {
+            { file, "File", fileName },
+            { new StringContent(fileName), "Name" },
+            { new StringContent(category), "Category" },
+            { new StringContent(projectId), "DaoId" },
+        };
+    }
+
+    private async Task<string> Upload(string userId, string projectId, string category)
+    {
+        var response = await Api.ClientFor(userId).PostAsync("/api/documents/upload", UploadForm(projectId, category, $"{category}.pdf"));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return ((JsonObject)await Json.Read(response))["document"]!["id"]!.GetValue<string>();
+    }
+
+    private async Task<HttpResponseMessage> MoveTo(string userId, string projectId, string stage)
+    {
+        var body = await ProjectApi.Full(Api.ClientFor(Seed.Admin), projectId);
+        body["dao"]!["stage"] = stage;
+        body["history"] = new JsonArray();
+        return await Api.ClientFor(userId).PatchAsync($"/api/projects/{projectId}", Json.Body(body));
+    }
+
+    private async Task Read(string userId, string documentId, string method = "preview")
+    {
+        var response = await Api.ClientFor(userId).PostAsync($"/api/documents/{documentId}/consultations", Json.Body(new { method }));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // Json.Read throws on error statuses: the refusals are read raw
+    private static async Task<JsonNode> Error(HttpResponseMessage response) =>
+        JsonNode.Parse(await response.Content.ReadAsStringAsync())!["error"]!;
+
+    private static async Task<string> ErrorCode(HttpResponseMessage response) =>
+        (await Error(response))["code"]!.GetValue<string>();
+
+    private async Task<Dictionary<string, string>> CompleteDossier(string projectId) => new()
+    {
+        ["Avis"] = await Upload(Seed.St, projectId, "AvisDeLAppelDOffre"),
+        ["Rc"] = await Upload(Seed.St, projectId, "Rc"),
+        ["Cps"] = await Upload(Seed.St, projectId, "Cps"),
+        ["Note"] = await Upload(Seed.St, projectId, "NoteDePresentation"),
+    };
+
+    [Fact]
+    public async Task Only_the_role_that_owns_the_stage_changes_documents()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 stage rights");
+
+        var bySm = await Api.ClientFor(Seed.Sm).PostAsync("/api/documents/upload", UploadForm(projectId, "Cps", "cps.pdf"));
+        Assert.Equal(HttpStatusCode.Forbidden, bySm.StatusCode);
+        Assert.Equal("STAGE_LOCKED", await ErrorCode(bySm));
+
+        var cps = await Upload(Seed.St, projectId, "Cps");
+        await CompleteDossier(projectId);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+
+        // at VALIDATION_SM the ST may no longer edit its own file
+        var patch = await Api.ClientFor(Seed.St).PatchAsync($"/api/documents/{cps}", Json.Body(new { name = "renamed.pdf" }));
+        Assert.Equal(HttpStatusCode.Forbidden, patch.StatusCode);
+        Assert.Equal("STAGE_LOCKED", await ErrorCode(patch));
+        var delete = await Api.ClientFor(Seed.St).DeleteAsync($"/api/documents/{cps}");
+        Assert.Equal(HttpStatusCode.Forbidden, delete.StatusCode);
+    }
+
+    [Fact]
+    public async Task Submitting_needs_every_required_piece()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 required pieces");
+        var cps = await Upload(Seed.St, projectId, "Cps");
+
+        // replacing the file bumps its version
+        var file = new ByteArrayContent("%PDF-1.4 cps v2"u8.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        var replaced = await Api.ClientFor(Seed.St).PutAsync($"/api/documents/{cps}/replace-file", new MultipartFormDataContent { { file, "File", "cps-v2.pdf" } });
+        Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
+        Assert.Equal(2, Api.WithDb(db => db.Documents.AsNoTracking().Single(d => d.Id == cps).FileVersion));
+
+        var refused = await MoveTo(Seed.St, projectId, "VALIDATION_SM");
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var error = await Error(refused);
+        Assert.Equal("DOSSIER_INCOMPLETE", error["code"]!.GetValue<string>());
+        Assert.Equal(["Avis de l'appel d'offres", "RC", "Note de présentation"], error["items"]!.AsArray().Select(i => i!.GetValue<string>()));
+
+        await Upload(Seed.St, projectId, "AvisDeLAppelDOffre");
+        await Upload(Seed.St, projectId, "Rc");
+        await Upload(Seed.St, projectId, "NoteDePresentation");
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Validators_must_read_the_current_version_of_each_required_piece()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 reads");
+        var docs = await CompleteDossier(projectId);
+        await Upload(Seed.St, projectId, "Autre"); // optional: never needs reading
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+
+        // SM: blocked until all four are read
+        var refused = await MoveTo(Seed.Sm, projectId, "VALIDATION_CE");
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("DOCUMENTS_NOT_READ", await ErrorCode(refused));
+        foreach (var id in docs.Values) await Read(Seed.Sm, id);
+        await Read(Seed.Sm, docs["Cps"]); // reading twice keeps one record
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.Sm, projectId, "VALIDATION_CE")).StatusCode);
+
+        // CE: reads at its own stage; the SM's reads don't count
+        Assert.Equal(HttpStatusCode.Conflict, (await MoveTo(Seed.Ce, projectId, "VALIDATION_ESTIMATION_SB")).StatusCode);
+        foreach (var id in docs.Values) await Read(Seed.Ce, id, id == docs["Note"] ? "download" : "preview");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.Ce, projectId, "VALIDATION_ESTIMATION_SB")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Replacing_a_file_resets_its_reads()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 replace resets");
+        var docs = await CompleteDossier(projectId);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        foreach (var id in docs.Values) await Read(Seed.Sm, id);
+
+        // a new file version (the replace endpoint's bump is covered above; here only the reads matter)
+        using (var scope = Api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var cps = await db.Documents.SingleAsync(d => d.Id == docs["Cps"]);
+            cps.FileVersion += 1;
+            await db.SaveChangesAsync();
+        }
+
+        var refused = await MoveTo(Seed.Sm, projectId, "VALIDATION_CE");
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var error = await Error(refused);
+        Assert.Equal(["Cps.pdf"], error["items"]!.AsArray().Select(i => i!.GetValue<string>()));
+
+        await Read(Seed.Sm, docs["Cps"]);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.Sm, projectId, "VALIDATION_CE")).StatusCode);
+
+        var list = (JsonObject)await Json.Read(await Api.ClientFor(Seed.Ce).GetAsync($"/api/documents/dao/{projectId}/consultations"));
+        var cpsReads = list["data"]!.AsArray().Where(c => c!["documentId"]!.GetValue<string>() == docs["Cps"]).ToList();
+        Assert.Equal([1, 2], cpsReads.Select(c => c!["fileVersion"]!.GetValue<int>()).OrderBy(v => v));
+        Assert.All(cpsReads, c => Assert.Equal("SM", c!["userRole"]!.GetValue<string>()));
+
+        // ?mine=current: what still counts for the caller (the DAO is now at VALIDATION_CE: nothing yet for the CE)
+        var mine = (JsonObject)await Json.Read(await Api.ClientFor(Seed.Ce).GetAsync($"/api/documents/dao/{projectId}/consultations?mine=current"));
+        Assert.Empty(mine["data"]!.AsArray());
+        await Read(Seed.Ce, docs["Rc"]);
+        mine = (JsonObject)await Json.Read(await Api.ClientFor(Seed.Ce).GetAsync($"/api/documents/dao/{projectId}/consultations?mine=current"));
+        Assert.Equal([docs["Rc"]], mine["data"]!.AsArray().Select(c => c!["documentId"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task The_SM_fixes_files_of_an_inactive_uploader_and_gives_a_reason_to_delete()
+    {
+        const string leaver = "user-st-leaver";
+        using (var scope = Api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            if (!await db.Users.AnyAsync(u => u.Id == leaver))
+            {
+                db.Users.Add(new User { Id = leaver, FullName = "ST leaver", Email = $"{leaver}@sigao.test", PasswordHash = "x", Role = "ST", IsActive = true, DirectionId = Seed.DirectionA, DivisionId = Seed.DivisionA });
+                db.UserProjectAccess.Add(new UserProjectAccess { Id = $"acc-{leaver}", UserId = leaver, DirectionId = Seed.DirectionA });
+                await db.SaveChangesAsync();
+            }
+        }
+        var projectId = await ProjectApi.Create(Api.ClientFor(leaver), "v2 inactive uploader", initiator: leaver);
+        var rc = await Upload(leaver, projectId, "Rc");
+        var cps = await Upload(leaver, projectId, "Cps");
+        await Upload(leaver, projectId, "AvisDeLAppelDOffre");
+        await Upload(leaver, projectId, "NoteDePresentation");
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(leaver, projectId, "VALIDATION_SM")).StatusCode);
+
+        // while the uploader is active, the SM can't touch the file
+        Assert.Equal(HttpStatusCode.Forbidden, (await Api.ClientFor(Seed.Sm).PatchAsync($"/api/documents/{rc}", Json.Body(new { name = "rc.pdf" }))).StatusCode);
+
+        using (var scope = Api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.Users.SingleAsync(u => u.Id == leaver)).IsActive = false;
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await Api.ClientFor(Seed.Sm).PatchAsync($"/api/documents/{rc}", Json.Body(new { name = "RC corrigé.pdf" }))).StatusCode);
+        var noReason = await Api.ClientFor(Seed.Sm).DeleteAsync($"/api/documents/{cps}");
+        Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+        Assert.Equal("REASON_REQUIRED", await ErrorCode(noReason));
+        Assert.Equal(HttpStatusCode.OK, (await Api.ClientFor(Seed.Sm).DeleteAsync($"/api/documents/{cps}?reason=Mauvais%20fichier")).StatusCode);
+
+        // another role still can't
+        Assert.Equal(HttpStatusCode.Forbidden, (await Api.ClientFor(Seed.Ce).PatchAsync($"/api/documents/{rc}", Json.Body(new { name = "x.pdf" }))).StatusCode);
+
+        var audit = Api.WithDb(db => db.AuditLogs.AsNoTracking().Where(a => a.ResourceId == cps || a.ResourceId == rc).OrderBy(a => a.Timestamp).ToList());
+        Assert.Equal(["Document.Upload", "Document.Upload", "Document.Update", "Document.Delete"], audit.Select(a => a.Operation));
+        Assert.Contains("Mauvais fichier", audit.Last().Metadata);
+        Assert.Equal("SM", audit.Last().UserRole);
+    }
+}

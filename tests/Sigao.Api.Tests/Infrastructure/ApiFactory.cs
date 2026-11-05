@@ -20,11 +20,16 @@ namespace Sigao.Api.Tests.Infrastructure;
 /// SIGAO_DB_CLEANUP_TEST_{process id}, so parallel runs such as Stryker.NET's don't share one). The database is
 /// dropped at the start and at the end of the run: never point SIGAO_TEST_DB at a database you want to keep.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>
+public sealed class ApiFactory(string databaseSuffix = "", IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     public static readonly string ConnectionString =
         Environment.GetEnvironmentVariable("SIGAO_TEST_DB")
         ?? $@"Server=.\SQLEXPRESS01;Database=SIGAO_DB_CLEANUP_TEST_{Environment.ProcessId};Trusted_Connection=True;TrustServerCertificate=True";
+
+    /// <summary>This factory's database: the run's database, plus a suffix for a fixture with other settings.</summary>
+    public string Connection { get; } = databaseSuffix == ""
+        ? ConnectionString
+        : new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(ConnectionString) { InitialCatalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(ConnectionString).InitialCatalog + databaseSuffix }.ConnectionString;
 
     // Relative to the working directory, like production ("uploads/documents"); the test process runs in its own
     // build output folder, so nothing lands in the repository. The run folder is removed on dispose.
@@ -36,12 +41,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // Program.cs reads these while building, before ConfigureAppConfiguration sources apply: UseSetting goes in early
         foreach (var (key, value) in new Dictionary<string, string>
         {
-            ["ConnectionStrings:DefaultConnection"] = ConnectionString,
+            ["ConnectionStrings:DefaultConnection"] = Connection,
             ["FileStorage:StoragePath"] = _storage,
             ["DocumentManagement:StoragePath"] = _storage,
             ["Serilog:MinimumLevel:Default"] = "Warning",
             ["Security:AuthRateLimitPerMinute"] = "100000", // the rate-limit test builds its own host
-        })
+        }.Concat(settings ?? new Dictionary<string, string>()))
             builder.UseSetting(key, value);
     }
 
@@ -195,8 +200,26 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 }
 
+/// <summary>The same API with "Documents du DAO" v2 on (DocumentManagement:DossierV2Enabled), on its own database.</summary>
+public sealed class DossierV2Fixture : IAsyncLifetime
+{
+    public ApiFactory Factory { get; } = new("_V2", new Dictionary<string, string> { ["DocumentManagement:DossierV2Enabled"] = "true" });
+    public Task InitializeAsync() => Factory.InitializeDatabaseAsync();
+    public async Task DisposeAsync()
+    {
+        await Factory.DropDatabaseAsync();
+        Factory.Dispose();
+    }
+}
+
 [CollectionDefinition(Name)]
 public sealed class ApiCollection : ICollectionFixture<ApiFixture>
 {
     public const string Name = "api";
+}
+
+[CollectionDefinition(Name)]
+public sealed class DossierV2Collection : ICollectionFixture<DossierV2Fixture>
+{
+    public const string Name = "api-dossier-v2";
 }

@@ -672,6 +672,10 @@ namespace sigao.api.Controllers
             {
                 return StatusCode(403, new { error = new { code = "WORKFLOW_PERMISSION_DENIED", message = ex.Message } });
             }
+            catch (sigao.api.Services.DossierGateException ex)
+            {
+                return Conflict(new { error = new { code = ex.Code, message = ex.Message, items = ex.Items } });
+            }
             catch (ArgumentException ex)
             {
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";

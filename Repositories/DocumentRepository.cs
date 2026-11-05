@@ -138,6 +138,7 @@ namespace sigao.api.Repositories
 
                 return await _dbSet
                     .Where(d => d.DocumentableId == projectId && d.DocumentableType == nameof(Dao))
+                    .Include(d => d.UploadedByUser) // the dossier shows who uploaded and whether that account is still active
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
             }

@@ -460,6 +460,7 @@ namespace sigao.api.Services
                 document.Url = newFileUrl;
                 document.Size = newFile.Length;
                 document.Type = newFile.ContentType;
+                document.FileVersion += 1; // earlier reading records were for the old file
                 document.UpdatedAt = DateTime.UtcNow;
 
                 // Save the updated document

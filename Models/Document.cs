@@ -34,6 +34,9 @@ public class Document : BaseEntity
     [MaxLength(450)]
     public string? UploadedBy { get; set; }
 
+    /// <summary>Bumped each time the file itself is replaced, so a reading record belongs to one version of the file.</summary>
+    public int FileVersion { get; set; } = 1;
+
     // Navigation property
     public User? UploadedByUser { get; set; }
 }

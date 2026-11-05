@@ -6,6 +6,8 @@ using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.Exceptions;
 using sigao.api.Utilities;
+using sigao.api.Services;
+using sigao.api.Models;
 
 namespace sigao.api.Controllers
 {
@@ -25,6 +27,8 @@ namespace sigao.api.Controllers
         private readonly IFileStorageService _fileStorageService;
         private readonly IProjectService _projectService;
         private readonly ILogger<DocumentsController> _logger;
+        private readonly IDossierService _dossier;
+        private readonly IPermissionService _permissions;
 
         public DocumentsController(
             IDocumentManagementService documentManagementService,
@@ -34,8 +38,12 @@ namespace sigao.api.Controllers
             IDocumentService documentService,
             IFileStorageService fileStorageService,
             IProjectService projectService,
-            ILogger<DocumentsController> logger)
+            ILogger<DocumentsController> logger,
+            IDossierService dossier,
+            IPermissionService permissions)
         {
+            _dossier = dossier;
+            _permissions = permissions;
             _documentManagementService = documentManagementService;
             _bulkOperationService = bulkOperationService;
             _documentSearchService = documentSearchService;
@@ -86,6 +94,8 @@ namespace sigao.api.Controllers
                         ? BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "DaoId is not a known project or DAO" } })
                         : denied;
 
+                if (await _dossier.EditRefusalAsync(request.DaoId) is { } uploadRefusal) return StageLocked(uploadRefusal);
+
                 // Store the file using FileStorageService with standardized path
                 var storageResult = await _fileStorageService.StoreFileAsync(request.File, request.DaoId);
 
@@ -116,6 +126,8 @@ namespace sigao.api.Controllers
 
                 _logger.LogInformation("Successfully uploaded document {DocumentId} for user {UserId}",
                     createdDocument.Id, currentUserId);
+                await _dossier.AuditAsync(AuditOperations.DocumentUpload, createdDocument.Id, createdDocument.Name,
+                    new { projectId = request.DaoId, category = createdDocument.Category.ToString(), size = createdDocument.Size, type = createdDocument.Type });
 
                 return CreatedAtAction(nameof(GetDocumentsByDaoId), new { daoId = request.DaoId }, new
                 {
@@ -179,7 +191,15 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("User {UserId} attempting to replace file for document {DocumentId} with {FileName} ({FileSize} bytes)",
                     currentUserId, documentId, request.File.FileName, request.File.Length);
 
+                var before = await _documentRepository.GetByIdAsync(documentId);
+                if (before != null && await _dossier.EditRefusalAsync(before.DocumentableId) is { } replaceRefusal) return StageLocked(replaceRefusal);
+                var previousSize = before?.Size;
+                var previousVersion = before?.FileVersion;
+                var previousOwner = before?.UploadedBy;
+
                 var updatedDocument = await _documentManagementService.ReplaceDocumentFileAsync(documentId, request.File, currentUserId);
+                await _dossier.AuditAsync(AuditOperations.DocumentReplace, documentId, updatedDocument.Name,
+                    new { previousSize, previousVersion, size = request.File.Length, type = request.File.ContentType, uploadedBy = previousOwner });
 
                 _logger.LogInformation("Successfully replaced file for document {DocumentId} by user {UserId}", documentId, currentUserId);
 
@@ -300,7 +320,7 @@ namespace sigao.api.Controllers
         /// <param name="documentId">The ID of the document to delete</param>
         /// <returns>Deletion result or error response</returns>
         [HttpDelete("{documentId}")]
-        public async Task<IActionResult> DeleteDocument(string documentId)
+        public async Task<IActionResult> DeleteDocument(string documentId, [FromQuery] string? reason = null)
         {
             try
             {
@@ -312,6 +332,21 @@ namespace sigao.api.Controllers
                 }
 
                 _logger.LogInformation("User {UserId} attempting to delete document {DocumentId}", currentUserId, documentId);
+
+                var doomed = await _documentRepository.GetByIdAsync(documentId);
+                var doomedName = doomed?.Name;
+                var doomedProject = doomed?.DocumentableId;
+                var doomedCategory = doomed?.Category.ToString();
+                var doomedOwner = doomed?.UploadedBy;
+                var doomedVersion = doomed?.FileVersion;
+                if (doomed != null)
+                {
+                    if (await _dossier.EditRefusalAsync(doomed.DocumentableId) is { } deleteRefusal) return StageLocked(deleteRefusal);
+                    // decision 6: an SM deleting the file of an inactive uploader says why
+                    if (doomed.UploadedBy != currentUserId && await _permissions.SmMayFixInactiveOwnerAsync(doomed, currentUserId)
+                        && (reason?.Trim().Length ?? 0) < 5)
+                        return BadRequest(new { error = new { code = "REASON_REQUIRED", message = "Indiquez le motif de la suppression (5 caractères au moins)." } });
+                }
 
                 var result = await _documentManagementService.DeleteDocumentAsync(documentId, currentUserId);
 
@@ -330,6 +365,8 @@ namespace sigao.api.Controllers
                 }
 
                 _logger.LogInformation("Successfully deleted document {DocumentId} by user {UserId}", documentId, currentUserId);
+                await _dossier.AuditAsync(AuditOperations.DocumentDelete, documentId, doomedName,
+                    new { projectId = doomedProject, category = doomedCategory, uploadedBy = doomedOwner, fileVersion = doomedVersion, reason });
 
                 return Ok(new
                 {
@@ -381,7 +418,13 @@ namespace sigao.api.Controllers
 
                 _logger.LogInformation("User {UserId} attempting to update document {DocumentId}", currentUserId, documentId);
 
+                var previous = await _documentRepository.GetByIdAsync(documentId);
+                if (previous != null && await _dossier.EditRefusalAsync(previous.DocumentableId) is { } updateRefusal) return StageLocked(updateRefusal);
+                var was = previous == null ? null : new { previous.Name, category = previous.Category.ToString(), previous.Description };
+
                 var updatedDocument = await _documentManagementService.UpdateDocumentMetadataAsync(documentId, request, currentUserId);
+                await _dossier.AuditAsync(AuditOperations.DocumentUpdate, documentId, updatedDocument.Name,
+                    new { before = was, after = new { request.Name, category = request.Category?.ToString(), request.Description } });
 
                 _logger.LogInformation("Successfully updated document {DocumentId} by user {UserId}", documentId, currentUserId);
 
@@ -656,6 +699,45 @@ namespace sigao.api.Controllers
                 return StatusCode(500, new { error = new { code = "SERVER_ERROR", message = "Internal server error occurred" } });
             }
         }
+
+        public class ConsultationRequest
+        {
+            /// <summary>"preview" or "download"</summary>
+            public string Method { get; set; } = "preview";
+        }
+
+        /// <summary>
+        /// Records that the caller read the current version of a document at the DAO's current stage (dossier v2,
+        /// decision 5). Idempotent: reading again returns the first record.
+        /// </summary>
+        [HttpPost("{documentId}/consultations")]
+        public async Task<IActionResult> RecordConsultation(string documentId, [FromBody] ConsultationRequest? request)
+        {
+            var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(currentUserId))
+                return BadRequest(new { error = new { code = "INVALID_USER_TOKEN", message = "Invalid user token" } });
+            var document = await _documentRepository.GetByIdAsync(documentId);
+            if (document == null)
+                return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = "Document not found" } });
+            if (await this.DenyUnlessInScopeAsync(_projectService, document.DocumentableId) is { } denied) return denied;
+            var record = await _dossier.RecordConsultationAsync(document, currentUserId, request?.Method ?? "preview");
+            return Ok(new { success = true, data = record });
+        }
+
+        /// <summary>
+        /// Reading records of a DAO's documents: every reader and version, or with ?mine=current only the caller's
+        /// records that still count (current file version, current stage), which is what the gates check.
+        /// </summary>
+        [HttpGet("dao/{daoId}/consultations")]
+        public async Task<IActionResult> GetConsultations(string daoId, [FromQuery] string? mine = null)
+        {
+            if (await this.DenyUnlessInScopeAsync(_projectService, daoId) is { } denied) return denied;
+            var currentFor = mine == "current" ? User.FindFirst(ClaimTypes.NameIdentifier)?.Value : null;
+            return Ok(new { success = true, data = await _dossier.ConsultationsAsync(daoId, currentFor) });
+        }
+
+        private ObjectResult StageLocked(string message) =>
+            StatusCode(403, new { error = new { code = "STAGE_LOCKED", message } });
 
         /// <summary>
         /// Generates a publicly accessible URL for a stored file

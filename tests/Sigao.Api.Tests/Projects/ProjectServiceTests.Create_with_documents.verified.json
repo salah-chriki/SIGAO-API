@@ -477,7 +477,10 @@
           "updatedAt": "<now>",
           "description": null,
           "uploadedBy": "user-st",
-          "uploadedByUser": null
+          "uploadedByUser": null,
+          "fileVersion": 1,
+          "uploaderName": "ST user-st",
+          "uploaderActive": true
         },
         {
           "id": "id_26",
@@ -492,7 +495,10 @@
           "updatedAt": "<now>",
           "description": null,
           "uploadedBy": "user-st",
-          "uploadedByUser": null
+          "uploadedByUser": null,
+          "fileVersion": 1,
+          "uploaderName": "ST user-st",
+          "uploaderActive": true
         }
       ],
       "message": "Documents retrieved successfully"

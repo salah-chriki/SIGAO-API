@@ -31,7 +31,10 @@ namespace sigao.api.Mappers
                 UpdatedAt = document.UpdatedAt,
                 Description = document.Description,
                 UploadedBy = document.UploadedBy,
-                UploadedByUser = document.UploadedByUser != null ? UserMapper.ToDto(document.UploadedByUser) : null
+                UploadedByUser = null, // never sent whole; see UploaderName / UploaderActive
+                FileVersion = document.FileVersion,
+                UploaderName = document.UploadedByUser?.FullName,
+                UploaderActive = document.UploadedByUser?.IsActive
             };
         }
 

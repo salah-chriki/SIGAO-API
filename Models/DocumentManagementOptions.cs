@@ -39,6 +39,14 @@ namespace sigao.api.Models
 
         public string[] RequiredCategories { get; set; } = Array.Empty<string>();
 
+        /// <summary>
+        /// "Documents du DAO" v2 rules (ux-audit phase 3): role x stage edit rights on the server, required pieces
+        /// before submitting to the SM, validators must have read each required piece (current file version) before
+        /// moving the DAO on, and the SM may fix files whose uploader is inactive. Off by default; switch on together
+        /// with the frontend flag NEXT_PUBLIC_DAO_DOCUMENTS_V2.
+        /// </summary>
+        public bool DossierV2Enabled { get; set; } = false;
+
         public DocumentSecurityOptions Security { get; set; } = new();
 
         public DocumentPerformanceOptions Performance { get; set; } = new();

@@ -21,6 +21,7 @@ namespace sigao.api.Services
         private readonly AppDbContext _context;
         private readonly ILogger<ProjectService> _logger;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IDossierService? _dossier;
 
         public ProjectService(
             IProjectRepository repository,
@@ -32,7 +33,8 @@ namespace sigao.api.Services
             IFileStorageService fileStorageService,
             AppDbContext context,
             ILogger<ProjectService> logger,
-            IHttpContextAccessor httpContextAccessor
+            IHttpContextAccessor httpContextAccessor,
+            IDossierService? dossier = null
         )
         {
             _repository = repository;
@@ -45,6 +47,7 @@ namespace sigao.api.Services
             _context = context;
             _logger = logger;
             _httpContextAccessor = httpContextAccessor;
+            _dossier = dossier;
         }
 
         public async Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null)
@@ -256,6 +259,10 @@ namespace sigao.api.Services
                         throw new WorkflowPermissionException(violation);
                     }
 
+                    // Dossier v2: required pieces before submitting, validators' reads before moving on
+                    if (_dossier != null)
+                        await _dossier.EnsureStageChangeAllowedAsync(id, existing.Dao.Stage, projectDto.Dao.Stage, currentUserId, role);
+
                     // A stage change always leaves a trace, even when the client sent no history entry with it
                     if (projectDto.Dao.Stage != existing.Dao.Stage
                         && !(projectDto.History ?? Enumerable.Empty<ProjectHistoryDto>()).Any(h => string.IsNullOrEmpty(h.Id) || !existing.History.Any(e => e.Id == h.Id)))
@@ -276,7 +283,7 @@ namespace sigao.api.Services
                 await _historyService.UpdateProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
             }
-            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException and not WorkflowPermissionException)
+            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException and not WorkflowPermissionException and not DossierGateException)
             {
                 _logger.LogError(ex, "Failed to update project {ProjectId}", id);
                 throw;

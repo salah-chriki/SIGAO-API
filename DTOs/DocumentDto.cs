@@ -18,5 +18,9 @@ namespace sigao.api.DTOs
         public string? Description { get; set; }
         public string? UploadedBy { get; set; }
         public UserDto? UploadedByUser { get; set; } // Denormalized user information for display
+        public int FileVersion { get; set; } = 1;
+        // Only what the dossier shows about the uploader (not the whole user: email, permissions, access)
+        public string? UploaderName { get; set; }
+        public bool? UploaderActive { get; set; }
     }
 }

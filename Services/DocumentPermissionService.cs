@@ -14,6 +14,7 @@ namespace sigao.api.Services
         private readonly IUserRepository _userRepository;
         private readonly IProjectRepository _projectRepository;
         private readonly ILogger<DocumentPermissionService> _logger;
+        private readonly bool _dossierV2;
 
         // Define role constants for permission checking
         private static class Roles
@@ -27,12 +28,30 @@ namespace sigao.api.Services
             IDocumentRepository documentRepository,
             IUserRepository userRepository,
             IProjectRepository projectRepository,
-            ILogger<DocumentPermissionService> logger)
+            ILogger<DocumentPermissionService> logger,
+            Microsoft.Extensions.Options.IOptions<DocumentManagementOptions>? documentOptions = null)
         {
             _documentRepository = documentRepository;
             _userRepository = userRepository;
             _projectRepository = projectRepository;
             _logger = logger;
+            _dossierV2 = documentOptions?.Value.DossierV2Enabled ?? false;
+        }
+
+        /// <summary>
+        /// Decision 6 (ux-audit phase 3): with dossier v2 on, an active SM with access to the DAO may fix a document
+        /// whose uploader is no longer active (Admin is read-only on the DAO page). Every such action is audited.
+        /// </summary>
+        public async Task<bool> SmMayFixInactiveOwnerAsync(Document document, string userId)
+        {
+            if (!_dossierV2 || string.IsNullOrWhiteSpace(document.UploadedBy) || await IsUserActiveAsync(document.UploadedBy))
+                return false;
+            var user = await _userRepository.GetByIdAsync(userId);
+            if (user == null || !user.IsActive || user.Role != "SM") return false;
+            var allowed = await HasProjectAccessAsync(document.DocumentableId, userId);
+            if (allowed)
+                _logger.LogInformation("SM {UserId} acts on document {DocumentId} of inactive uploader {OwnerId}", userId, document.Id, document.UploadedBy);
+            return allowed;
         }
 
         /// <summary>
@@ -188,6 +207,8 @@ namespace sigao.api.Services
 
                 // Check if the document owner still exists and is active
                 var documentOwnerActive = await IsUserActiveAsync(document.UploadedBy);
+                if (!documentOwnerActive && await SmMayFixInactiveOwnerAsync(document, userId))
+                    return;
                 if (!documentOwnerActive)
                 {
                     _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to modify document {DocumentId} with inactive/deleted owner {OwnerId}",
@@ -343,6 +364,8 @@ namespace sigao.api.Services
 
                 // Check if the document owner still exists and is active
                 var documentOwnerActive = await IsUserActiveAsync(document.UploadedBy);
+                if (!documentOwnerActive && await SmMayFixInactiveOwnerAsync(document, userId))
+                    return;
                 if (!documentOwnerActive)
                 {
                     _logger.LogWarning("Unauthorized access attempt: User {UserId} tried to delete document {DocumentId} with inactive/deleted owner {OwnerId}",
@@ -540,8 +563,9 @@ namespace sigao.api.Services
                 {
                     _logger.LogWarning("Document {DocumentId} owner {OwnerId} is inactive or deleted, treating as orphaned document",
                         document.Id, document.UploadedBy);
-                    // Treat documents with inactive/deleted owners as orphaned - only admins can access
-                    return await IsAdminUserAsync(userId);
+                    // Treat documents with inactive/deleted owners as orphaned - only admins can access (and, with
+                    // dossier v2, the SM of the DAO)
+                    return await IsAdminUserAsync(userId) || await SmMayFixInactiveOwnerAsync(document, userId);
                 }
 
                 // Standard ownership check - user must be the owner

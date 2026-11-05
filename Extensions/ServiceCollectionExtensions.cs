@@ -24,6 +24,7 @@ namespace sigao.api.Extensions
             // IFileStorageService, IDocumentService and IDocumentRepository: AddDocumentManagement (Program.cs)
             services.AddScoped<IDocumentValidationService, DocumentValidationService>();
             services.AddScoped<IPermissionService, DocumentPermissionService>();
+            services.AddScoped<IDossierService, DossierService>();
             services.AddScoped<IDocumentManagementService, DocumentManagementService>();
             services.AddScoped<IDocumentSearchService, DocumentSearchService>();
             services.AddScoped<IBulkOperationService, BulkOperationService>();

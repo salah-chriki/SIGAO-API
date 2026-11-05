@@ -44,6 +44,9 @@ namespace sigao.api.Interfaces
         /// <returns>True if the user is an administrator</returns>
         Task<bool> IsAdminUserAsync(string userId);
 
+        /// <summary>Dossier v2, decision 6: the SM of the DAO may fix a document whose uploader is inactive.</summary>
+        Task<bool> SmMayFixInactiveOwnerAsync(Document document, string userId);
+
         /// <summary>
         /// Checks if a user owns a specific document (through project ownership)
         /// </summary>

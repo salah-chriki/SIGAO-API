@@ -21,6 +21,7 @@ namespace sigao.api.Data
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Document> Documents { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<DocumentConsultation> DocumentConsultations { get; set; }
         public DbSet<UserProjectAccess> UserProjectAccess { get; set; }
         public DbSet<UserPermission> UserPermissions { get; set; }
 
@@ -225,6 +226,21 @@ namespace sigao.api.Data
                       .WithMany()
                       .HasForeignKey(d => d.UploadedBy)
                       .OnDelete(DeleteBehavior.SetNull);
+
+                entity.Property(d => d.FileVersion).HasDefaultValue(1);
+            });
+
+            // Who read which version of a document, at which stage (ux-audit phase 3, decision 5)
+            modelBuilder.Entity<DocumentConsultation>(entity =>
+            {
+                entity.HasOne<Document>()
+                      .WithMany()
+                      .HasForeignKey(c => c.DocumentId)
+                      .OnDelete(DeleteBehavior.Cascade);
+                // one record per reader, file version and stage: reading again keeps the first time
+                entity.HasIndex(c => new { c.DocumentId, c.FileVersion, c.UserId, c.Stage })
+                      .IsUnique()
+                      .HasDatabaseName("IX_DocumentConsultations_Document_Version_User_Stage");
             });
 
             // Configure UserPermission entity
