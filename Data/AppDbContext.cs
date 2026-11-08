@@ -230,6 +230,14 @@ namespace sigao.api.Data
                 entity.Property(d => d.FileVersion).HasDefaultValue(1);
             });
 
+            // GET /projects/recent-history reads the newest entries (ORDER BY CreatedAt DESC, TOP n). Without this index
+            // SQL Server joined and sorted every row with its full user and project to keep 5-25 of them: ~145 ms and
+            // an 873 MB memory grant per call (SIGAO-API perf/round-2, D3). Additive: no query changes.
+            modelBuilder.Entity<ProjectHistory>()
+                .HasIndex(h => h.CreatedAt)
+                .IsDescending()
+                .HasDatabaseName("IX_ProjectHistories_CreatedAt");
+
             // Who read which version of a document, at which stage (ux-audit phase 3, decision 5)
             modelBuilder.Entity<DocumentConsultation>(entity =>
             {

@@ -191,6 +191,19 @@ const journeys = {
       await page.getByRole('combobox').nth(1).click();
       await page.getByRole('option').nth(2).click();
     });
+    // Round 2, Phase 3 (D1): opening the project filter mounts its full option list (2,658 for Admin) since the fix
+    // renders it only while open. Added last so the earlier steps are unchanged; its interaction is recorded as a
+    // mark and also counts in the run's INP.
+    const before = await page.evaluate(() => Object.keys(window.__perf.interactions));
+    await run.step('open-project-filter', async () => {
+      await page.getByRole('combobox', { name: 'Projet' }).click();
+      await page.getByRole('option').first().waitFor({ timeout: STEP_TIMEOUT_MS });
+    });
+    await page.waitForTimeout(500); // Event Timing entries arrive after the next paint
+    const opened = await page.evaluate(seen => Object.entries(window.__perf.interactions)
+      .filter(([id]) => !seen.includes(id)).map(([, i]) => i.duration), before);
+    run.marks.push({ kind: 'interaction', name: 'open-project-filter', size: 'max', ms: Math.max(0, ...opened) });
+    await page.keyboard.press('Escape');
   },
   // J3: hard load of a DAO detail as SM, consult the 3 required documents, transmit to CE. As Admin (added for
   // perf/adr/0002 step 3, which found the Admin detail page over budget): the hard load only, nothing is changed.

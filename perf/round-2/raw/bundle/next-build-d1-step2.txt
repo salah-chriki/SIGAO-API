@@ -1,0 +1,112 @@
+
+> nextn@0.1.0 prebuild
+> node scripts/copy-pdf-worker.mjs
+
+
+> nextn@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · optimizePackageImports
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 4.1s
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/30) ...
+ ⚠ Unsupported metadata viewport is configured in metadata export in /login. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+   Generating static pages (7/30) 
+(node:19952) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ⚠ Unsupported metadata viewport is configured in metadata export in /reset-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /dao/new. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /daos. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /overview. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /session-expired. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /profile. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /reports. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /logout. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+(node:2528) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ⚠ Unsupported metadata viewport is configured in metadata export in /_not-found. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /change-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /forgot-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /users/reset-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /projects-cadres. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /dashboard. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /users/manage. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /users. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /unauthorized. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+   Generating static pages (14/30) 
+   Generating static pages (22/30) 
+ ✓ Generating static pages (30/30)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size  First Load JS
+┌ ○ /                                         2.67 kB         139 kB
+├ ○ /_not-found                                  1 kB         104 kB
+├ ƒ /api/auth/change-password                   160 B         104 kB
+├ ƒ /api/auth/forgot-password                   160 B         104 kB
+├ ƒ /api/auth/login                             160 B         104 kB
+├ ƒ /api/auth/logout                            160 B         104 kB
+├ ƒ /api/auth/reset-password-with-token         160 B         104 kB
+├ ƒ /api/auth/validate                          160 B         104 kB
+├ ƒ /api/documents/[documentId]/download        160 B         104 kB
+├ ƒ /api/documents/[documentId]/replace-file    160 B         104 kB
+├ ƒ /api/documents/dao/[daoId]                  160 B         104 kB
+├ ƒ /api/documents/upload                       160 B         104 kB
+├ ƒ /api/users/me                               160 B         104 kB
+├ ○ /change-password                            880 B         134 kB
+├ ƒ /dao/[id]                                 7.46 kB         163 kB
+├ ○ /dao/new                                  29.8 kB         228 kB
+├ ○ /daos                                     6.31 kB         202 kB
+├ ○ /dashboard                                23.8 kB         218 kB
+├ ○ /forgot-password                          6.94 kB         123 kB
+├ ○ /login                                    7.59 kB         159 kB
+├ ○ /logout                                   2.55 kB         128 kB
+├ ○ /overview                                 4.42 kB         196 kB
+├ ○ /profile                                  6.79 kB         143 kB
+├ ○ /projects-cadres                          19.5 kB         217 kB
+├ ƒ /projects-cadres/[id]                     18.9 kB         180 kB
+├ ○ /reports                                  14.6 kB         196 kB
+├ ○ /reset-password                             934 B         134 kB
+├ ○ /session-expired                          1.26 kB         132 kB
+├ ○ /unauthorized                             2.26 kB         119 kB
+├ ○ /users                                    11.1 kB         185 kB
+├ ○ /users/manage                               11 kB         177 kB
+└ ○ /users/reset-password                     9.55 kB         175 kB
++ First Load JS shared by all                  103 kB
+  ├ chunks/1255-d8a1861c775d9bcc.js           46.3 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js       54.2 kB
+  └ other shared chunks (total)               2.86 kB
+
+
+ƒ Middleware                                  32.2 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

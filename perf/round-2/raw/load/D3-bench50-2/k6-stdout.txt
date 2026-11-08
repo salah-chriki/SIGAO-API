@@ -1,0 +1,103 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{step:0,name:dashboard-projects}
+    ✓ 'p(95)<=300' p(95)=83.54ms
+
+    http_req_duration{step:0,name:directions}
+    ✓ 'p(95)<=300' p(95)=2.56ms
+
+    http_req_duration{step:0,name:divisions}
+    ✓ 'p(95)<=300' p(95)=1.99ms
+
+    http_req_duration{step:0,name:documents-by-dao}
+    ✓ 'p(95)<=300' p(95)=3.86ms
+
+    http_req_duration{step:0,name:download}
+    ✓ 'p(95)<=300' p(95)=5.42ms
+
+    http_req_duration{step:0,name:kpis}
+    ✓ 'p(95)<=300' p(95)=50.76ms
+
+    http_req_duration{step:0,name:my-notifications}
+    ✓ 'p(95)<=300' p(95)=28.74ms
+
+    http_req_duration{step:0,name:password-status}
+    ✓ 'p(95)<=300' p(95)=2.04ms
+
+    http_req_duration{step:0,name:pending-action-projects}
+    ✓ 'p(95)<=300' p(95)=75.63ms
+
+    http_req_duration{step:0,name:project-full}
+    ✓ 'p(95)<=300' p(95)=9.76ms
+
+    http_req_duration{step:0,name:projectMasters}
+    ✓ 'p(95)<=300' p(95)=19.49ms
+
+    http_req_duration{step:0,name:recent-history}
+    ✓ 'p(95)<=400' p(95)=19.31ms
+
+    http_req_duration{step:0,name:summary-facets}
+    ✓ 'p(95)<=300' p(95)=32.32ms
+
+    http_req_duration{step:0,name:summary-page}
+    ✓ 'p(95)<=300' p(95)=34.54ms
+
+    http_req_duration{step:0,name:users}
+    ✓ 'p(95)<=300' p(95)=7.25ms
+
+    http_req_duration{step:0,name:validate}
+    ✓ 'p(95)<=300' p(95)=4.1ms
+
+    http_req_duration{step:0}
+    ✓ 'p(95)<=300' p(95)=23.11ms
+
+    http_req_failed{step:0}
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 27431   142.592762/s
+    checks_succeeded...: 100.00% 27431 out of 27431
+    checks_failed......: 0.00%   0 out of 27431
+
+    ✓ status 2xx
+
+    HTTP
+    http_req_duration...........................: med=2.02ms   p(95)=23.51ms p(99)=52.77ms  max=219.09ms
+      { expected_response:true }................: med=2.02ms   p(95)=23.51ms p(99)=52.77ms  max=219.09ms
+      { step:0,name:dashboard-projects }........: med=30.42ms  p(95)=83.54ms p(99)=113.06ms max=145.54ms
+      { step:0,name:directions }................: med=1.08ms   p(95)=2.56ms  p(99)=6.47ms   max=32.45ms 
+      { step:0,name:divisions }.................: med=1.02ms   p(95)=1.99ms  p(99)=8.63ms   max=28.4ms  
+      { step:0,name:documents-by-dao }..........: med=2.01ms   p(95)=3.86ms  p(99)=13.34ms  max=24.94ms 
+      { step:0,name:download }..................: med=2.4ms    p(95)=5.42ms  p(99)=10.16ms  max=28.2ms  
+      { step:0,name:kpis }......................: med=31.12ms  p(95)=50.76ms p(99)=53.35ms  max=54ms    
+      { step:0,name:my-notifications }..........: med=10.11ms  p(95)=28.74ms p(99)=45.73ms  max=73.77ms 
+      { step:0,name:password-status }...........: med=974.09µs p(95)=2.04ms  p(99)=6.06ms   max=40.51ms 
+      { step:0,name:pending-action-projects }...: med=49.81ms  p(95)=75.63ms p(99)=80.92ms  max=82.24ms 
+      { step:0,name:project-full }..............: med=5.02ms   p(95)=9.76ms  p(99)=19.44ms  max=34.19ms 
+      { step:0,name:projectMasters }............: med=5.82ms   p(95)=19.49ms p(99)=54.37ms  max=142.03ms
+      { step:0,name:recent-history }............: med=1.52ms   p(95)=19.31ms p(99)=29.79ms  max=32.41ms 
+      { step:0,name:summary-facets }............: med=15.51ms  p(95)=32.32ms p(99)=85.2ms   max=144.22ms
+      { step:0,name:summary-page }..............: med=15.92ms  p(95)=34.54ms p(99)=90.42ms  max=140.43ms
+      { step:0,name:users }.....................: med=2.53ms   p(95)=7.25ms  p(99)=14.98ms  max=67.57ms 
+      { step:0,name:validate }..................: med=1.51ms   p(95)=4.1ms   p(99)=11.9ms   max=37.96ms 
+      { step:0 }................................: med=2.02ms   p(95)=23.11ms p(99)=47.65ms  max=145.54ms
+    http_req_failed.............................: 0.00%  0 out of 27481
+      { step:0 }................................: 0.00%  0 out of 27431
+    http_reqs...................................: 27481  142.852674/s
+
+    EXECUTION
+    iteration_duration..........................: med=3.04s    p(95)=3.95s   p(99)=4.02s    max=4.15s   
+    iterations..................................: 2852   14.825364/s
+    vus.........................................: 7      min=0          max=50
+    vus_max.....................................: 50     min=50         max=50
+
+    NETWORK
+    data_received...............................: 2.3 GB 12 MB/s
+    data_sent...................................: 23 MB  119 kB/s
+
+
+

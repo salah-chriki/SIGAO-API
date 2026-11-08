@@ -350,6 +350,10 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt")
+                        .IsDescending()
+                        .HasDatabaseName("IX_ProjectHistories_CreatedAt");
+
                     b.HasIndex("MarketId");
 
                     b.HasIndex("ProjectId");
