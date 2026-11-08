@@ -1,5 +1,10 @@
 # Round 2 — Phase 2: diagnosis
 
+> **Phase 3 outcome (2026-11-08):** D1, D3 and D4 (project masters) fixed and kept; all Phase 0 budgets are met on
+> the final code; D4's summary query left as is; D2 needs a decision. Results and the re-diagnosis:
+> `../fixes/LOG.md`. Correction found in Phase 3: J2 never opened the project filter, which took ~420 ms INP for
+> Admin, so D1 was larger than measured below.
+
 Baseline: `../raw/README.md` (SIGAO-3 `856c347`, SIGAO-API `0b18f63` code, `SIGAO_DB_PERF_R2`). Nothing has been
 changed in the application. Every number below is median / p95 over 5 measured runs unless stated.
 
