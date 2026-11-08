@@ -1,0 +1,66 @@
+J1 ADMIN rep 0: load-login=54ms submit-to-dashboard=1367ms
+J1 ADMIN rep 1: load-login=56ms submit-to-dashboard=1042ms
+J1 ADMIN rep 2: load-login=50ms submit-to-dashboard=952ms
+J1 ADMIN rep 3: load-login=49ms submit-to-dashboard=958ms
+J1 ADMIN rep 4: load-login=50ms submit-to-dashboard=963ms
+J1 ADMIN rep 5: load-login=48ms submit-to-dashboard=1001ms
+J1 SM rep 0: load-login=58ms submit-to-dashboard=782ms
+J1 SM rep 1: load-login=61ms submit-to-dashboard=647ms
+J1 SM rep 2: load-login=53ms submit-to-dashboard=650ms
+J1 SM rep 3: load-login=53ms submit-to-dashboard=658ms
+J1 SM rep 4: load-login=54ms submit-to-dashboard=586ms
+J1 SM rep 5: load-login=50ms submit-to-dashboard=662ms
+J1 ST rep 0: load-login=52ms submit-to-dashboard=512ms
+J1 ST rep 1: load-login=58ms submit-to-dashboard=560ms
+J1 ST rep 2: load-login=54ms submit-to-dashboard=493ms
+J1 ST rep 3: load-login=53ms submit-to-dashboard=545ms
+J1 ST rep 4: load-login=60ms submit-to-dashboard=517ms
+J1 ST rep 5: load-login=58ms submit-to-dashboard=506ms
+J2 ADMIN rep 0: load-daos=531ms type-search=655ms filter-stage=549ms
+J2 ADMIN rep 1: load-daos=466ms type-search=672ms filter-stage=566ms
+J2 ADMIN rep 2: load-daos=398ms type-search=1099ms filter-stage=590ms
+J2 ADMIN rep 3: load-daos=388ms type-search=634ms filter-stage=617ms
+J2 ADMIN rep 4: load-daos=384ms type-search=645ms filter-stage=537ms
+J2 ADMIN rep 5: load-daos=415ms type-search=624ms filter-stage=571ms
+J2 SM rep 0: load-daos=284ms type-search=659ms filter-stage=328ms
+J2 SM rep 1: load-daos=340ms type-search=677ms filter-stage=348ms
+J2 SM rep 2: load-daos=268ms type-search=654ms filter-stage=330ms
+J2 SM rep 3: load-daos=311ms type-search=652ms filter-stage=343ms
+J2 SM rep 4: load-daos=265ms type-search=658ms filter-stage=341ms
+J2 SM rep 5: load-daos=264ms type-search=673ms filter-stage=340ms
+J2 ST rep 0: load-daos=239ms type-search=648ms filter-stage=341ms
+J2 ST rep 1: load-daos=263ms type-search=646ms filter-stage=344ms
+J2 ST rep 2: load-daos=228ms type-search=645ms filter-stage=342ms
+J2 ST rep 3: load-daos=231ms type-search=651ms filter-stage=344ms
+J2 ST rep 4: load-daos=242ms type-search=649ms filter-stage=319ms
+J2 ST rep 5: load-daos=228ms type-search=645ms filter-stage=337ms
+J3 ADMIN rep 0: load-dao-detail=721ms
+J3 ADMIN rep 1: load-dao-detail=609ms
+J3 ADMIN rep 2: load-dao-detail=548ms
+J3 ADMIN rep 3: load-dao-detail=560ms
+J3 ADMIN rep 4: load-dao-detail=564ms
+J3 ADMIN rep 5: load-dao-detail=561ms
+J3 SM rep 0: load-dao-detail=576ms consult-documents=457ms transmit-to-ce=1138ms
+J3 SM rep 1: load-dao-detail=575ms consult-documents=409ms transmit-to-ce=965ms
+J3 SM rep 2: load-dao-detail=540ms consult-documents=376ms transmit-to-ce=956ms
+J3 SM rep 3: load-dao-detail=536ms consult-documents=359ms transmit-to-ce=963ms
+J3 SM rep 4: load-dao-detail=565ms consult-documents=293ms transmit-to-ce=949ms
+J3 SM rep 5: load-dao-detail=552ms consult-documents=366ms transmit-to-ce=953ms
+J4 ST rep 0: ERROR locator.click: Timeout 30000ms exceeded.
+J4 ST rep 1: ERROR locator.click: Timeout 30000ms exceeded.
+J4 ST rep 2: ERROR locator.click: Timeout 30000ms exceeded.
+J4 ST rep 3: ERROR locator.click: Timeout 30000ms exceeded.
+J4 ST rep 4: ERROR locator.click: Timeout 30000ms exceeded.
+J4 ST rep 5: ERROR locator.click: Timeout 30000ms exceeded.
+J5 SM rep 0: load-dao-detail=569ms open-dossier-tab=32ms read-0=230ms close-0=21ms read-1=233ms close-1=13ms read-2=184ms close-2=12ms read-3=170ms close-3=10ms
+J5 SM rep 1: load-dao-detail=592ms open-dossier-tab=52ms read-0=244ms close-0=31ms read-1=246ms close-1=20ms read-2=245ms close-2=17ms read-3=230ms close-3=16ms
+J5 SM rep 2: load-dao-detail=567ms open-dossier-tab=42ms read-0=353ms close-0=19ms read-1=328ms close-1=10ms read-2=235ms close-2=10ms read-3=163ms close-3=13ms
+J5 SM rep 3: load-dao-detail=557ms open-dossier-tab=41ms read-0=342ms close-0=19ms read-1=183ms close-1=12ms read-2=154ms close-2=14ms read-3=157ms close-3=12ms
+J5 SM rep 4: load-dao-detail=562ms open-dossier-tab=28ms read-0=246ms close-0=19ms read-1=155ms close-1=12ms read-2=236ms close-2=12ms read-3=171ms close-3=12ms
+J5 SM rep 5: load-dao-detail=579ms open-dossier-tab=48ms read-0=284ms close-0=23ms read-1=171ms close-1=12ms read-2=279ms close-2=11ms read-3=165ms close-3=11ms
+J5 ST_AUTHOR rep 0: load-dao-detail=521ms upload-docx=123ms preview-docx=86ms close-preview=10ms replace-file=348ms
+J5 ST_AUTHOR rep 1: load-dao-detail=566ms upload-docx=52ms preview-docx=80ms close-preview=14ms replace-file=334ms
+J5 ST_AUTHOR rep 2: load-dao-detail=539ms upload-docx=57ms preview-docx=77ms close-preview=9ms replace-file=322ms
+J5 ST_AUTHOR rep 3: load-dao-detail=514ms upload-docx=60ms preview-docx=63ms close-preview=10ms replace-file=303ms
+J5 ST_AUTHOR rep 4: load-dao-detail=505ms upload-docx=61ms preview-docx=80ms close-preview=10ms replace-file=312ms
+J5 ST_AUTHOR rep 5: load-dao-detail=512ms upload-docx=139ms preview-docx=63ms close-preview=10ms replace-file=328ms

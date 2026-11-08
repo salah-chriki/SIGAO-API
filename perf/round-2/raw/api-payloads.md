@@ -1,0 +1,70 @@
+# API payloads per role
+
+Direct calls to the .NET API (no Next.js hop), 5 sequential repetitions after one warm-up. Time = curl total, median (min–max).
+
+| role | endpoint | status | bytes | time ms median (min–max) |
+|---|---|---:|---:|---|
+| ADMIN | `GET /api/auth/validate` | 200 | 496 | 4 (4–19) |
+| ADMIN | `GET /api/auth/password-status` | 200 | 156 | 3 (3–7) |
+| ADMIN | `GET /api/directions` | 200 | 7342 | 4 (3–6) |
+| ADMIN | `GET /api/divisions` | 200 | 15496 | 4 (3–5) |
+| ADMIN | `GET /api/users` | 200 | 291744 | 30 (30–33) |
+| ADMIN | `GET /api/projects` | 200 | 121339327 | 1490 (1430–1529) |
+| ADMIN | `GET /api/projectMasters` | 200 | 2222782 | 50 (46–52) |
+| ADMIN | `GET /api/notifications/my-notifications` | 200 | 2 | 3 (3–4) |
+| ADMIN | `GET /api/notifications/my-notifications/unread` | 200 | 2 | 3 (3–3) |
+| ADMIN | `GET /api/projects/summary` | 200 | 4990699 | 95 (91–125) |
+| ADMIN | `GET /api/projects/kpis` | 200 | 1161386 | 30 (29–30) |
+| ADMIN | `GET /api/projects/recent-history` | 200 | 2566 | 143 (139–147) |
+| ADMIN | `GET /api/projects/dashboard-projects` | 200 | 30673855 | 376 (370–412) |
+| ADMIN | `GET /api/projects/pending-action-projects` | 200 | 2188883 | 45 (42–51) |
+| ADMIN | `GET /api/projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=20` | 200 | 21058 | 68 (60–70) |
+| ADMIN | `GET /api/projects/summary/facets` | 200 | 120333 | 70 (67–85) |
+| SM | `GET /api/auth/validate` | 200 | 727 | 3 (2–3) |
+| SM | `GET /api/auth/password-status` | 200 | 159 | 2 (2–3) |
+| SM | `GET /api/directions` | 200 | 313 | 2 (2–3) |
+| SM | `GET /api/divisions` | 200 | 330 | 3 (2–3) |
+| SM | `GET /api/users` | 200 | 14611 | 4 (4–12) |
+| SM | `GET /api/projects` | 200 | 9820358 | 146 (135–156) |
+| SM | `GET /api/projectMasters` | 200 | 192222 | 8 (8–16) |
+| SM | `GET /api/notifications/my-notifications` | 200 | 645916 | 56 (50–101) |
+| SM | `GET /api/notifications/my-notifications/unread` | 200 | 36569 | 48 (48–56) |
+| SM | `GET /api/projects/summary` | 200 | 424425 | 23 (22–24) |
+| SM | `GET /api/projects/kpis` | 200 | 98748 | 115 (103–120) |
+| SM | `GET /api/projects/recent-history` | 200 | 2 | 140 (139–146) |
+| SM | `GET /api/projects/dashboard-projects` | 200 | 2490047 | 61 (56–67) |
+| SM | `GET /api/projects/pending-action-projects` | 200 | 175270 | 12 (11–12) |
+| SM | `GET /api/projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=20` | 200 | 20979 | 20 (20–21) |
+| SM | `GET /api/projects/summary/facets` | 200 | 10630 | 19 (19–22) |
+| ST | `GET /api/auth/validate` | 200 | 725 | 2 (2–2) |
+| ST | `GET /api/auth/password-status` | 200 | 159 | 2 (2–2) |
+| ST | `GET /api/directions` | 200 | 313 | 2 (2–2) |
+| ST | `GET /api/divisions` | 200 | 317 | 2 (2–2) |
+| ST | `GET /api/users` | 200 | 9764 | 4 (4–4) |
+| ST | `GET /api/projects` | 200 | 6494062 | 98 (87–100) |
+| ST | `GET /api/projectMasters` | 200 | 107209 | 7 (6–7) |
+| ST | `GET /api/notifications/my-notifications` | 200 | 296150 | 17 (16–18) |
+| ST | `GET /api/notifications/my-notifications/unread` | 200 | 17676 | 16 (16–21) |
+| ST | `GET /api/projects/summary` | 200 | 255941 | 19 (18–19) |
+| ST | `GET /api/projects/kpis` | 200 | 59788 | 71 (68–80) |
+| ST | `GET /api/projects/recent-history` | 200 | 2 | 142 (139–146) |
+| ST | `GET /api/projects/dashboard-projects` | 200 | 1637711 | 42 (39–45) |
+| ST | `GET /api/projects/pending-action-projects` | 200 | 112651 | 9 (9–10) |
+| ST | `GET /api/projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=20` | 200 | 20882 | 18 (17–19) |
+| ST | `GET /api/projects/summary/facets` | 200 | 6265 | 17 (16–23) |
+| CE | `GET /api/auth/validate` | 200 | 812 | 3 (2–3) |
+| CE | `GET /api/auth/password-status` | 200 | 159 | 2 (2–2) |
+| CE | `GET /api/directions` | 200 | 313 | 2 (2–3) |
+| CE | `GET /api/divisions` | 200 | 391 | 2 (2–2) |
+| CE | `GET /api/users` | 200 | 8659 | 4 (4–4) |
+| CE | `GET /api/projects` | 200 | 3682510 | 60 (58–75) |
+| CE | `GET /api/projectMasters` | 200 | 94851 | 6 (6–7) |
+| CE | `GET /api/notifications/my-notifications` | 200 | 46585 | 8 (8–8) |
+| CE | `GET /api/notifications/my-notifications/unread` | 200 | 6369 | 9 (8–9) |
+| CE | `GET /api/projects/summary` | 200 | 184528 | 17 (17–19) |
+| CE | `GET /api/projects/kpis` | 200 | 43686 | 45 (45–57) |
+| CE | `GET /api/projects/recent-history` | 200 | 557 | 143 (142–147) |
+| CE | `GET /api/projects/dashboard-projects` | 200 | 948914 | 32 (29–37) |
+| CE | `GET /api/projects/pending-action-projects` | 200 | 69229 | 7 (7–8) |
+| CE | `GET /api/projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=20` | 200 | 22197 | 16 (15–16) |
+| CE | `GET /api/projects/summary/facets` | 200 | 4843 | 15 (15–16) |

@@ -20,6 +20,18 @@ const STEPS = (__ENV.STEPS || '1,5,10,20,35,50,75,100').split(',').map(Number);
 
 const users = new SharedArray('users', () => JSON.parse(open('./users.json')));
 
+// Seeded PRNG (mulberry32), one stream per VU: init code runs once per VU with __VU set, so VU n draws the same
+// sequence in every run with the same SEED, independent of how the other VUs are scheduled.
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+Math.random = mulberry32(Number(__ENV.SEED || 1) * 100003 + __VU);
+
 // Role mix per 50 VUs: ST 25, SM 6, CE 6, SB 4, SOR 4, TP 4, Admin 1 (VU 25, 75, ...)
 const ROLE_CYCLE = [].concat(
   Array(25).fill('ST'), Array(6).fill('SM'), Array(6).fill('CE'),
@@ -37,9 +49,9 @@ export const options = {
     },
   },
   setupTimeout: '300s',
-  // Same page/think-time sequence every run: unseeded, run-to-run p95 at 50 VUs spread 365–672 ms
-  // depending on how often the Admin VU drew its 121 MB pages (perf/raw/load/head-noise-*).
-  randomSeed: Number(__ENV.SEED || 1),
+  // The same page/think-time sequence every run comes from the seeded Math.random below: k6 v2 dropped the
+  // `randomSeed` option (it warns "unknown field" and runs unseeded). Unseeded, round 1 saw run-to-run p95 at 50 VUs
+  // spread 365–672 ms depending on how often the Admin VU drew its 121 MB pages (perf/raw/load/head-noise-*).
   summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max'],
   discardResponseBodies: true,
   thresholds: budgetThresholds(),
@@ -133,10 +145,10 @@ const pages = {
     run([get(slot, 'projects/dashboard-projects', 'dashboard-projects')]);
   },
   daos(slot) {
-    // perf/adr/0002 step 1: one page of the summary + facets
+    // perf/adr/0002 step 1: one page of the summary + facets (page size 20 since round 2: what /daos asks for now)
     bootstrap(slot);
     run([get(slot, 'auth/password-status', 'password-status'),
-         get(slot, 'projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=50', 'summary-page'),
+         get(slot, 'projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=20', 'summary-page'),
          get(slot, 'projects/summary/facets', 'summary-facets')]);
   },
   detail(slot) {

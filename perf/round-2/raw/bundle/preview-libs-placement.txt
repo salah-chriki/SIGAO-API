@@ -1,0 +1,6 @@
+first-load hits: {}
+lazy chunk pdfjs 7787.1e8ac19fccca5c02.js 155 kB raw
+lazy chunk pdfjs 9b0008ae.f7a7d5d3c5c9a3e7.js 325 kB raw
+docx-ish: .next/static/chunks/1605.7a1196372ce56e38.js 165 kB
+docx-ish: .next/static/chunks/40-23b81ae6a82b958f.js 12 kB
+docx-ish: .next/static/chunks/7787.1e8ac19fccca5c02.js 155 kB

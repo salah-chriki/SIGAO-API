@@ -51,13 +51,24 @@ def main(src, out):
     with opener(src, "rt", encoding="utf-8") as f:
         d = json.load(f)
     frames = [f["name"] for f in d["shared"]["frames"]]
+    # dotnet-trace ≥ 10 no longer ends on-CPU stacks with a CPU_TIME pseudo-frame: there, a stack is on-CPU managed
+    # time when its innermost frame isn't UNMANAGED_CODE_TIME. The root pseudo-frames ("Process64 <cmd line>",
+    # "Thread (id)") are dropped: they match no method, and the command line can carry secrets (--Jwt:SecretKey).
+    has_cpu_marker = ON_CPU in frames
+    pseudo = {i for i, n in enumerate(frames) if n.startswith(("Process", "Thread ("))}
     incl, excl, areas = collections.Counter(), collections.Counter(), collections.Counter()
     total = 0
     for prof in d["profiles"]:
         for stack, w in stacks(prof):
-            if len(stack) < 2 or frames[stack[-1]] != ON_CPU:
+            stack = [i for i in stack if i not in pseudo]
+            if not stack:
                 continue
-            stack = stack[:-1]
+            if has_cpu_marker:
+                if len(stack) < 2 or frames[stack[-1]] != ON_CPU:
+                    continue
+                stack = stack[:-1]
+            elif frames[stack[-1]] == "UNMANAGED_CODE_TIME":
+                continue
             leaf = frames[stack[-1]]
             total += w
             excl[leaf] += w
@@ -75,7 +86,9 @@ def main(src, out):
                     break
             else:
                 areas["other"] += w
-    lines = [f"# CPU profile — `{pathlib.Path(src).name}`\n", f"{total / 1000:,.1f} s of on-CPU managed thread time (CPU_TIME stacks) across all threads.\n",
+    lines = [f"# CPU profile — `{pathlib.Path(src).name}`\n", f"{total / 1000:,.1f} s of on-CPU managed thread time across all threads "
+             f"({'CPU_TIME stacks' if has_cpu_marker else 'stacks not ending in UNMANAGED_CODE_TIME (dotnet-trace ≥ 10)'}). "
+             "Sampled thread time (~100 Hz): an estimate, not exact CPU accounting.\n",
              "## By area (innermost recognised frame)\n", "| % | area |", "|---:|---|"]
     lines += [f"| {100 * v / total:.1f} | {k} |" for k, v in areas.most_common()]
     lines += ["\n## Hottest methods — exclusive (self time)\n", "| % | method |", "|---:|---|"]

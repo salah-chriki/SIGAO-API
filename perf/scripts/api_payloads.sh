@@ -20,8 +20,11 @@ echo "|---|---|---:|---:|---|"
 for spec in "ADMIN:admin@onssa.gov.ma" "SM:perf.sm.0017@sigao.test" "ST:perf.st.0064@sigao.test" "CE:perf.ce.0001@sigao.test"; do
   role="${spec%%:*}"; email="${spec#*:}"
   T=$(token "$email")
+  # round 2: + the per-view endpoints the pages call since ADR 0002 (projects stays: /reports still reads it)
   for ep in auth/validate auth/password-status directions divisions users projects projectMasters \
-            notifications/my-notifications notifications/my-notifications/unread projects/summary projects/kpis projects/recent-history; do
+            notifications/my-notifications notifications/my-notifications/unread projects/summary projects/kpis projects/recent-history \
+            projects/dashboard-projects projects/pending-action-projects \
+            "projects/summary?directionId=all&stage=all&projectMaster=all&page=1&pageSize=20" projects/summary/facets; do
     curl -s -o /dev/null -H "Authorization: Bearer $T" "$API/$ep"   # warm-up
     times=()
     for _ in $(seq 1 "$REPS"); do

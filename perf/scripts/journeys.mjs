@@ -36,7 +36,11 @@ const USERS = {
   ADMIN: 'admin@onssa.gov.ma',
   SM: 'perf.sm.0017@sigao.test', // busiest SM: 689 projects in scope, ~2.3k notifications
   ST: 'perf.st.0064@sigao.test', // ST with the most own projects
+  // J5 (round 2) author: most own draft DAOs (13); perf.st.0064 has only the 6 drafts J4 consumes
+  ST_AUTHOR: 'perf.st.0043@sigao.test',
 };
+const DOCX = path.join(webDir, 'e2e/fixtures/files/dossier-v2/cps.docx');
+const DOCX_REPLACEMENT = path.join(webDir, 'e2e/fixtures/files/dossier-v2/note.docx');
 
 const [label, repsArg, journeysArg] = process.argv.slice(2);
 if (!label || !PASSWORD) {
@@ -48,7 +52,8 @@ const JOURNEYS = (journeysArg ?? 'J1,J2,J3,J4').split(',');
 const ROLES = process.env.ROLES ? process.env.ROLES.split(',') : null;  // e.g. ROLES=ADMIN to measure one role
 // e.g. FLAGS='{"SESSION_BOOTSTRAP":true}': feature flags for this browser (window.__SIGAO_FLAGS__), so one build serves both paths
 const FLAGS = process.env.FLAGS ? JSON.parse(process.env.FLAGS) : null;
-const outDir = path.join(perfDir, 'raw/journeys', label);
+// OUT_DIR: parent of the per-label folders (round 2: perf/round-2/raw/journeys); default is round 1's
+const outDir = path.join(process.env.OUT_DIR ? path.resolve(process.env.OUT_DIR) : path.join(perfDir, 'raw/journeys'), label);
 fs.mkdirSync(outDir, { recursive: true });
 
 function sql(query) {
@@ -107,7 +112,7 @@ function describe(r) {
 
 class Run {
   constructor(page, name) {
-    this.page = page; this.name = name; this.steps = []; this.inflight = new Set();
+    this.page = page; this.name = name; this.steps = []; this.marks = []; this.inflight = new Set();
     this.requests = []; this.stepStart = performance.now(); this.lastActivity = performance.now();
     page.on('request', r => {
       if (!isDataRequest(r)) return;
@@ -197,19 +202,30 @@ const journeys = {
       return;
     }
     await run.step('consult-documents', async () => {
-      await page.getByRole('tab', { name: /Détails de l'Appel d'Offres/i }).click();
-      const buttons = page.getByRole('button', { name: /^Télécharger / });
-      await buttons.first().waitFor({ timeout: STEP_TIMEOUT_MS });
-      for (let i = 0; i < await buttons.count(); i++) {
+      // Since the reworked DAO page (SIGAO-3 9f1be49): the "Documents à consulter" panel next to the actions, one
+      // "Consulter : <name>" button per required document; a click downloads it and relabels it "Ouvrir à nouveau".
+      // Round 1 clicked "Télécharger …" in the old "Détails de l'Appel d'Offres" tab (3 documents then, 4 now).
+      const pending = page.getByRole('button', { name: /^Consulter : / });
+      await pending.first().waitFor({ timeout: STEP_TIMEOUT_MS });
+      let left;
+      while ((left = await pending.count()) > 0) {
         const dl = page.waitForEvent('download');
-        await buttons.nth(i).click();
+        await pending.first().click();
         await (await dl).delete().catch(() => {});
+        await page.waitForFunction(n => document.querySelectorAll('[aria-label^="Consulter : "]').length < n,
+          left, { timeout: STEP_TIMEOUT_MS });
       }
-      await page.getByRole('tab', { name: /Actions Contextuelles/i }).click();
     });
     await run.step('transmit-to-ce', async () => {
-      await page.getByRole('button', { name: /Transmettre à la CE pour Validation/i }).click();
-      await page.getByPlaceholder(/Ex: 05\/2025/).fill('07/2026');
+      await page.getByRole('button', { name: /Transmettre (à la|au) CE pour Validation/i }).click();
+      // References are unique since UniqueReferences (SIGAO-API 2026-11-01): one per run, format number/year
+      await page.getByPlaceholder(/Ex: 05\/2025/).fill(`${70000 + Math.floor(Math.random() * 29999)}/2026`);
+      // Confirm stays disabled until the debounced (400 ms) reference check answers. Wait for it per animation frame:
+      // a plain click() on a disabled button retries with back-off and added ~450 ms of harness time (round 2, set A).
+      await page.waitForFunction(() => {
+        const b = [...document.querySelectorAll('button')].find(x => /Confirmer et Transmettre/i.test(x.textContent));
+        return b && !b.disabled;
+      }, null, { polling: 'raf', timeout: STEP_TIMEOUT_MS });
       await page.getByRole('button', { name: /Confirmer et Transmettre/i }).click();
     });
   },
@@ -229,6 +245,82 @@ const journeys = {
   },
 };
 
+// J5 (round 2): "Documents du DAO" v2. Needs the browser flag (FLAGS='{"DAO_DOCUMENTS_V2":true}') and the API started
+// with DocumentManagement:DossierV2Enabled=true (round-2/env/start-api.sh 1). Besides the usual steps, records
+// marks = click → content painted, the J5 budget metric (≤ 1.0 s for a 1 MB PDF): for a PDF the validator must read,
+// the dialog adds "enregistré comme lu" exactly when page 1 has been drawn (PdfPreview → onRendered); for DOCX,
+// docx-preview's output (.docx-wrapper) once renderAsync has resolved. The step times also include the "read"
+// record request that follows, so they are longer than the marks.
+async function timedPaint(run, page, click, painted, mark) {
+  const t0 = performance.now();
+  await click();
+  await painted();
+  run.marks.push({ ...mark, ms: Math.round(performance.now() - t0) });
+}
+journeys.J5 = async function J5({ page, run, target, role }) {
+  await run.step('load-dao-detail', () => page.goto(`${BASE}/dao/${target}`));
+  run.vitalsAfterLoad = await run.vitals();
+  const section = page.locator('[data-testid="dao-documents-v2"]');
+  if (role === 'SM') {
+    // Validator: read every required document in the "Dossier" tab
+    await run.step('open-dossier-tab', async () => {
+      await page.getByRole('tab', { name: /^Dossier$/ }).click();
+      await section.waitFor({ timeout: STEP_TIMEOUT_MS });
+    });
+    const toRead = section.getByRole('button', { name: /^Lire / });
+    await toRead.first().waitFor({ timeout: STEP_TIMEOUT_MS });
+    let left, i = 0;
+    while ((left = await toRead.count()) > 0) {
+      const name = (await toRead.first().getAttribute('aria-label')).replace(/^Lire /, '');
+      const dialog = page.getByRole('dialog');
+      let size = null;
+      await run.step(`read-${i}`, () => timedPaint(run, page,
+        () => toRead.first().click(),
+        async () => {
+          await dialog.getByText(/enregistré comme lu/).waitFor({ timeout: STEP_TIMEOUT_MS });
+          size = (await dialog.locator('p').first().innerText()).match(/·\s*([\d,.]+\s*[KM]o)/)?.[1] ?? null;
+        },
+        { kind: 'pdf-read', name, size, index: i }));
+      run.marks[run.marks.length - 1].size = size;
+      await run.step(`close-${i}`, async () => {
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS });
+        await page.waitForFunction(n => document.querySelectorAll('[data-testid="dao-documents-v2"] button[aria-label^="Lire "]').length < n,
+          left, { timeout: STEP_TIMEOUT_MS });
+      });
+      i++;
+    }
+    return;
+  }
+  // Author (ST): add the CPS as a DOCX, preview it, replace its file
+  await section.waitFor({ timeout: STEP_TIMEOUT_MS });
+  await run.step('upload-docx', async () => {
+    const chooser = page.waitForEvent('filechooser');
+    await section.getByRole('button', { name: /^Ajouter le CPS/ }).click();
+    await (await chooser).setFiles(DOCX);
+    await section.getByRole('button', { name: 'Aperçu : cps.docx' }).waitFor({ timeout: STEP_TIMEOUT_MS });
+  });
+  const dialog = page.getByRole('dialog');
+  await run.step('preview-docx', () => timedPaint(run, page,
+    () => section.getByRole('button', { name: 'Aperçu : cps.docx' }).click(),
+    () => dialog.locator('.docx-wrapper').first().waitFor({ timeout: STEP_TIMEOUT_MS }),
+    { kind: 'docx-preview', name: 'cps.docx', size: `${Math.round(fs.statSync(DOCX).size / 1024)} Ko` }));
+  await run.step('close-preview', async () => {
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS });
+  });
+  await run.step('replace-file', async () => {
+    await section.getByRole('button', { name: 'Autres actions : cps.docx' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    const replaced = page.waitForResponse(r => /\/replace-file$/.test(new URL(r.url()).pathname), { timeout: STEP_TIMEOUT_MS });
+    await page.getByRole('menuitem', { name: /Remplacer le fichier/ }).click();
+    await (await chooser).setFiles(DOCX_REPLACEMENT);
+    const res = await replaced;
+    if (!res.ok()) throw new Error(`replace-file ${res.status()}`);
+    await section.getByText(/Remplacement…/).waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS });
+  });
+};
+
 // Roles per journey and the project (/dao/[id] takes the project id) each repetition works on (deterministic picks from the perf DB).
 function plan() {
   const smTargets = sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
@@ -238,12 +330,26 @@ function plan() {
   const stTargets = sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
     JOIN Users u ON u.Email = '${USERS.ST}' AND u.Id = p.InitiatorId
     WHERE d.Stage = 'ELABORATION' ORDER BY d.Id`);
+  // J5 targets come from the other end of the id order, so they never overlap J3's (which J3 moves on a stage)
+  const j5SmTargets = JOURNEYS.includes('J5') ? sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
+    JOIN Users u ON u.Email = '${USERS.SM}'
+    JOIN UserProjectAccess a ON a.UserId = u.Id AND a.DirectionId = p.DirectionId AND (a.DivisionId IS NULL OR a.DivisionId = p.DivisionId)
+    WHERE d.Stage = 'VALIDATION_SM'
+      AND EXISTS (SELECT 1 FROM Documents x WHERE x.DocumentableId IN (p.Id, d.Id) AND x.Url LIKE '%sample-1m%')
+    ORDER BY d.Id DESC`) : [];
+  const j5StTargets = JOURNEYS.includes('J5') ? sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
+    JOIN Users u ON u.Email = '${USERS.ST_AUTHOR}' AND u.Id = p.InitiatorId
+    WHERE d.Stage = 'ELABORATION'
+      AND NOT EXISTS (SELECT 1 FROM Documents x WHERE x.DocumentableId IN (p.Id, d.Id) AND x.Name LIKE '%.docx')
+    ORDER BY d.Id DESC`) : [];
   return [
     ...['ADMIN', 'SM', 'ST'].map(role => ({ journey: 'J1', role })),
     ...['ADMIN', 'SM', 'ST'].map(role => ({ journey: 'J2', role })),
     { journey: 'J3', role: 'ADMIN', targets: smTargets },
     { journey: 'J3', role: 'SM', targets: smTargets },
     { journey: 'J4', role: 'ST', targets: stTargets },
+    { journey: 'J5', role: 'SM', targets: j5SmTargets },
+    { journey: 'J5', role: 'ST_AUTHOR', targets: j5StTargets },
   ].filter(p => JOURNEYS.includes(p.journey) && (!ROLES || ROLES.includes(p.role)));
 }
 
@@ -278,7 +384,7 @@ for (const p of plan()) {
       fs.unlinkSync(tracePath);
     }
     const result = { journey: p.journey, role: p.role, rep, warmup: rep === 0, flags: FLAGS, target: target ?? null, startedAt: t0,
-      error, steps: run.steps, vitalsAfterLoad: run.vitalsAfterLoad ?? null, vitals, requests: run.requests.sort((a, b) => a.start - b.start) };
+      error, steps: run.steps, marks: run.marks, vitalsAfterLoad: run.vitalsAfterLoad ?? null, vitals, requests: run.requests.sort((a, b) => a.start - b.start) };
     fs.writeFileSync(path.join(outDir, `${p.journey}-${p.role}-${rep}.json`), JSON.stringify(result, null, 1));
     console.log(`${p.journey} ${p.role} rep ${rep}: ${error ? 'ERROR ' + error.split('\n')[0] : run.steps.map(s => `${s.name}=${s.ms}ms`).join(' ')}`);
     await context.close();

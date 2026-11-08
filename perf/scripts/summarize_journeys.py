@@ -81,6 +81,17 @@ def main(folder):
         out.append(f"| data requests per run | {fmt(summary([len(r['requests']) for r in ok]), '')} |")
         out.append(f"| request critical path | {fmt(summary([critical_path_ms(r['requests']) for r in ok]))} |\n")
 
+        # J5 (round 2): click → content painted, pooled over every preview of the measured runs, per kind and size
+        marks = collections.defaultdict(list)
+        for r in ok:
+            for m in r.get("marks") or []:
+                marks[(m.get("kind"), m.get("size"))].append(m["ms"])
+        if marks:
+            out.append("| click → content painted | n | median / p95 |\n|---|---:|---|")
+            for (kind, size), vals in sorted(marks.items(), key=lambda kv: (kv[0][0] or "", kv[0][1] or "")):
+                out.append(f"| {kind}, {size} | {len(vals)} | {fmt(summary(vals))} |")
+            out.append("")
+
         if ok:
             rep = sorted(ok, key=lambda r: sum(s["ms"] for s in r["steps"]))[len(ok) // 2]
             out.append(f"<details><summary>Waterfall of the median run (rep {rep['rep']}): · first, → sequential, ∥ parallel</summary>\n")

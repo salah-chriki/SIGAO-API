@@ -1,0 +1,30 @@
+J1 ADMIN rep 0: load-login=59ms submit-to-dashboard=1446ms
+J1 ADMIN rep 1: load-login=62ms submit-to-dashboard=1078ms
+J1 ADMIN rep 2: load-login=53ms submit-to-dashboard=968ms
+J1 SM rep 0: load-login=51ms submit-to-dashboard=756ms
+J1 SM rep 1: load-login=60ms submit-to-dashboard=625ms
+J1 SM rep 2: load-login=54ms submit-to-dashboard=614ms
+J1 ST rep 0: load-login=57ms submit-to-dashboard=603ms
+J1 ST rep 1: load-login=55ms submit-to-dashboard=500ms
+J1 ST rep 2: load-login=50ms submit-to-dashboard=488ms
+J2 ADMIN rep 0: load-daos=477ms type-search=1088ms filter-stage=549ms
+J2 ADMIN rep 1: load-daos=414ms type-search=702ms filter-stage=691ms
+J2 ADMIN rep 2: load-daos=400ms type-search=637ms filter-stage=544ms
+J2 SM rep 0: load-daos=302ms type-search=671ms filter-stage=333ms
+J2 SM rep 1: load-daos=307ms type-search=679ms filter-stage=331ms
+J2 SM rep 2: load-daos=280ms type-search=707ms filter-stage=340ms
+J2 ST rep 0: load-daos=236ms type-search=647ms filter-stage=328ms
+J2 ST rep 1: load-daos=264ms type-search=645ms filter-stage=365ms
+J2 ST rep 2: load-daos=247ms type-search=635ms filter-stage=335ms
+J3 ADMIN rep 0: load-dao-detail=734ms
+J3 ADMIN rep 1: load-dao-detail=592ms
+J3 ADMIN rep 2: load-dao-detail=589ms
+J3 SM rep 0: load-dao-detail=561ms consult-documents=459ms transmit-to-ce=1193ms
+J3 SM rep 1: load-dao-detail=611ms consult-documents=400ms transmit-to-ce=965ms
+J3 SM rep 2: load-dao-detail=546ms consult-documents=384ms transmit-to-ce=990ms
+J5 SM rep 0: load-dao-detail=556ms open-dossier-tab=39ms read-0=229ms close-0=20ms read-1=234ms close-1=11ms read-2=186ms close-2=10ms read-3=152ms close-3=12ms
+J5 SM rep 1: load-dao-detail=619ms open-dossier-tab=64ms read-0=248ms close-0=27ms read-1=168ms close-1=15ms read-2=227ms close-2=15ms read-3=247ms close-3=17ms
+J5 SM rep 2: load-dao-detail=563ms open-dossier-tab=31ms read-0=382ms close-0=21ms read-1=261ms close-1=11ms read-2=185ms close-2=9ms read-3=163ms close-3=11ms
+J5 ST_AUTHOR rep 0: load-dao-detail=526ms upload-docx=121ms preview-docx=78ms close-preview=11ms replace-file=347ms
+J5 ST_AUTHOR rep 1: load-dao-detail=547ms upload-docx=74ms preview-docx=86ms close-preview=16ms replace-file=324ms
+J5 ST_AUTHOR rep 2: load-dao-detail=528ms upload-docx=62ms preview-docx=66ms close-preview=10ms replace-file=327ms

@@ -71,12 +71,15 @@ stages:
               $api = "$(Pipeline.Workspace)/s/SIGAO-API"
               $docs = "$api/uploads/documents"
               dotnet build "$api/sigao.api.csproj" -c Release
-              # Production refuses the committed Jwt:SecretKey (audit SEC-02): a throwaway key per run
+              # Production refuses the committed Jwt:SecretKey (audit SEC-02): a throwaway key per run.
+              # The auth rate limit (10/min per client IP) is lifted: k6's setup logs in up to 100 users, and the
+              # contract and Lighthouse checks several more, all from the agent's one IP.
               $jwtKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
               Start-Process dotnet -ArgumentList @("run", "--project", "$api/sigao.api.csproj", "-c", "Release", "--no-build",
                 "--no-launch-profile", "--", "--urls", "http://localhost:5010", "--environment", "Production", "--Jwt:SecretKey=$jwtKey",
                 "--ConnectionStrings:DefaultConnection=Server=.\SQLEXPRESS01;Database=SIGAO_DB_PERF;Trusted_Connection=True;TrustServerCertificate=True",
-                "--DocumentManagement:StoragePath=$docs", "--FileStorage:StoragePath=$docs") -RedirectStandardOutput "$(Agent.TempDirectory)/api.log"
+                "--DocumentManagement:StoragePath=$docs", "--FileStorage:StoragePath=$docs",
+                "--Security:AuthRateLimitPerMinute=100000") -RedirectStandardOutput "$(Agent.TempDirectory)/api.log"
               $web = "$(Pipeline.Workspace)/s/SIGAO-3"
               npm ci --prefix $web
               npm run build --prefix $web

@@ -1,0 +1,9 @@
+note: Services → Data 'AuditLogService.cs → AppDbContext' is gone; remove it from KNOWN so it can't come back
+NEW Services → Data: DossierService.cs → AppDbContext (go through the layer in between)
+NEW Repositories → DTOs: ProjectRepository.cs → DashboardContractDto (go through the layer in between)
+NEW Repositories → DTOs: ProjectRepository.cs → DashboardDaoDto (go through the layer in between)
+NEW Repositories → DTOs: ProjectRepository.cs → DashboardHistoryDto (go through the layer in between)
+NEW Repositories → DTOs: ProjectRepository.cs → DashboardIdDto (go through the layer in between)
+NEW Repositories → DTOs: ProjectRepository.cs → DashboardMarketDto (go through the layer in between)
+NEW Repositories → DTOs: ProjectRepository.cs → DashboardProjectDto (go through the layer in between)
+193 files checked: 7 layer violation(s)
