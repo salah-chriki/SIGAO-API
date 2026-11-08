@@ -410,6 +410,12 @@ namespace sigao.api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt")
+                        .IsDescending()
+                        .HasDatabaseName("IX_ProjectMasters_CreatedAt");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("CreatedAt"), new[] { "Identifier", "Title", "Description", "DivisionId", "Priority", "ExpectedLaunchDate", "Nature", "PassationMode", "IsPpm", "UpdatedAt" });
+
                     b.HasIndex("DivisionId");
 
                     b.ToTable("ProjectMasters");

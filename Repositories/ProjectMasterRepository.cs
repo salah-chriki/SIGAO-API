@@ -37,13 +37,29 @@ namespace sigao.api.Repositories
                 .FirstOrDefaultAsync(pm => pm.Identifier == identifier);
         }
 
+        // The two list reads below used to join Division and Direction into the same query. SQL Server then sorted
+        // every project master (five nvarchar(max) columns) by DivisionId for a merge join and again by CreatedAt:
+        // grants of 93-503 MB for < 7 MB used, which queued other queries under load (SIGAO-API perf/round-2, D4).
+        // Now the masters are read alone, in index order (IX_ProjectMasters_CreatedAt), and their divisions with
+        // directions are loaded into the same context afterwards; tracking fills in Division and Division.Direction
+        // exactly as the Include did. Same entities, same order (CreatedAt is unique), same responses.
         public override async Task<IEnumerable<ProjectMaster>> GetAllAsync()
         {
-            return await _dbSet
-                .Include(pm => pm.Division)
-                    .ThenInclude(d => d != null ? d.Direction : null)
+            var masters = await _dbSet
                 .OrderByDescending(pm => pm.CreatedAt)
                 .ToListAsync();
+            await LoadDivisionsAsync(masters);
+            return masters;
+        }
+
+        private async Task LoadDivisionsAsync(List<ProjectMaster> masters)
+        {
+            var divisionIds = masters.Where(pm => pm.DivisionId != null).Select(pm => pm.DivisionId!).Distinct().ToList();
+            if (divisionIds.Count == 0) return;
+            await _context.Divisions
+                .Include(d => d.Direction)
+                .Where(d => divisionIds.Contains(d.Id))
+                .LoadAsync();
         }
 
         public override async Task<ProjectMaster?> GetByIdAsync(string id)
@@ -72,22 +88,26 @@ namespace sigao.api.Repositories
             if (!directionIds.Any() && !divisionIds.Any())
                 return new List<ProjectMaster>();
 
-            // Build query with OR conditions for direction-level access and division-level access
-            var query = _dbSet.AsQueryable();
+            // A user sees a master through its division's direction or through the division itself. Resolved to one
+            // list of division ids first, so the masters query needs no join (see GetAllAsync). Same rule as before:
+            // (division exists and its DirectionId is in directionIds) or (DivisionId is in divisionIds).
+            var allowedDivisionIds = new HashSet<string>(divisionIds);
+            if (directionIds.Any())
+            {
+                allowedDivisionIds.UnionWith(await _context.Divisions
+                    .AsNoTracking()
+                    .Where(d => d.DirectionId != null && directionIds.Contains(d.DirectionId))
+                    .Select(d => d.Id)
+                    .ToListAsync());
+            }
+            var allowed = allowedDivisionIds.ToList();
 
-            // Apply OR condition: user can access projects through either directions OR divisions
-            query = query.Where(pm =>
-                (directionIds.Any() && pm.Division != null &&
-                 pm.Division.DirectionId != null &&
-                 directionIds.Contains(pm.Division.DirectionId)) ||
-                (divisionIds.Any() && pm.DivisionId != null &&
-                 divisionIds.Contains(pm.DivisionId)));
-
-            return await query
-                .Include(pm => pm.Division)
-                    .ThenInclude(d => d != null ? d.Direction : null)
+            var masters = await _dbSet
+                .Where(pm => pm.DivisionId != null && allowed.Contains(pm.DivisionId))
                 .OrderByDescending(pm => pm.CreatedAt)
                 .ToListAsync();
+            await LoadDivisionsAsync(masters);
+            return masters;
         }
     }
 }

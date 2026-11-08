@@ -101,6 +101,19 @@ namespace sigao.api.Data
                 entity.Property(pm => pm.Identifier)
                       .IsRequired()
                       .HasMaxLength(50);
+
+                // The project-master lists read every row newest first (ProjectMasterRepository). Covering, so the
+                // read comes out in order without key lookups and without a sort: the sorts of these wide rows
+                // (five nvarchar(max) columns) were sized at 20-29 KB a row, 93-503 MB grants for < 7 MB used
+                // (SIGAO-API perf/round-2, D4). The table is small (~3 MB); the index is a second copy of it.
+                entity.HasIndex(pm => pm.CreatedAt)
+                      .IsDescending()
+                      .IncludeProperties(pm => new
+                      {
+                          pm.Identifier, pm.Title, pm.Description, pm.DivisionId, pm.Priority,
+                          pm.ExpectedLaunchDate, pm.Nature, pm.PassationMode, pm.IsPpm, pm.UpdatedAt,
+                      })
+                      .HasDatabaseName("IX_ProjectMasters_CreatedAt");
             });
 
             // Configure Dao as standalone entity (one-to-one with Project)
