@@ -157,6 +157,17 @@ is a separate, behaviour-changing decision.
 | S2 | **One server for API, Next.js and SQL Server Express** (Express caps SQL at 4 cores and ~1.4 GB) | knee 300–400 VUs; SQL at its 4-core cap by 400 VUs | headroom ≈ 6–8× the 50-VU budget point; cost decision |
 | S3 | **The client holds every project master** (`projectMasters` store, loaded on every hard page load; Admin: 2,658+ used, 3,503 total). It feeds D1's option list and D4's 491 MB grant | 96 ms in J1 Admin; D1 | D1 can be fixed locally without changing it; changing what the store holds is a data-loading-shape question, only worth an ADR if D1's local fix proves insufficient |
 
+## Per role (added after review: "did you measure for SM?")
+
+Browser journeys: the SM (busiest in scope) is within every budget in J1, J2, J3 and J5 (`../raw/journeys/TABLE.md`);
+its `/daos` filter has 230 project options and INP 32 / 56 ms, so D1 does not reach the SM at today's scope, but
+the same component would for an SM whose scope grows to thousands of masters (D1's fix covers it).
+
+API at 50 VUs (`../raw/load/PER-ROLE.md`, 4 runs): p95 over all calls is 29–31 ms for the SM and 22–25 ms for every
+other non-admin role; Admin 103–119 ms. Endpoints at or above half the budget are all Admin's (`recent-history`
+167–229, `/daos` summary and facets 122–166). Next highest outside Admin: SOR `dashboard-projects` 129–149 and TP
+105–112, both within budget; not investigated further.
+
 ## Not problems (checked)
 
 - **Documents v2:** 1 MB PDF painted in 235 / 255 ms (budget 1,000); 4 MB 328 / 353; no effect on J1–J3 when on.

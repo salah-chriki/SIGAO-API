@@ -52,6 +52,19 @@ Median / p95 [run range] in ms, sets A / A2 / B. Full table: `journeys/TABLE.md`
 
 **v2 off vs on:** no measurable difference on J1–J3 (all ranges overlap). **Drift A vs A2:** within ranges everywhere.
 
+## Per role at 50 VUs (`load/PER-ROLE.md`, 4 seeded bench runs incl. a re-run `bench50-4`)
+
+| Role (VUs of 50) | p95 all calls | Highest endpoint p95 [run range] |
+|---|---|---|
+| Admin (1) | 103–119 | `recent-history` 167–229; `/daos` summary 122–166, facets 140–163 |
+| SM (6) | 29–31 | `my-notifications` 50–57 (the busiest SM's ~2.3k notifications); `dashboard-projects` 56–63 |
+| SOR (4) | 23–24 | `dashboard-projects` 129–149 |
+| TP (4) | 22–24 | `dashboard-projects` 105–112 |
+| ST (25), CE (6), SB (4) | 22–25 | `dashboard-projects` 55–78 |
+
+Every role and endpoint is within the 300 ms budget; no failed request in 4 runs. Admin's p95 is one VU's ~515 calls,
+hence the wider range.
+
 ## Load curve and knee
 
 | VUs | 50 | 100 | 200 | 300 | 400 | 600 |

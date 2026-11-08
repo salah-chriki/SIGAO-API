@@ -34,7 +34,8 @@ def load_k6(path):
                 continue  # setup logins
             ts = int(r["timestamp"])
             first = ts if first is None else min(first, ts)
-            rows[int(tags["step"])].append((ts, r["name"], float(r["metric_value"]), r.get("expected_response") == "false"))
+            rows[int(tags["step"])].append((ts, r["name"], float(r["metric_value"]), r.get("expected_response") == "false",
+                                            tags.get("role", "?")))
     return rows, first
 
 
@@ -141,6 +142,29 @@ def main(run_dir):
         for k in keys:
             v = [r[2] for r in per_step[k]["plateau"] if r[1] == n]
             cells.append(f"{pct(v, 95):,.0f}" if v else "–")
+        out.append(f"| {n} | " + " | ".join(cells) + " |")
+
+    # Round 2: per role (k6 tag `role`, one per VU slot; ROLE_CYCLE in k6-stepped.js sets the mix)
+    roles = sorted({r[4] for s in per_step.values() for r in s["plateau"]})
+    out.append("\n## Per role: median / p95 / p99 ms (requests, failed) per step\n")
+    out.append("| role | " + " | ".join(str(STEPS[k]) for k in keys) + " |")
+    out.append("|---|" + "---|" * len(keys))
+    for role in roles:
+        cells = []
+        for k in keys:
+            rs = [r for r in per_step[k]["plateau"] if r[4] == role]
+            v = [r[2] for r in rs]
+            cells.append(f"{pct(v, 50):,.0f} / {pct(v, 95):,.0f} / {pct(v, 99):,.0f} ({len(v):,}, {sum(r[3] for r in rs)})" if v else "–")
+        out.append(f"| {role} | " + " | ".join(cells) + " |")
+    top = keys[-1]
+    out.append(f"\n## Per role × endpoint: p95 ms at {STEPS[top]} VUs (n)\n")
+    out.append("| endpoint | " + " | ".join(roles) + " |")
+    out.append("|---|" + "---:|" * len(roles))
+    for n in names:
+        cells = []
+        for role in roles:
+            v = [r[2] for r in per_step[top]["plateau"] if r[1] == n and r[4] == role]
+            cells.append(f"{pct(v, 95):,.0f} ({len(v)})" if v else "–")
         out.append(f"| {n} | " + " | ".join(cells) + " |")
     (d / "SUMMARY.md").write_text("\n".join(out), encoding="utf-8")
     print(d / "SUMMARY.md")
