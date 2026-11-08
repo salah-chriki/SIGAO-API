@@ -84,25 +84,25 @@ document lists and dossier completeness are treated like workflow state: never s
 
 - SQL Server Express `.\SQLEXPRESS01` (start type Manual; the owner starts it). `k6`, `dotnet` (SDK 9.0.100 only),
   `node` and `sqlcmd` are present.
-- **Round-2 database: `SIGAO_DB_PERF_R2`** (2026-11-08). It's a COPY_ONLY clone of round 1's `SIGAO_DB_PERF`
-  (5,004 projects, 434 users, 114,119 history rows, 912 MB). `SIGAO_DB_PERF` is left untouched as round 1's reference.
-  - `SIGAO_DB_PERF` stopped at migration `20260708142706`, but HEAD needs three more. The current API can't run on it,
-    because v2 reads `Documents.FileVersion` and `DocumentConsultations`.
-  - Applied with EF's idempotent script `env/migrate-perf-r2.sql` (log `env/migrate-perf-r2.log`), the same path a
-    production deploy takes:
-    - `NormaliseHistoryActions` rewrote history actions as codes (`env/history-actions-{before,after}.txt`);
-    - `UniqueReferences` bounded the column types;
-    - `DossierV2Consultations` added `FileVersion` and an empty `DocumentConsultations` table.
-  - `datagen/validate.sql` passes on the result (`env/validate-perf-r2.txt`).
-  - Generated users' passwords were set 2026-10-31; they expire around **2026-11-30**. Round 2 must finish or
-    re-generate before then.
+- **Round-2 database: `SIGAO_DB_PERF_R2`**, built 2026-11-08 by `TARGET_DB=SIGAO_DB_PERF_R2 perf/datagen/run.sh`
+  (5,003 projects, 416 users, 114,113 history rows). Details and evidence: `env/README.md`.
+  - Round 1's `SIGAO_DB_PERF` stopped at migration `20260708142706`, but HEAD needs three more (v2 reads
+    `Documents.FileVersion` and `DocumentConsultations`). `run.sh` now applies EF's idempotent migration script after
+    generating, the same path a production deploy takes:
+    - `NormaliseHistoryActions` rewrites history actions as codes;
+    - `UniqueReferences` bounds the reference columns;
+    - `DossierV2Consultations` adds `FileVersion` and an empty `DocumentConsultations` table.
+  - `datagen/validate.sql` passes. Generated users' passwords expire around **2026-12-08**.
+  - Round 1's `SIGAO_DB_PERF` is left untouched as its reference; it had been written to by the app after generation,
+    so it isn't reused (`env/README.md`).
 - **Known realism gap:** the generator produced **298 duplicate DAO references and 291 duplicate market references**,
   so `UniqueReferences` skipped both unique indexes (`UX_Daos_Reference`, `UX_Markets_Reference`). If production has
   no duplicates, it will have those indexes. Expected effect is small: slightly more write cost on DAO/market
   insert and faster lookup by reference. To fix in the generator only if a measured path depends on it.
 - **Tooling note:** `dotnet tool restore` fails because `dotnet-stryker` 5.0.0 ships for net10.0 only and this machine
-  has SDK 9.0.100. `dotnet-ef` 9.0.7 was installed outside the repo (scratchpad tool path); the manifest is unchanged.
+  has SDK 9.0.100. `run.sh` installs just `dotnet-ef`, at the manifest's version, into the gitignored `obj/perf-tools`;
+  the manifest is unchanged. API mutation testing needs SDK 10 (or an older stryker) on this machine.
 - A Debug API (PID 18260, the owner's dev instance) holds `bin\Debug`; perf runs use Release builds, so it's left alone.
   It must be stopped (or moved off) before load tests, since it shares the CPU.
-- Still to check at Phase 1 start: the `sigao-api-perf` / `sigao-api-bench` launch entries point at `SIGAO_DB_PERF`
-  and must be switched to `SIGAO_DB_PERF_R2`.
+- Tooling takes the database as a parameter (`PERF_DB`, a CLI argument, or `--ConnectionStrings:...`); see
+  `env/README.md`. No launch config exists in this folder (round 1 ran from `sigao/`).

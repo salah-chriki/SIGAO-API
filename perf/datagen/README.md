@@ -12,7 +12,11 @@ What it does:
 1. **Clones** `SIGAO_DB_MULTI_LOT` with `clone-db.sql`. It uses a COPY_ONLY backup and drops and recreates the target, so the dev DB is never written to.
 2. **Writes sample files** at 200 KB, 1 MB and 4 MB into `uploads/documents/perf/`, which is gitignored. Every generated document points at one of them, so downloads return real bytes.
 3. **Generates data** with `generate.sql`, a set-based script that takes about 10 s at the default scale. Every id and random draw is a hash of the seed and the row key, so the same arguments always produce identical rows (verified by comparing checksums across two runs). The script refuses to run against a database whose name lacks `PERF`.
-4. **Validates** with `validate.sql`. It checks referential and workflow invariants and fails the run if any is broken, then prints the distributions.
+4. **Migrates** the result to the code's schema with EF's idempotent migration script, so a source DB that lags the
+   code (as `SIGAO_DB_MULTI_LOT` does) still gives a database the API at HEAD can run on. It runs after generating,
+   like a production deploy: data migrations such as `NormaliseHistoryActions` rewrite the generated rows. `dotnet-ef`
+   is installed at the manifest's version into `obj/perf-tools` (or set `DOTNET_EF`).
+5. **Validates** with `validate.sql`. It checks referential and workflow invariants and fails the run if any is broken, then prints the distributions.
 
 Launch the API against it with the `sigao-api-perf` entry in `sigao/.claude/launch.json`.
 
