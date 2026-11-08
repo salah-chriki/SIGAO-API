@@ -19,9 +19,9 @@ raw/contract-ci/snapshot/
 # Local perf password (PERF_PASSWORD=...), read by round-2 scripts; never committed
 .perf.env
 # Round 2: same policy as round 1 (per-run captures stay on disk; summaries next to them are committed)
-round-2/raw/journeys/*/J*-*.json
-round-2/raw/journeys/*/*.error.png
+round-2/raw/journeys/**/J*-*.json
+round-2/raw/journeys/**/*.error.png
 round-2/raw/architecture/web-deps.json
 round-2/raw/load/*/os.csv
-round-2/raw/*/*/api.log
+round-2/raw/**/api.log
 __pycache__/

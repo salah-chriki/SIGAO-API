@@ -321,6 +321,32 @@ journeys.J5 = async function J5({ page, run, target, role }) {
   });
 };
 
+// RSC Flight rows are "<id>:<json>"; the projectMasters action's payload is one row holding the array of masters.
+async function capProjectMasters(context, n) {
+  await context.route('**/*', async route => {
+    const req = route.request();
+    if (req.method() !== 'POST' || !('next-action' in req.headers()) || !/"projectMasters"/.test(req.postData() ?? '')) {
+      return route.fallback();
+    }
+    const res = await route.fetch();
+    let capped = 0;
+    const body = (await res.text()).split('\n').map(line => {
+      const m = line.match(/^(\w+):(\[.*\])$/);
+      if (!m) return line;
+      try {
+        const rows = JSON.parse(m[2]);
+        if (Array.isArray(rows) && rows.length > n && rows[0] && typeof rows[0] === 'object' && 'title' in rows[0]) {
+          capped = rows.length;
+          return `${m[1]}:${JSON.stringify(rows.slice(0, n))}`;
+        }
+      } catch { /* not JSON */ }
+      return line;
+    }).join('\n');
+    if (!capped) console.warn('CAP_PROJECT_MASTERS: no project-master array found in the action response');
+    await route.fulfill({ response: res, body });
+  });
+}
+
 // Roles per journey and the project (/dao/[id] takes the project id) each repetition works on (deterministic picks from the perf DB).
 function plan() {
   const smTargets = sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
@@ -364,6 +390,9 @@ for (const p of plan()) {
     if (p.targets && !target) { console.warn(`${p.journey}/${p.role}: no target DAO for rep ${rep}`); break; }
     const context = await browser.newContext(p.journey === 'J1' ? {} : { storageState: storageState(tokens[p.role]) });
     if (FLAGS) await context.addInitScript(flags => { window.__SIGAO_FLAGS__ = flags; }, FLAGS);
+    // Diagnosis experiment (round 2, Phase 2), no app change: CAP_PROJECT_MASTERS=n keeps the first n project masters
+    // in the projectMasters Server Action's response, i.e. n options in /daos' project filter instead of every one.
+    if (process.env.CAP_PROJECT_MASTERS) await capProjectMasters(context, Number(process.env.CAP_PROJECT_MASTERS));
     await context.addInitScript(OBSERVERS);
     const page = await context.newPage();
     const run = new Run(page, `${p.journey}-${p.role}`);

@@ -1,0 +1,6 @@
+J2 ADMIN rep 0: load-daos=1090ms type-search=634ms filter-stage=774ms
+J2 ADMIN rep 1: load-daos=482ms type-search=678ms filter-stage=683ms
+J2 ADMIN rep 2: load-daos=406ms type-search=625ms filter-stage=679ms
+J2 ADMIN rep 3: load-daos=382ms type-search=614ms filter-stage=716ms
+J2 ADMIN rep 4: load-daos=425ms type-search=1072ms filter-stage=567ms
+J2 ADMIN rep 5: load-daos=447ms type-search=1068ms filter-stage=564ms
