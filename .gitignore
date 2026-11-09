@@ -53,3 +53,6 @@ uploads/
 
 # Mutation testing (Stryker.NET)
 StrykerOutput/
+
+# Local environment secrets
+.env
