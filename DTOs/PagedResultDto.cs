@@ -17,28 +17,41 @@ namespace sigao.api.DTOs
         public static (int Page, int PageSize) Normalize(int? page, int? pageSize) =>
             (Math.Max(page ?? 1, 1), pageSize is > 0 ? Math.Min(pageSize.Value, MaxPageSize) : DefaultPageSize);
 
-        // The filter dropdowns send "all" for "no filter"; an absent or empty value means the same
-        public static bool IsAny(string? value) => string.IsNullOrEmpty(value) || value == "all";
+        // The filter dropdowns send "all" for "no filter"; an absent, empty or blank value means the same
+        public static bool IsAny(string? value) => string.IsNullOrWhiteSpace(value) || value.Trim() == "all";
+
+        // An exact-match filter: no filter, or the row's value equals the requested one (spaces around it ignored)
+        public static bool Accepts(string? filter, string? value) => IsAny(filter) || value == filter!.Trim();
     }
 
-    // Filters of GET users/page. They reproduce the /users page's client-side rules: a case-insensitive
-    // "contains" on the full name (not trimmed), and an exact match on role, direction and division.
+    // Filters of GET users/page: the search (Utilities/SearchText rules) on the full name and the email, an exact
+    // match on role, direction and division, and the account status.
     public class UserPageQuery
     {
         public string? Search { get; set; }
         public string? Role { get; set; }
         public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
+        // Utilities/AccountStatus: active, inactive, locked, password, never
+        public string? Status { get; set; }
         public int? Page { get; set; }
         public int? PageSize { get; set; }
     }
 
-    // Filters of GET projectMasters/page. They reproduce the /projects-cadres page's client-side rules: a
-    // case-insensitive "contains" on the title or the identifier (not trimmed), and an exact match on direction and priority.
+    // A row of GET users/page: the user and the account state the list shows (Utilities/AccountStatus.Of)
+    public class UserListItemDto : UserDto
+    {
+        public string AccountStatus { get; set; } = string.Empty;
+        public DateTime? LastLoginAt { get; set; }
+    }
+
+    // Filters of GET projectMasters/page: the search (Utilities/SearchText rules) on the title, the identifier and the
+    // description, and an exact match on direction, division and priority.
     public class ProjectMasterPageQuery
     {
         public string? Search { get; set; }
         public string? DirectionId { get; set; }
+        public string? DivisionId { get; set; }
         public string? Priority { get; set; }
         public int? Page { get; set; }
         public int? PageSize { get; set; }

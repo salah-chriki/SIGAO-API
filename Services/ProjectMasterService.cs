@@ -1,3 +1,4 @@
+using sigao.api.Utilities;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.DTOs;
@@ -30,13 +31,12 @@ namespace sigao.api.Services
         {
             var projectMasters = await GetAllAsync(userId);
 
-            var search = query.Search ?? string.Empty;
+            var words = SearchText.Words(query.Search);
             var matching = projectMasters
-                .Where(pm => search.Length == 0
-                    || pm.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
-                    || pm.Identifier.Contains(search, StringComparison.OrdinalIgnoreCase))
-                .Where(pm => PageRequest.IsAny(query.DirectionId) || pm.DirectionId == query.DirectionId)
-                .Where(pm => PageRequest.IsAny(query.Priority) || pm.Priority == query.Priority)
+                .Where(pm => SearchText.Matches(words, pm.Title, pm.Identifier, pm.Description))
+                .Where(pm => PageRequest.Accepts(query.DirectionId, pm.DirectionId))
+                .Where(pm => PageRequest.Accepts(query.DivisionId, pm.DivisionId))
+                .Where(pm => PageRequest.Accepts(query.Priority, pm.Priority))
                 .ToList();
 
             var (page, pageSize) = PageRequest.Normalize(query.Page, query.PageSize);

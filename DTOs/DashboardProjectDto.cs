@@ -44,7 +44,10 @@ namespace sigao.api.DTOs
     public class DashboardMarketDto
     {
         public string Id { get; set; } = string.Empty;
+        public string? Reference { get; set; }
         public string Stage { get; set; } = string.Empty;
+        // Sum of the market's lots' awarded bids (not in ProjectDto, where the web adds up lots[].bids itself)
+        public decimal AwardedAmount { get; set; }
         public DashboardContractDto Contract { get; set; } = new();
     }
 
@@ -54,5 +57,9 @@ namespace sigao.api.DTOs
         public bool? SignedByHolder { get; set; }
         public bool? MarketApproved { get; set; }
         public bool? BudgetApproved { get; set; }
+        public bool? MarketVisa { get; set; }
+        public bool? ApprovalNotified { get; set; }
+        public bool? PrestataireSigned { get; set; }
+        public string? FinalGuaranteeUrl { get; set; }
     }
 }

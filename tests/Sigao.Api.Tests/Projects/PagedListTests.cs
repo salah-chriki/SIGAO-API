@@ -1,13 +1,14 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using Sigao.Api.Tests.Infrastructure;
+using sigao.api.Utilities;
 
 namespace Sigao.Api.Tests.Projects;
 
 /// <summary>
 /// GET /api/users/page and GET /api/projectMasters/page serve the same list as GET /api/users and
-/// GET /api/projectMasters (same scope, same order), filtered by the rules of the /users and /projects-cadres
-/// pages and cut into pages. The tests compare the pages with the unpaged list, so they need no rows of their own.
+/// GET /api/projectMasters (same scope, same order), filtered (the search follows Utilities/SearchText) and cut
+/// into pages. The tests compare the pages with the unpaged list, so they need no rows of their own.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public class PagedListTests(ApiFixture fixture)
@@ -57,15 +58,18 @@ public class PagedListTests(ApiFixture fixture)
     [InlineData("directionId=dir-a&role=ST")]
     [InlineData("divisionId=div-b")]
     [InlineData("search=user&role=SM&directionId=dir-a")]
+    [InlineData("search=sigao")]
+    [InlineData("search=%20%20st%20%20")]
+    [InlineData("directionId=%20dir-a%20")]
     public async Task Users_filters_pick_what_the_page_picks_in_the_browser(string query)
     {
         var rows = await All(Seed.Admin, "/api/users");
         var p = System.Web.HttpUtility.ParseQueryString(query);
         bool Any(string? v) => string.IsNullOrEmpty(v) || v == "all";
         var expected = Ids(rows.Where(u =>
-            (string.IsNullOrEmpty(p["search"]) || u["fullName"]!.GetValue<string>().Contains(p["search"]!, StringComparison.OrdinalIgnoreCase))
+            SearchText.Matches(SearchText.Words(p["search"]), u["fullName"]!.GetValue<string>(), u["email"]?.GetValue<string>())
             && (Any(p["role"]) || u["role"]!.GetValue<string>() == p["role"])
-            && (Any(p["directionId"]) || u["directionId"]?.GetValue<string>() == p["directionId"])
+            && (Any(p["directionId"]?.Trim()) || u["directionId"]?.GetValue<string>() == p["directionId"]!.Trim())
             && (Any(p["divisionId"]) || u["divisionId"]?.GetValue<string>() == p["divisionId"])));
 
         var body = await Page(Seed.Admin, $"/api/users/page?pageSize=100&{query}");
@@ -75,13 +79,24 @@ public class PagedListTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task Users_search_is_case_insensitive_and_not_trimmed()
+    public async Task Users_search_ignores_case_accents_spaces_and_word_order()
     {
-        var first = (await All(Seed.Admin, "/api/users"))[0]["fullName"]!.GetValue<string>();
-        var middle = first.Substring(1, Math.Min(3, first.Length - 1));
+        var name = (await All(Seed.Admin, "/api/users"))[0]["fullName"]!.GetValue<string>();
+        var longest = name.Split(' ').OrderByDescending(w => w.Length).First();
+        var middle = longest.Length > 3 ? longest.Substring(1, 3) : longest; // a part of one word
 
-        Assert.True((await Page(Seed.Admin, $"/api/users/page?search={Uri.EscapeDataString(middle.ToUpperInvariant())}"))["total"]!.GetValue<int>() >= 1);
-        Assert.Equal(0, (await Page(Seed.Admin, $"/api/users/page?search={Uri.EscapeDataString("  " + middle)}"))["total"]!.GetValue<int>());
+        foreach (var input in new[] { middle.ToUpperInvariant(), "  " + middle + "  ", name, string.Join(' ', name.Split(' ').Reverse()) })
+            Assert.True((await Page(Seed.Admin, $"/api/users/page?search={Uri.EscapeDataString(input)}"))["total"]!.GetValue<int>() >= 1, input);
+        Assert.Equal(0, (await Page(Seed.Admin, $"/api/users/page?search={Uri.EscapeDataString(middle + " nothing-matches")}"))["total"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Users_search_finds_the_email()
+    {
+        var email = (await All(Seed.Admin, "/api/users"))[0]["email"]!.GetValue<string>();
+
+        var body = await Page(Seed.Admin, $"/api/users/page?search={Uri.EscapeDataString(email.ToUpperInvariant())}");
+        Assert.Contains(email, body["items"]!.AsArray().Select(u => u!["email"]!.GetValue<string>()));
     }
 
     [Fact]
@@ -155,16 +170,19 @@ public class PagedListTests(ApiFixture fixture)
     [InlineData("priority=all")]
     [InlineData("directionId=dir-a")]
     [InlineData("directionId=all&priority=Moyenne&search=pm")]
+    [InlineData("search=%20froid%20")]
+    [InlineData("divisionId=div-a")]
+    [InlineData("priority=%C3%89lev%C3%A9e")]
     public async Task ProjectMasters_filters_pick_what_the_page_picks_in_the_browser(string query)
     {
         var rows = await All(Seed.Admin, "/api/projectMasters");
         var p = System.Web.HttpUtility.ParseQueryString(query);
         bool Any(string? v) => string.IsNullOrEmpty(v) || v == "all";
         var expected = Ids(rows.Where(pm =>
-            (string.IsNullOrEmpty(p["search"])
-                || pm["title"]!.GetValue<string>().Contains(p["search"]!, StringComparison.OrdinalIgnoreCase)
-                || pm["identifier"]!.GetValue<string>().Contains(p["search"]!, StringComparison.OrdinalIgnoreCase))
+            SearchText.Matches(SearchText.Words(p["search"]), pm["title"]!.GetValue<string>(),
+                pm["identifier"]!.GetValue<string>(), pm["description"]?.GetValue<string>())
             && (Any(p["directionId"]) || pm["directionId"]?.GetValue<string>() == p["directionId"])
+            && (Any(p["divisionId"]) || pm["divisionId"]?.GetValue<string>() == p["divisionId"])
             && (Any(p["priority"]) || pm["priority"]!.GetValue<string>() == p["priority"])));
 
         var body = await Page(Seed.Admin, $"/api/projectMasters/page?pageSize=100&{query}");
@@ -205,5 +223,41 @@ public class PagedListTests(ApiFixture fixture)
     {
         var response = await fixture.Factory.CreateClient().GetAsync("/api/projectMasters/page");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // ---- recent history (the dashboards' activity feed)
+
+    private async Task<Dictionary<string, string>> DirectionByProject(string viewer)
+    {
+        var body = await Page(viewer, "/api/projects/summary?pageSize=0");
+        return body["items"]!.AsArray().ToDictionary(r => r!["id"]!.GetValue<string>(), r => r!["directionId"]?.GetValue<string>() ?? "");
+    }
+
+    [Theory]
+    [InlineData(Seed.Admin)]
+    [InlineData(Seed.St)]
+    [InlineData(Seed.Sm)]
+    public async Task RecentHistory_is_the_latest_events_of_the_viewers_scope_and_direction(string viewer)
+    {
+        var scope = await DirectionByProject(viewer);
+        var everything = (await All(viewer, "/api/projects/recent-history?limit=200")).ToList();
+        if (viewer != Seed.Admin)
+            Assert.All(everything, e => Assert.Contains(e["projectId"]!.GetValue<string>(), scope.Keys));
+
+        foreach (var direction in scope.Values.Distinct().Where(d => d != ""))
+        {
+            var expected = everything.Where(e => scope.GetValueOrDefault(e["projectId"]?.GetValue<string>() ?? "") == direction)
+                .Take(5).Select(e => e["id"]!.GetValue<string>()).ToList();
+            var feed = await All(viewer, $"/api/projects/recent-history?limit=5&directionId={direction}");
+            // the same events as the full feed's first five of that direction, however old they are
+            Assert.Equal(expected, feed.Select(e => e["id"]!.GetValue<string>()).ToList());
+        }
+    }
+
+    [Fact]
+    public async Task RecentHistory_limit_is_bounded()
+    {
+        Assert.True((await All(Seed.Admin, "/api/projects/recent-history?limit=100000")).Count <= 200);
+        Assert.True((await All(Seed.Admin, "/api/projects/recent-history?limit=-5")).Count <= 1);
     }
 }

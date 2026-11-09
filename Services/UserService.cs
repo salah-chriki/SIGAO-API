@@ -1,3 +1,5 @@
+using sigao.api.Models;
+using sigao.api.Utilities;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.DTOs;
@@ -192,22 +194,33 @@ namespace sigao.api.Services
         }
 
         // The /users page's filters, applied on the server to the list GetAll serves (same scope, same order)
-        public async Task<PagedResultDto<UserDto>> GetPageAsync(string? userId, UserPageQuery query)
+        public async Task<PagedResultDto<UserListItemDto>> GetPageAsync(string? userId, UserPageQuery query)
         {
+            // the same users, in the same order, as GetAllWithDetailsAsync / GetAllWithDetailsByUserAccessAsync serve
             var users = string.IsNullOrWhiteSpace(userId)
-                ? await GetAllWithDetailsAsync()
-                : await GetAllWithDetailsByUserAccessAsync(userId);
+                ? await _repository.GetAllWithDetailsAsync()
+                : await _repository.GetAllWithDetailsByUserAccessAsync(userId);
 
-            var search = query.Search ?? string.Empty;
+            var now = DateTime.UtcNow;
+            var status = PageRequest.IsAny(query.Status) ? null : query.Status!.Trim();
+            var words = SearchText.Words(query.Search);
+            // filtered on the mapped values: the DTO's direction is the division's when the user has one
             var matching = users
-                .Where(u => search.Length == 0 || u.FullName.Contains(search, StringComparison.OrdinalIgnoreCase))
-                .Where(u => PageRequest.IsAny(query.Role) || u.Role == query.Role)
-                .Where(u => PageRequest.IsAny(query.DirectionId) || u.DirectionId == query.DirectionId)
-                .Where(u => PageRequest.IsAny(query.DivisionId) || u.DivisionId == query.DivisionId)
+                .Select(u => (User: u, Dto: UserMapper.ToDto(u, new UserListItemDto
+                {
+                    AccountStatus = AccountStatus.Of(u, now),
+                    LastLoginAt = u.LastLoginAt,
+                })))
+                .Where(x => SearchText.Matches(words, x.Dto.FullName, x.Dto.Email))
+                .Where(x => PageRequest.Accepts(query.Role, x.Dto.Role))
+                .Where(x => PageRequest.Accepts(query.DirectionId, x.Dto.DirectionId))
+                .Where(x => PageRequest.Accepts(query.DivisionId, x.Dto.DivisionId))
+                .Where(x => status == null || AccountStatus.Is(x.User, status, now))
+                .Select(x => x.Dto)
                 .ToList();
 
             var (page, pageSize) = PageRequest.Normalize(query.Page, query.PageSize);
-            return new PagedResultDto<UserDto>
+            return new PagedResultDto<UserListItemDto>
             {
                 Items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
                 Total = matching.Count

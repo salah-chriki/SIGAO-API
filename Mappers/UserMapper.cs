@@ -6,23 +6,23 @@ namespace sigao.api.Mappers
 {
     public static class UserMapper
     {
-        public static UserDto ToDto(User user)
+        public static UserDto ToDto(User user) => ToDto(user, new UserDto());
+
+        // Fills a UserDto or a subclass of it (UserListItemDto)
+        public static T ToDto<T>(User user, T userDto) where T : UserDto
         {
-            var userDto = new UserDto
-            {
-                Id = user.Id,
-                FullName = user.FullName,
-                Email = user.Email,
-                Role = user.Role,
-                IsActive = user.IsActive,
-                DirectionId = user.DirectionId,
-                DirectionAbbreviation = user.Direction?.Abbreviation,
-                DivisionId = user.DivisionId,
-                DivisionAbbreviation = user.Division?.Abbreviation,
-                CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt,
-                Permissions = Permissions.GetEffectivePermissions(user.Role, user.Permissions).ToList()
-            };
+            userDto.Id = user.Id;
+            userDto.FullName = user.FullName;
+            userDto.Email = user.Email;
+            userDto.Role = user.Role;
+            userDto.IsActive = user.IsActive;
+            userDto.DirectionId = user.DirectionId;
+            userDto.DirectionAbbreviation = user.Direction?.Abbreviation;
+            userDto.DivisionId = user.DivisionId;
+            userDto.DivisionAbbreviation = user.Division?.Abbreviation;
+            userDto.CreatedAt = user.CreatedAt;
+            userDto.UpdatedAt = user.UpdatedAt;
+            userDto.Permissions = Permissions.GetEffectivePermissions(user.Role, user.Permissions).ToList();
 
             // Safely get DirectionId from Division if available
             if (user.Division != null)

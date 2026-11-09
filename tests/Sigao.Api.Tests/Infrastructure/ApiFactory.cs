@@ -191,7 +191,8 @@ public static class Seed
 /// <summary>One database and one API for the whole run; tests in this collection run one after another.</summary>
 public sealed class ApiFixture : IAsyncLifetime
 {
-    public ApiFactory Factory { get; } = new();
+    // v2 is the default now; the workflow tests on this fixture pin the original document rules, v2 has DossierV2Fixture
+    public ApiFactory Factory { get; } = new("", new Dictionary<string, string> { ["DocumentManagement:DossierV2Enabled"] = "false" });
     public Task InitializeAsync() => Factory.InitializeDatabaseAsync();
     public async Task DisposeAsync()
     {

@@ -48,6 +48,7 @@ public class DashboardProjectsTests(ApiFixture fixture)
             ["markets"] = new JsonArray(p["markets"]!.AsArray().Select(m => (JsonNode?)new JsonObject
             {
                 ["id"] = F(m, "id"),
+                ["reference"] = F(m, "reference"),
                 ["stage"] = F(m, "stage"),
                 ["contract"] = new JsonObject
                 {
@@ -55,6 +56,10 @@ public class DashboardProjectsTests(ApiFixture fixture)
                     ["signedByHolder"] = F(m["contract"], "signedByHolder"),
                     ["marketApproved"] = F(m["contract"], "marketApproved"),
                     ["budgetApproved"] = F(m["contract"], "budgetApproved"),
+                    ["marketVisa"] = F(m["contract"], "marketVisa"),
+                    ["approvalNotified"] = F(m["contract"], "approvalNotified"),
+                    ["prestataireSigned"] = F(m["contract"], "prestataireSigned"),
+                    ["finalGuaranteeUrl"] = F(m["contract"], "finalGuaranteeUrl"),
                 },
             }).ToArray()),
         };
@@ -97,6 +102,11 @@ public class DashboardProjectsTests(ApiFixture fixture)
                         ["signedByHolder"] = true,
                         ["marketApproved"] = i == 0,
                         ["budgetApproved"] = i == 0 ? false : null,
+                        // the SM's later contracting steps (task-inbox.ts reads them)
+                        ["marketVisa"] = i == 1 ? true : null,
+                        ["approvalNotified"] = i == 1 ? true : null,
+                        ["prestataireSigned"] = i == 1 ? false : null,
+                        ["finalGuaranteeUrl"] = i == 1 ? "garantie.pdf" : null,
                     },
                 });
             p["markets"] = markets;

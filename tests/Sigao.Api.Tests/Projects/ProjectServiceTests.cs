@@ -37,10 +37,10 @@ public class ProjectServiceTests(ApiFixture fixture)
         var result = new JsonObject();
         foreach (var query in new[]
         {
-            "", "search=alpha", "search=ALPHA", "search=%20%20alpha%20%20", "search=01/2026", "search=sm%20user", "search=%C3%A9lectricit%C3%A9", "search=nothing-matches",
+            "", "search=alpha", "search=ALPHA", "search=%20%20alpha%20%20", "search=01/2026", "search=sm%20user", "search=%C3%A9lectricit%C3%A9", "search=ELECTRICITE", "search=froid%20alpha", "search=alpha%20eau", "search=programme%20eau", "search=nothing-matches",
             "stage=TENDERING", "stage=ELABORATION", "stage=all", "stage=",
             "projectMaster=pm-2", "projectMaster=pm-1", "projectMaster=none", "projectMaster=all",
-            "directionId=dir-a", "directionId=all",
+            "directionId=dir-a", "directionId=all", "divisionId=div-a", "divisionId=div-c", "divisionId=all", "stage=%20TENDERING%20",
             "search=alpha&stage=ELABORATION&projectMaster=pm-2",
             "pageSize=2", "pageSize=2&page=2", "pageSize=2&page=3", "pageSize=2&page=0", "pageSize=2&page=-4", "pageSize=1&page=2", "pageSize=0", "pageSize=-1", "page=2",
         })

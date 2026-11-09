@@ -16,9 +16,15 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<Project>> GetByUserAccessAsync(string userId);
         Task<Project?> GetInListScopeAsync(string id, string? userId);
         Task<HashSet<string>> GetAccessibleProjectIdsAsync(string userId);
+        // The latest history events, newest first: every project's for userId null, else the ones of the projects the
+        // user can access; directionId (optional) keeps the events of that direction's projects
+        Task<List<ProjectHistory>> GetRecentHistoryAsync(int limit, string? userId, string? directionId);
         Task<string?> ResolveProjectIdAsync(string projectDaoOrMarketId);
         Task<List<ProjectSummaryRow>> GetSummaryRowsAsync(string? userId);
         Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
+        // The /daos follow-up filters' inputs: the DAOs sent back with remarks, and the markets of the given DAOs
+        Task<HashSet<string>> GetDaoIdsWithRevisionsAsync();
+        Task<Dictionary<string, List<DashboardMarketDto>>> GetMarketsByDaoAsync(List<string> daoIds);
         Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId);
         Task LoadDaosAsync(IEnumerable<string> projectIds);
     }

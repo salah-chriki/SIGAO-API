@@ -440,7 +440,9 @@ namespace sigao.api.Services
         public async Task<ProjectSummaryPageDto> GetProjectsSummaryPageAsync(string? userId, ProjectSummaryQuery query)
         {
             var rows = await _repository.GetSummaryRowsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
-            var matching = rows.Where(r => MatchesSummaryQuery(r, query)).ToList(); // rows come newest first
+            var words = SearchText.Words(query.Search);
+            var matching = rows.Where(r => MatchesSummaryQuery(r, query, words)).ToList(); // rows come newest first
+            matching = await MatchingFollowUpAsync(matching, query);
 
             IEnumerable<ProjectSummaryRow> pageRows = matching;
             if (query.PageSize is > 0)
@@ -462,8 +464,18 @@ namespace sigao.api.Services
             return new ProjectSummaryFacetsDto
             {
                 DirectionIds = rows.Select(r => r.DirectionId ?? string.Empty).Distinct().ToList(),
+                DivisionIds = rows.Where(r => !string.IsNullOrEmpty(r.DivisionId)).Select(r => r.DivisionId!).Distinct().ToList(),
                 Stages = rows.Select(r => r.DaoStage ?? string.Empty).Distinct().ToList(),
                 ProjectMasterIds = rows.Where(r => !string.IsNullOrEmpty(r.ProjectMasterId)).Select(r => r.ProjectMasterId!).Distinct().ToList(),
+                Natures = DistinctValues(rows.Select(r => r.DaoNature)),
+                PassationModes = DistinctValues(rows.Select(r => r.DaoPassationMode)),
+                Priorities = DistinctValues(rows.Select(r => r.DaoPriority)),
+                LaunchYears = rows
+                    .Where(r => r.DaoExpectedLaunchDate is { } d && d != default)
+                    .Select(r => r.DaoExpectedLaunchDate!.Value.Year)
+                    .Distinct()
+                    .OrderByDescending(y => y)
+                    .ToList(),
             };
         }
 
@@ -475,33 +487,72 @@ namespace sigao.api.Services
         public Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId) =>
             _repository.GetDashboardProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
 
-        // Mirrors the /daos page filter (SIGAO-3 src/app/daos/page.tsx), on the values the DTO carries:
-        // search is lower-cased then trimmed and matches name, DAO reference or initiator name; "all" or no value
-        // skips a filter; projectMaster "none" keeps projects without a master.
-        private static bool MatchesSummaryQuery(ProjectSummaryRow r, ProjectSummaryQuery q)
+        // The /daos filters (ProjectSummaryQuery): the search on the DAO title, reference, initiator, project title and
+        // direction / division abbreviations (Utilities/SearchText rules); "all" or no value skips a filter;
+        // projectMaster "none" keeps projects without a master.
+        private static bool MatchesSummaryQuery(ProjectSummaryRow r, ProjectSummaryQuery q, string[] words)
         {
-            var search = q.Search?.ToLowerInvariant().Trim();
-            if (!string.IsNullOrEmpty(search))
-            {
-                var nameMatch = (r.DaoTitle ?? string.Empty).ToLowerInvariant().Contains(search, StringComparison.Ordinal);
-                var refMatch = r.DaoReference?.ToLowerInvariant().Contains(search, StringComparison.Ordinal) ?? false;
-                var initiatorMatch = (r.InitiatorName ?? string.Empty).ToLowerInvariant().Contains(search, StringComparison.Ordinal);
-                if (!nameMatch && !refMatch && !initiatorMatch) return false;
-            }
-            if (IsSet(q.DirectionId) && (r.DirectionId ?? string.Empty) != q.DirectionId) return false;
-            if (IsSet(q.Stage) && (r.DaoStage ?? string.Empty) != q.Stage) return false;
+            if (!SearchText.Matches(words, r.DaoTitle, r.DaoReference, r.InitiatorName, r.MasterTitle,
+                    r.DirectionAbbreviation, r.DivisionAbbreviation))
+                return false;
+            if (!PageRequest.Accepts(q.DirectionId, r.DirectionId ?? string.Empty)) return false;
+            if (!PageRequest.Accepts(q.DivisionId, r.DivisionId ?? string.Empty)) return false;
+            if (!DaoFollowUp.AcceptsStage(q.Stage, r.DaoStage ?? string.Empty)) return false;
+            if (!PageRequest.Accepts(q.Nature, r.DaoNature ?? string.Empty)) return false;
+            if (!PageRequest.Accepts(q.PassationMode, r.DaoPassationMode ?? string.Empty)) return false;
+            if (!PageRequest.Accepts(q.Priority, r.DaoPriority ?? string.Empty)) return false;
+            if (IsSet(q.LaunchYear)
+                && !(r.DaoExpectedLaunchDate is { } launch && launch != default && launch.Year.ToString() == q.LaunchYear!.Trim()))
+                return false;
+            if (IsSet(q.Situation) && q.Situation!.Trim() == DaoFollowUp.SituationLate
+                && !DaoFollowUp.IsLaunchLate(r.DaoStage, r.DaoExpectedLaunchDate, DateTime.UtcNow))
+                return false;
             if (IsSet(q.ProjectMaster))
             {
-                if (q.ProjectMaster == "none")
+                if (q.ProjectMaster!.Trim() == "none")
                 {
                     if (!string.IsNullOrEmpty(r.ProjectMasterId)) return false;
                 }
-                else if (r.ProjectMasterId != q.ProjectMaster) return false;
+                else if (!PageRequest.Accepts(q.ProjectMaster, r.ProjectMasterId)) return false;
             }
             return true;
         }
 
-        private static bool IsSet(string? filter) => !string.IsNullOrEmpty(filter) && filter != "all";
+        private static bool IsSet(string? filter) => !PageRequest.IsAny(filter);
+
+        private static List<string> DistinctValues(IEnumerable<string?> values) =>
+            values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!).Distinct().OrderBy(v => v, StringComparer.Ordinal).ToList();
+
+        // The follow-up filters that need more than the summary row: revisions (situation "correction") and, for the
+        // contracting dossiers, their markets (waitingFor). Read only when such a filter is on, for the rows left.
+        private async Task<List<ProjectSummaryRow>> MatchingFollowUpAsync(List<ProjectSummaryRow> rows, ProjectSummaryQuery q)
+        {
+            var situation = IsSet(q.Situation) ? q.Situation!.Trim() : null;
+            if (situation == DaoFollowUp.SituationCorrection)
+            {
+                var returned = rows.Any(r => r.DaoStage == "ELABORATION")
+                    ? await _repository.GetDaoIdsWithRevisionsAsync()
+                    : new HashSet<string>();
+                rows = rows.Where(r => DaoFollowUp.IsReturnedForCorrection(r.DaoStage, r.DaoId != null && returned.Contains(r.DaoId))).ToList();
+            }
+            else if (situation != null && situation != DaoFollowUp.SituationLate)
+            {
+                return new List<ProjectSummaryRow>(); // an unknown situation matches nothing, like an unknown stage
+            }
+
+            if (IsSet(q.WaitingFor))
+            {
+                var role = q.WaitingFor!.Trim();
+                var contractingDaoIds = rows.Where(r => r.DaoStage == "CONTRACTING" && r.DaoId != null).Select(r => r.DaoId!).ToList();
+                var markets = contractingDaoIds.Count > 0
+                    ? await _repository.GetMarketsByDaoAsync(contractingDaoIds)
+                    : new Dictionary<string, List<DashboardMarketDto>>();
+                rows = rows.Where(r => DaoFollowUp.RolesWaitedOn(r.DaoStage,
+                        r.DaoId != null && markets.TryGetValue(r.DaoId, out var m) ? m : null).Contains(role))
+                    .ToList();
+            }
+            return rows;
+        }
 
         private async Task<List<ProjectSummaryDto>> WithDocumentCountsAsync(List<ProjectSummaryDto> summaryDtos)
         {
@@ -641,25 +692,17 @@ namespace sigao.api.Services
                 throw;
             }
         }
-        public async Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null)
+        // At most this many events per request (the dashboards ask for 5 to 50)
+        private const int MaxRecentHistory = 200;
+
+        public async Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null, string? directionId = null)
         {
-            // If no userId, just return global recent history
-            if (string.IsNullOrWhiteSpace(userId))
-            {
-                var history = await _historyService.GetRecentHistory(limit);
-                return ProjectHistoryMapper.ToDtos(history);
-            }
-
-            // Get recent history entries and filter by user's project access
-            var historyAll = await _historyService.GetRecentHistory(limit * 5); // fetch more, then filter
-
-            var accessibleProjects = await _repository.GetAccessibleProjectIdsAsync(userId);
-
-            var filtered = historyAll.Where(h => h.ProjectId != null && accessibleProjects.Contains(h.ProjectId)).OrderByDescending(h => h.CreatedAt).Take(limit).ToList();
+            limit = Math.Clamp(limit, 1, MaxRecentHistory);
+            var history = await _repository.GetRecentHistoryAsync(
+                limit, string.IsNullOrWhiteSpace(userId) ? null : userId, PageRequest.IsAny(directionId) ? null : directionId);
             // The DTO's ProjectName is history.Project.Dao.Title, which the history query doesn't include
-            await _repository.LoadDaosAsync(filtered.Select(h => h.ProjectId!));
-
-            return ProjectHistoryMapper.ToDtos(filtered);
+            await _repository.LoadDaosAsync(history.Where(h => h.ProjectId != null).Select(h => h.ProjectId!));
+            return ProjectHistoryMapper.ToDtos(history);
         }
 
         public async Task<int> DeleteHistoryForStage(string projectId, string stage)

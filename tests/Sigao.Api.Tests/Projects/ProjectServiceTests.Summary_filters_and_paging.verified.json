@@ -57,6 +57,40 @@
       "Gamma"
     ]
   },
+  "search=ELECTRICITE": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Gamma"
+    ]
+  },
+  "search=froid%20alpha": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "search=alpha%20eau": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Alpha"
+    ]
+  },
+  "search=programme%20eau": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
   "search=nothing-matches": {
     "status": 200,
     "shape": "page {items,total}",
@@ -147,6 +181,40 @@
       "Gamma",
       "Beta",
       "Alpha"
+    ]
+  },
+  "divisionId=div-a": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 0,
+    "items": []
+  },
+  "divisionId=div-c": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "divisionId=all": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 3,
+    "items": [
+      "Gamma",
+      "Beta",
+      "Alpha"
+    ]
+  },
+  "stage=%20TENDERING%20": {
+    "status": 200,
+    "shape": "page {items,total}",
+    "total": 1,
+    "items": [
+      "Beta"
     ]
   },
   "search=alpha&stage=ELABORATION&projectMaster=pm-2": {

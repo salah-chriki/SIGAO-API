@@ -718,8 +718,9 @@ namespace sigao.api.Controllers
             }
         }
 
+        // The latest events in the viewer's scope; directionId (optional) keeps one direction's projects
         [HttpGet("recent-history")]
-        public async Task<IActionResult> GetRecentHistory([FromQuery] int limit = 5)
+        public async Task<IActionResult> GetRecentHistory([FromQuery] int limit = 5, [FromQuery] string? directionId = null)
         {
             try
             {
@@ -727,15 +728,8 @@ namespace sigao.api.Controllers
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-                IEnumerable<ProjectHistoryDto> history;
-                if (currentUserRole == "Admin")
-                {
-                    history = await _projectService.GetRecentHistory(limit);
-                }
-                else
-                {
-                    history = await _projectService.GetRecentHistory(limit, currentUserId ?? "");
-                }
+                var history = await _projectService.GetRecentHistory(
+                    limit, currentUserRole == "Admin" ? null : currentUserId ?? "", directionId);
 
                 _logger.LogInformation("Retrieved {HistoryCount} history records", history.Count());
                 return Ok(history);
