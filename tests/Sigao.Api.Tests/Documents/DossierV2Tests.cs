@@ -248,4 +248,90 @@ public class DossierV2Tests(DossierV2Fixture fixture)
         Assert.Contains("Mauvais fichier", audit.Last().Metadata);
         Assert.Equal("SM", audit.Last().UserRole);
     }
+
+    private static MultipartFormDataContent RawUpload(string projectId, string fileName, string? contentType, byte[] bytes)
+    {
+        var file = new ByteArrayContent(bytes);
+        if (contentType != null) file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        return new MultipartFormDataContent
+        {
+            { file, "File", fileName },
+            { new StringContent(fileName), "Name" },
+            { new StringContent("Autre"), "Category" },
+            { new StringContent(projectId), "DaoId" },
+        };
+    }
+
+    [Fact]
+    public async Task A_refused_file_is_the_callers_error_and_says_why()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 refused files");
+        var st = Api.ClientFor(Seed.St);
+        var bytes = "PK dossier"u8.ToArray();
+
+        // not a dossier format, whatever type the caller declares
+        var zip = await st.PostAsync("/api/documents/upload", RawUpload(projectId, "plans.zip", "application/zip", bytes));
+        Assert.Equal(HttpStatusCode.BadRequest, zip.StatusCode);
+        Assert.Equal("INVALID_FILE_TYPE", await ErrorCode(zip));
+        var disguised = await st.PostAsync("/api/documents/upload", RawUpload(projectId, "outil.exe", "application/pdf", bytes));
+        Assert.Equal(HttpStatusCode.BadRequest, disguised.StatusCode);
+
+        var tooBig = await st.PostAsync("/api/documents/upload", RawUpload(projectId, "gros.pdf", "application/pdf", new byte[10 * 1024 * 1024 + 1]));
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, tooBig.StatusCode);
+        Assert.Equal("FILE_TOO_LARGE", await ErrorCode(tooBig));
+
+        // a workstation without Office sends Word files with no type, or a generic one: accepted by extension
+        foreach (var declared in new[] { null, "application/octet-stream" })
+        {
+            var docx = await st.PostAsync("/api/documents/upload", RawUpload(projectId, "CPS.docx", declared, bytes));
+            Assert.Equal(HttpStatusCode.Created, docx.StatusCode);
+            Assert.Equal("application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                ((JsonObject)await Json.Read(docx))["document"]!["type"]!.GetValue<string>());
+        }
+
+        // nothing refused was kept
+        Assert.Equal(2, Api.WithDb(db => db.Documents.AsNoTracking().Count(d => d.DocumentableId == projectId)));
+
+        // replacing with a refused file: 400 with the reason, the document untouched
+        var cps = await Upload(Seed.St, projectId, "Cps");
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+        var replaced = await st.PutAsync($"/api/documents/{cps}/replace-file", new MultipartFormDataContent { { file, "File", "cps.zip" } });
+        Assert.Equal(HttpStatusCode.BadRequest, replaced.StatusCode);
+        Assert.Equal(1, Api.WithDb(db => db.Documents.AsNoTracking().Single(d => d.Id == cps).FileVersion));
+
+        // an unknown document is "not found", not a server fault
+        var missing = await st.PatchAsync("/api/documents/does-not-exist", Json.Body(new { name = "x.pdf" }));
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_document_history_lists_its_versions_changes_and_reads_with_who_did_them()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 history");
+        var ids = await CompleteDossier(projectId);
+        var cps = ids["Cps"];
+
+        var file = new ByteArrayContent("%PDF-1.4 cps v2"u8.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        Assert.Equal(HttpStatusCode.OK, (await Api.ClientFor(Seed.St).PutAsync($"/api/documents/{cps}/replace-file",
+            new MultipartFormDataContent { { file, "File", "cps-v2.pdf" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Api.ClientFor(Seed.St).PatchAsync($"/api/documents/{cps}", Json.Body(new { name = "CPS final.pdf" }))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        await Read(Seed.Sm, cps, "download");
+
+        // readable by anyone who sees the DAO, here the CE
+        var response = await Api.ClientFor(Seed.Ce).GetAsync($"/api/documents/{cps}/history");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var events = (JsonArray)(await Json.Read(response))["data"]!;
+
+        Assert.Equal(["upload", "replace", "update", "read"], events.Select(e => e!["kind"]!.GetValue<string>()));
+        Assert.Equal([1, 2, null, 2], events.Select(e => e!["fileVersion"]?.GetValue<int>()));
+        Assert.Equal("ST", events[0]!["userRole"]!.GetValue<string>());
+        Assert.False(string.IsNullOrEmpty(events[0]!["userName"]!.GetValue<string>()));
+        Assert.Equal("SM", events[3]!["userRole"]!.GetValue<string>());
+        Assert.Equal("Cps.pdf", events[2]!["details"]!["before"]!["Name"]!.GetValue<string>());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await Api.ClientFor(Seed.Ce).GetAsync("/api/documents/does-not-exist/history")).StatusCode);
+    }
 }

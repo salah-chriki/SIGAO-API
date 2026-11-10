@@ -192,7 +192,7 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = "File is empty (0 bytes)",
+                    ErrorMessage = "Le fichier est vide (0 octet).",
                     ErrorCode = "EMPTY_FILE"
                 };
             }
@@ -202,7 +202,7 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = "File name is required",
+                    ErrorMessage = "Le fichier n'a pas de nom.",
                     ErrorCode = "MISSING_FILENAME"
                 };
             }
@@ -214,18 +214,18 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = $"File name contains invalid characters: {string.Join(", ", invalidChars.Where(c => file.FileName.Contains(c)))}",
+                    ErrorMessage = $"Le nom du fichier contient des caractères interdits : {string.Join(" ", invalidChars.Where(c => file.FileName.Contains(c) && !char.IsControl(c)))}",
                     ErrorCode = "INVALID_FILENAME_CHARACTERS"
                 };
             }
 
             // Validate file type
-            if (!IsValidFileType(file.ContentType))
+            if (AcceptedMimeType(file.FileName, file.ContentType) == null)
             {
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = $"File type '{file.ContentType}' is not allowed. Allowed types: {string.Join(", ", _options.AllowedMimeTypes)}",
+                    ErrorMessage = $"Le format du fichier « {file.FileName} » n'est pas accepté. Formats acceptés : PDF, Word (.doc, .docx), Excel (.xls, .xlsx).",
                     ErrorCode = "INVALID_FILE_TYPE"
                 };
             }
@@ -236,7 +236,7 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = $"File size ({FormatFileSize(file.Length)}) exceeds maximum allowed size ({FormatFileSize(_options.MaxFileSize)})",
+                    ErrorMessage = $"Fichier trop volumineux : {FormatFileSize(file.Length)} (maximum {FormatFileSize(_options.MaxFileSize)}).",
                     ErrorCode = "FILE_TOO_LARGE"
                 };
             }
@@ -324,6 +324,24 @@ namespace sigao.api.Services
 
             return $"{nameWithoutExtension}_{timestamp}_{guid}{extension}";
         }
+
+        /// <summary>
+        /// The MIME type a file is accepted under, or null when it is refused. The extension decides (the declared
+        /// type comes from the browser: it is empty for Word and Excel files on a workstation without Office, and
+        /// anything a caller cares to send). A declared type, when there is one, must be an allowed one too.
+        /// </summary>
+        public string? AcceptedMimeType(string? fileName, string? contentType)
+        {
+            var byExtension = GetMimeType(fileName ?? string.Empty);
+            if (!IsValidFileType(byExtension)) return null;
+            if (string.IsNullOrWhiteSpace(contentType) || contentType.Equals("application/octet-stream", StringComparison.OrdinalIgnoreCase))
+                return byExtension;
+            return IsValidFileType(contentType) ? byExtension : null;
+        }
+
+        /// <summary>Refusals caused by the file itself (the caller answers 400 / 413, not 500).</summary>
+        public static bool IsFileRefusal(string? errorCode) => errorCode is "NULL_FILE" or "EMPTY_FILE" or "MISSING_FILENAME"
+            or "INVALID_FILENAME_CHARACTERS" or "INVALID_FILE_TYPE" or "FILE_TOO_LARGE";
 
         public bool IsValidFileType(string contentType)
         {

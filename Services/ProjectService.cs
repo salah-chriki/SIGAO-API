@@ -1031,7 +1031,7 @@ namespace sigao.api.Services
                         Url = fileUrl,
                         Size = file.Length,
                         Category = category,
-                        Type = file.ContentType,
+                        Type = _fileStorageService.AcceptedMimeType(file.FileName, file.ContentType) ?? file.ContentType,
                         DaoId = projectId // Use project ID as the DAO reference
                         // Note: UploadedBy will be set in ProcessDocumentsForProject method
                     };

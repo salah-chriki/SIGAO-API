@@ -103,7 +103,10 @@ namespace sigao.api.Controllers
                 {
                     _logger.LogError("File storage failed for document {DocumentName} by user {UserId}: {ErrorMessage}",
                         request.Name, currentUserId, storageResult.ErrorMessage);
-                    return StatusCode(500, new { error = new { code = storageResult.ErrorCode, message = storageResult.ErrorMessage } });
+                    // a refused file (format, size, name) is the caller's to fix: 400 / 413, not a server fault
+                    var status = storageResult.ErrorCode == "FILE_TOO_LARGE" ? 413
+                        : FileStorageService.IsFileRefusal(storageResult.ErrorCode) ? 400 : 500;
+                    return StatusCode(status, new { error = new { code = storageResult.ErrorCode, message = storageResult.ErrorMessage } });
                 }
 
                 // Generate accessible URL for the stored file
@@ -116,12 +119,23 @@ namespace sigao.api.Controllers
                     Url = fileUrl,
                     Size = request.File.Length,
                     Category = request.Category,
-                    Type = request.File.ContentType,
+                    // browsers send no type (or a generic one) for Office files on a workstation without Office
+                    Type = _fileStorageService.AcceptedMimeType(request.File.FileName, request.File.ContentType) ?? request.File.ContentType,
                     DaoId = request.DaoId,
                     UploadedBy = currentUserId // Capture document ownership
                 };
 
-                var createdDocument = await _documentService.CreateDocumentAsync(createDocumentRequest);
+                Document createdDocument;
+                try
+                {
+                    createdDocument = await _documentService.CreateDocumentAsync(createDocumentRequest);
+                }
+                catch
+                {
+                    // no record: don't leave the stored file behind
+                    await _fileStorageService.DeleteFileAsync(fileUrl);
+                    throw;
+                }
                 var documentDto = DocumentMapper.ToDto(createdDocument);
 
                 _logger.LogInformation("Successfully uploaded document {DocumentId} for user {UserId}",
@@ -371,7 +385,10 @@ namespace sigao.api.Controllers
                         "DOCUMENT_NOT_FOUND" => NotFound(new { error = new { code = result.ErrorCode, message = result.ErrorMessage } }),
                         "PERMISSION_DENIED" => Forbid(),
                         "DOCUMENT_IN_USE" => Conflict(new { error = new { code = result.ErrorCode, message = result.ErrorMessage } }),
-                        _ => StatusCode(500, new { error = new { code = result.ErrorCode, message = result.ErrorMessage } })
+                        "SERVER_ERROR" or null => StatusCode(500, new { error = new { code = result.ErrorCode, message = result.ErrorMessage } }),
+                        // the ownership rules' refusals (not the uploader, uploader inactive…): forbidden, with the reason
+                        _ => StatusCode(OwnershipErrorHelper.GetStatusCodeForOwnershipError(result.ErrorCode),
+                            new { error = new { code = result.ErrorCode, message = result.ErrorMessage } })
                     };
                 }
 
@@ -745,6 +762,20 @@ namespace sigao.api.Controllers
             if (await this.DenyUnlessInScopeAsync(_projectService, daoId) is { } denied) return denied;
             var currentFor = mine == "current" ? User.FindFirst(ClaimTypes.NameIdentifier)?.Value : null;
             return Ok(new { success = true, data = await _dossier.ConsultationsAsync(daoId, currentFor) });
+        }
+
+        /// <summary>
+        /// What happened to a document, oldest first: deposit, file replacements (versions), renames and moves, reads.
+        /// Read from AuditLogs, for anyone who may see the DAO.
+        /// </summary>
+        [HttpGet("{documentId}/history")]
+        public async Task<IActionResult> GetDocumentHistory(string documentId)
+        {
+            var document = await _documentRepository.GetByIdAsync(documentId);
+            if (document == null)
+                return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = "Document not found" } });
+            if (await this.DenyUnlessInScopeAsync(_projectService, document.DocumentableId) is { } denied) return denied;
+            return Ok(new { success = true, data = await _dossier.HistoryAsync(document) });
         }
 
         private ObjectResult StageLocked(string message) =>

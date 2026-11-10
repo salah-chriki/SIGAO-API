@@ -182,7 +182,7 @@ namespace sigao.api.Services
                 if (document == null)
                 {
                     _logger.LogWarning("Document {DocumentId} not found for update", documentId);
-                    throw new InvalidOperationException("Document not found");
+                    throw new KeyNotFoundException($"Document with ID '{documentId}' not found");
                 }
 
                 // Validate user permissions - this will throw DocumentOwnershipException if denied
@@ -240,6 +240,10 @@ namespace sigao.api.Services
             {
                 _logger.LogWarning(ex, "Validation error updating document {DocumentId} metadata", documentId);
                 throw;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw; // answered 404 by the controller
             }
             catch (InvalidOperationException ex)
             {
@@ -450,6 +454,9 @@ namespace sigao.api.Services
                 if (!storageResult.Success)
                 {
                     _logger.LogError("Failed to store new file for document {DocumentId}: {ErrorMessage}", documentId, storageResult.ErrorMessage);
+                    // a refused file (format, size, name) is the caller's to fix: answered 400 with the reason
+                    if (FileStorageService.IsFileRefusal(storageResult.ErrorCode))
+                        throw new ArgumentException(storageResult.ErrorMessage);
                     throw new InvalidOperationException($"Failed to store new file: {storageResult.ErrorMessage}");
                 }
 
@@ -462,7 +469,7 @@ namespace sigao.api.Services
                 // must not stay "x.pdf". The base name the user chose is kept.
                 document.Name = WithExtensionOf(document.Name, newFile.FileName);
                 document.Size = newFile.Length;
-                document.Type = newFile.ContentType;
+                document.Type = _fileStorageService.AcceptedMimeType(newFile.FileName, newFile.ContentType) ?? newFile.ContentType;
                 document.FileVersion += 1; // earlier reading records were for the old file
                 document.UpdatedAt = DateTime.UtcNow;
 

@@ -21,6 +21,9 @@ namespace sigao.api.Services
         /// count: the document's current file version, read at the DAO's current stage.</summary>
         Task<IReadOnlyList<DocumentConsultationDto>> ConsultationsAsync(string projectId, string? currentFor = null);
 
+        /// <summary>The document's events from AuditLogs, oldest first, with who did each.</summary>
+        Task<IReadOnlyList<DocumentEventDto>> HistoryAsync(Document document);
+
         /// <summary>Throws DossierGateException when v2 is on and the DAO may not move from `from` to `to` yet.</summary>
         Task EnsureStageChangeAllowedAsync(string projectId, string from, string to, string? userId, string? role);
 
@@ -38,6 +41,20 @@ namespace sigao.api.Services
         public string Stage { get; set; } = string.Empty;
         public string Method { get; set; } = string.Empty;
         public DateTime ConsultedAt { get; set; }
+    }
+
+    /// <summary>One line of a document's history.</summary>
+    public class DocumentEventDto
+    {
+        /// <summary>"upload", "replace", "update" or "read"</summary>
+        public string Kind { get; set; } = string.Empty;
+        public DateTime At { get; set; }
+        public string? UserName { get; set; }
+        public string? UserRole { get; set; }
+        /// <summary>The file version the event produced (upload, replace) or concerned (read).</summary>
+        public int? FileVersion { get; set; }
+        /// <summary>What the event recorded (previous name, size, stage…), as written to the audit log.</summary>
+        public System.Text.Json.Nodes.JsonNode? Details { get; set; }
     }
 
     public class DossierService(
@@ -111,6 +128,60 @@ namespace sigao.api.Services
             }
             var rows = await query.OrderBy(c => c.ConsultedAt).ToListAsync();
             return rows.Select(ToDto).ToList();
+        }
+
+        private static readonly Dictionary<string, string> EventKinds = new()
+        {
+            [AuditOperations.DocumentUpload] = "upload",
+            [AuditOperations.DocumentReplace] = "replace",
+            [AuditOperations.DocumentUpdate] = "update",
+            [AuditOperations.DocumentRead] = "read",
+        };
+
+        public async Task<IReadOnlyList<DocumentEventDto>> HistoryAsync(Document document)
+        {
+            var operations = EventKinds.Keys.ToList();
+            var rows = await context.AuditLogs.AsNoTracking()
+                .Where(a => a.ResourceType == nameof(Document) && a.ResourceId == document.Id
+                    && a.Result == AuditResults.Success && operations.Contains(a.Operation))
+                .OrderBy(a => a.Timestamp)
+                .Select(a => new { a.Operation, a.Timestamp, a.UserId, a.UserRole, a.Metadata })
+                .ToListAsync();
+            var userIds = rows.Select(r => r.UserId).Distinct().ToList();
+            var names = await context.Users.AsNoTracking().Where(u => userIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.FullName);
+
+            var events = new List<DocumentEventDto>();
+            var version = 1;
+            foreach (var row in rows)
+            {
+                System.Text.Json.Nodes.JsonNode? details = null;
+                try { details = row.Metadata == null ? null : System.Text.Json.Nodes.JsonNode.Parse(row.Metadata); }
+                catch (JsonException) { /* an entry that isn't JSON: shown without details */ }
+                var kind = EventKinds[row.Operation];
+                int? fileVersion = null;
+                if (kind == "upload") fileVersion = version = 1;
+                else if (kind == "replace")
+                    // the entry holds the version it replaced
+                    fileVersion = version = (ReadInt(details, "previousVersion") ?? version) + 1;
+                else if (kind == "read") fileVersion = ReadInt(details, "FileVersion");
+                events.Add(new DocumentEventDto
+                {
+                    Kind = kind,
+                    At = DateTime.SpecifyKind(row.Timestamp, DateTimeKind.Utc),
+                    UserName = names.GetValueOrDefault(row.UserId),
+                    UserRole = row.UserRole,
+                    FileVersion = fileVersion,
+                    Details = details,
+                });
+            }
+            return events;
+        }
+
+        private static int? ReadInt(System.Text.Json.Nodes.JsonNode? node, string property)
+        {
+            try { return node?[property]?.GetValue<int>(); }
+            catch (Exception e) when (e is InvalidOperationException or FormatException) { return null; }
         }
 
         public async Task EnsureStageChangeAllowedAsync(string projectId, string from, string to, string? userId, string? role)
