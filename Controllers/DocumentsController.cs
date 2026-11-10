@@ -196,10 +196,11 @@ namespace sigao.api.Controllers
                 var previousSize = before?.Size;
                 var previousVersion = before?.FileVersion;
                 var previousOwner = before?.UploadedBy;
+                var previousName = before?.Name;
 
                 var updatedDocument = await _documentManagementService.ReplaceDocumentFileAsync(documentId, request.File, currentUserId);
                 await _dossier.AuditAsync(AuditOperations.DocumentReplace, documentId, updatedDocument.Name,
-                    new { previousSize, previousVersion, size = request.File.Length, type = request.File.ContentType, uploadedBy = previousOwner });
+                    new { previousName, previousSize, previousVersion, size = request.File.Length, type = request.File.ContentType, uploadedBy = previousOwner });
 
                 _logger.LogInformation("Successfully replaced file for document {DocumentId} by user {UserId}", documentId, currentUserId);
 

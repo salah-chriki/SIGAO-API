@@ -140,6 +140,32 @@ public class DossierV2Tests(DossierV2Fixture fixture)
     }
 
     [Fact]
+    public async Task Replacing_with_another_format_keeps_the_name_and_takes_the_new_extension()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 replace format");
+        var cps = await Upload(Seed.St, projectId, "Cps");
+        var docx = new ByteArrayContent("PK docx"u8.ToArray());
+        docx.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        var replaced = await Api.ClientFor(Seed.St).PutAsync($"/api/documents/{cps}/replace-file", new MultipartFormDataContent { { docx, "File", "CPS final.DOCX" } });
+        Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
+
+        var list = (JsonObject)await Json.Read(await Api.ClientFor(Seed.St).GetAsync($"/api/documents/dao/{projectId}"));
+        var row = list["data"]!.AsArray().Single(d => d!["id"]!.GetValue<string>() == cps)!;
+        Assert.Equal("Cps.docx", row["name"]!.GetValue<string>());
+        Assert.Equal(2, row["fileVersion"]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData("CPS.pdf", "x.pdf", "CPS.pdf")]
+    [InlineData("CPS.pdf", "x.PDF", "CPS.pdf")]
+    [InlineData("CPS.pdf", "x.docx", "CPS.docx")]
+    [InlineData("CPS", "x.xlsx", "CPS.xlsx")]
+    [InlineData("CPS v1.2.doc", "x.docx", "CPS v1.2.docx")]
+    [InlineData("CPS.pdf", "sans-extension", "CPS.pdf")]
+    public void The_new_extension_replaces_the_old_one(string name, string uploaded, string expected) =>
+        Assert.Equal(expected, sigao.api.Services.DocumentManagementService.WithExtensionOf(name, uploaded));
+
+    [Fact]
     public async Task Replacing_a_file_resets_its_reads()
     {
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 replace resets");

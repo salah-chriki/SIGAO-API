@@ -458,6 +458,9 @@ namespace sigao.api.Services
 
                 // Update document properties with new file information
                 document.Url = newFileUrl;
+                // The name carries the format (preview and the downloaded file's name): a .docx replacing a .pdf
+                // must not stay "x.pdf". The base name the user chose is kept.
+                document.Name = WithExtensionOf(document.Name, newFile.FileName);
                 document.Size = newFile.Length;
                 document.Type = newFile.ContentType;
                 document.FileVersion += 1; // earlier reading records were for the old file
@@ -520,6 +523,18 @@ namespace sigao.api.Services
                 _logger.LogError(ex, "Error replacing file for document {DocumentId} by user {UserId}", documentId, userId);
                 throw new InvalidOperationException("An error occurred while replacing the document file", ex);
             }
+        }
+
+        /// <summary>The document name with the extension of the uploaded file (unchanged when they already match or the
+        /// upload has none).</summary>
+        public static string WithExtensionOf(string name, string? uploadedFileName)
+        {
+            var newExt = Path.GetExtension(uploadedFileName ?? string.Empty);
+            if (string.IsNullOrEmpty(newExt)) return name;
+            var oldExt = Path.GetExtension(name);
+            if (string.Equals(oldExt, newExt, StringComparison.OrdinalIgnoreCase)) return name;
+            var baseName = string.IsNullOrEmpty(oldExt) ? name : name[..^oldExt.Length];
+            return baseName + newExt.ToLowerInvariant();
         }
 
         /// <summary>
