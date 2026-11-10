@@ -199,6 +199,36 @@ public class SecurityRegressionTests(ApiFixture fixture)
         Assert.NotEqual(HttpStatusCode.Created, (await outsider.PostAsync("/api/documents/upload", UploadForm(projectId))).StatusCode);
     }
 
+    // The file answer: never cached on a shared workstation, inert if opened in a tab, a valid entity tag, and a
+    // preview variant without Content-Disposition (some browsers turn an "attachment" fetch() into an empty answer).
+    [Fact]
+    public async Task A_document_is_served_uncached_and_inert_with_a_preview_variant_without_disposition()
+    {
+        var (_, document) = await UploadToNewProject($"Preview {Guid.NewGuid():N}");
+        var st = Api.ClientFor(Seed.St);
+        var id = document["id"]!.GetValue<string>();
+
+        var download = await st.GetAsync($"/api/documents/{id}/download");
+        var preview = await st.GetAsync($"/api/documents/{id}/download?preview=true");
+
+        Assert.True(download.StatusCode == HttpStatusCode.OK, await download.Content.ReadAsStringAsync());
+        Assert.Equal("attachment", download.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.Null(preview.Content.Headers.ContentDisposition);
+        Assert.Equal("application/pdf", preview.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(await download.Content.ReadAsByteArrayAsync(), await preview.Content.ReadAsByteArrayAsync());
+        foreach (var response in new[] { download, preview })
+        {
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            Assert.True(response.Headers.CacheControl?.Private);
+            Assert.Contains("sandbox", string.Join(';', response.Headers.GetValues("Content-Security-Policy")));
+            Assert.Matches("^\"[^\"]+\"$", response.Headers.ETag?.Tag ?? "");
+        }
+
+        // the preview variant keeps the permission check
+        Assert.NotEqual(HttpStatusCode.OK, (await Api.ClientFor(Seed.OtherSt).GetAsync($"/api/documents/{id}/download?preview=true")).StatusCode);
+    }
+
     // SEC-06 (CWE-639/CWE-345): notifications have no ownership checks, and the sender is whatever the client says.
     [Fact]
     public async Task Notifications_belong_to_their_recipient_and_carry_the_real_sender()

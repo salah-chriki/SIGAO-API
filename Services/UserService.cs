@@ -62,6 +62,10 @@ namespace sigao.api.Services
             if (string.IsNullOrWhiteSpace(createUserRequest.FullName))
                 throw new ArgumentException("Full name is required");
 
+            // Stored trimmed, the e-mail in lower case: " Jean@ONSSA.gov.ma" and "jean@onssa.gov.ma" are one account
+            createUserRequest.FullName = createUserRequest.FullName.Trim();
+            createUserRequest.Email = createUserRequest.Email.Trim().ToLowerInvariant();
+
             // Check if email already exists (no need for details here, just checking existence)
             var existing = await _repository.GetByEmailAsync(createUserRequest.Email);
             if (existing != null)
@@ -120,8 +124,13 @@ namespace sigao.api.Services
             if (existing == null)
                 throw new KeyNotFoundException($"User with id {id} not found");
 
+            updateUserRequest.FullName = updateUserRequest.FullName.Trim();
+            updateUserRequest.Email = updateUserRequest.Email.Trim().ToLowerInvariant();
+            if (updateUserRequest.FullName.Length < 2)
+                throw new ArgumentException("Full name must be at least 2 characters long");
+
             // Check if email is being changed and if it already exists (no need for details here, just checking existence)
-            if (existing.Email != updateUserRequest.Email)
+            if (!string.Equals(existing.Email, updateUserRequest.Email, StringComparison.OrdinalIgnoreCase))
             {
                 var emailExists = await _repository.GetByEmailAsync(updateUserRequest.Email);
                 if (emailExists != null)
@@ -135,7 +144,7 @@ namespace sigao.api.Services
             if (callerIsAdmin)
             {
                 existing.Role = updateUserRequest.Role;
-                existing.IsActive = updateUserRequest.IsActive;
+                if (updateUserRequest.IsActive.HasValue) existing.IsActive = updateUserRequest.IsActive.Value;
                 existing.DirectionId = updateUserRequest.DirectionId;
                 existing.DivisionId = updateUserRequest.DivisionId;
             }

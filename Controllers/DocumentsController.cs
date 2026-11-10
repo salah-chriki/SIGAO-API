@@ -254,9 +254,13 @@ namespace sigao.api.Controllers
         /// Downloads a document with proper authentication and authorization
         /// </summary>
         /// <param name="documentId">The ID of the document to download</param>
+        /// <param name="preview">
+        /// true when the in-page viewer fetches the file: same permission check, but no Content-Disposition (some
+        /// browsers turn an "attachment" answer to fetch() into an empty download). Nothing is recorded either way.
+        /// </param>
         /// <returns>File stream with appropriate headers or error response</returns>
         [HttpGet("{documentId}/download")]
-        public async Task<IActionResult> DownloadDocument(string documentId)
+        public async Task<IActionResult> DownloadDocument(string documentId, [FromQuery] bool preview = false)
         {
             try
             {
@@ -278,7 +282,8 @@ namespace sigao.api.Controllers
 
                     return result.ErrorCode switch
                     {
-                        "DOCUMENT_NOT_FOUND" => NotFound(new { error = new { code = result.ErrorCode, message = result.ErrorMessage } }),
+                        // the row exists but its file is gone: still "not found" for the client, not a server fault
+                        "DOCUMENT_NOT_FOUND" or "FILE_NOT_FOUND" => NotFound(new { error = new { code = result.ErrorCode, message = result.ErrorMessage } }),
                         // GetDocumentForDownloadAsync reports a denied read as PERMISSION_ERROR
                         "PERMISSION_DENIED" or "PERMISSION_ERROR" => Forbid(),
                         _ => StatusCode(500, new { error = new { code = result.ErrorCode, message = result.ErrorMessage } })
@@ -288,13 +293,15 @@ namespace sigao.api.Controllers
                 _logger.LogInformation("Successfully serving download for document {DocumentId} to user {UserId}",
                     documentId, currentUserId);
 
-                // Set appropriate headers for file download
-                var response = File(result.FileStream!, result.ContentType!, result.FileName);
+                // The download keeps its "attachment" name; the preview gets the bytes only
+                var response = preview
+                    ? File(result.FileStream!, result.ContentType!)
+                    : File(result.FileStream!, result.ContentType!, result.FileName);
 
-                // Add caching headers
+                // Validators: an entity tag must be a quoted string (RFC 9110 §8.8.3)
                 if (!string.IsNullOrEmpty(result.ETag))
                 {
-                    Response.Headers["ETag"] = result.ETag;
+                    Response.Headers["ETag"] = result.ETag.StartsWith('"') ? result.ETag : $"\"{result.ETag}\"";
                 }
 
                 if (result.LastModified.HasValue)
@@ -302,7 +309,10 @@ namespace sigao.api.Controllers
                     Response.Headers["Last-Modified"] = result.LastModified.Value.ToString("R");
                 }
 
-                // Add security headers
+                // Procurement documents: never kept by a shared cache or on a shared workstation's disk
+                Response.Headers["Cache-Control"] = "private, no-store";
+                // Opened directly in a tab, the file can't run anything in SIGAO's origin
+                Response.Headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
                 Response.Headers["X-Content-Type-Options"] = "nosniff";
                 Response.Headers["Content-Length"] = result.FileSize.ToString();
 

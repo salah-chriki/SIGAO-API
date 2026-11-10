@@ -61,6 +61,8 @@ namespace sigao.api.Services
 
             if (string.IsNullOrWhiteSpace(projectMaster.Identifier))
                 throw new ArgumentException("Project identifier is required");
+            projectMaster.Title = projectMaster.Title.Trim();
+            projectMaster.Description = projectMaster.Description?.Trim() ?? string.Empty;
 
             // Check if identifier already exists
             var existing = await _repository.GetByIdentifierAsync(projectMaster.Identifier);
@@ -77,9 +79,13 @@ namespace sigao.api.Services
             if (existing == null)
                 throw new KeyNotFoundException($"ProjectMaster with id {id} not found");
 
+            // the same rule as on creation: an update could blank the title
+            if (string.IsNullOrWhiteSpace(projectMaster.Title))
+                throw new ArgumentException("Project title is required");
+
             // Update properties
-            existing.Title = projectMaster.Title;
-            existing.Description = projectMaster.Description;
+            existing.Title = projectMaster.Title.Trim();
+            existing.Description = projectMaster.Description?.Trim() ?? string.Empty;
             // existing.DirectionId = projectMaster.DirectionId;
             existing.DivisionId = projectMaster.DivisionId;
             existing.Priority = projectMaster.Priority;

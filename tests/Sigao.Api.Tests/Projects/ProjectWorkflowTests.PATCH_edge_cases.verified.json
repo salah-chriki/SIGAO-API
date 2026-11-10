@@ -86,7 +86,7 @@
   },
   "a negative lot budget": {
     "patch": "400 BadRequest",
-    "response": "Lot '2' has a negative estimated budget",
+    "response": "Lot 2 : le montant estimé ne peut pas être négatif.",
     "changed": {}
   },
   "dao set to null": {

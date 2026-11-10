@@ -229,7 +229,7 @@ public class ProjectWorkflowTests(ApiFixture fixture)
             ("without a title", withDao(d => d["title"] = "")),
             ("without lots", withDao(d => d["lots"] = Array.Empty<object>())),
             ("with a reference and an explicit budget", withDao(d => { d["reference"] = "09/2026"; d["estimatedBudget"] = 999; })),
-            ("an unknown project master", new { projectMasterId = "nope", initiatorId = Seed.St, divisionId = Seed.DivisionA, directionId = Seed.DirectionA, dao = new { title = "x", stage = "ELABORATION", lots = Array.Empty<object>() } }),
+            ("an unknown project master", new { projectMasterId = "nope", initiatorId = Seed.St, divisionId = Seed.DivisionA, directionId = Seed.DirectionA, dao = new { title = "x", stage = "ELABORATION", lots = new[] { new { lotNumber = "1", title = "Lot", description = "", estimatedBudget = 10 } } } }),
             ("an empty body", new { }),
         })
             result[$"POST {name}"] = await snap.Of(await st.PostAsync("/api/projects", Json.Body(body)));

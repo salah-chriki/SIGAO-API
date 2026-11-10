@@ -28,7 +28,8 @@ namespace sigao.api.DTOs
     /// </summary>
     public class CreateDaoDto
     {
-        [Required]
+        [Required(ErrorMessage = "Le titre de l’appel d’offres est obligatoire.")]
+        [MaxLength(200, ErrorMessage = "Le titre ne peut pas dépasser 200 caractères.")]
         public string Title { get; set; } = string.Empty;
 
         public string Description { get; set; } = string.Empty;
@@ -53,6 +54,7 @@ namespace sigao.api.DTOs
 
         public bool? DaoSigned { get; set; }
 
+        [MinLength(1, ErrorMessage = "Le DAO doit comporter au moins un lot.")]
         public List<CreateLotDto> Lots { get; set; } = new List<CreateLotDto>();
     }
 
@@ -63,11 +65,12 @@ namespace sigao.api.DTOs
     {
         public string LotNumber { get; set; } = string.Empty;
 
-        [Required]
+        [Required(ErrorMessage = "Le titre du lot est obligatoire.")]
         public string Title { get; set; } = string.Empty;
 
         public string Description { get; set; } = string.Empty;
 
+        [Range(typeof(decimal), "0.01", "99999999999999", ErrorMessage = "Le montant estimé du lot doit être supérieur à 0.", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
         public decimal EstimatedBudget { get; set; }
     }
 

@@ -188,6 +188,9 @@ namespace sigao.api.Services
                     throw new ArgumentException("Project title is required");
                 }
 
+                // Lots, amounts, lists and lengths: the same rules as the client's form
+                sigao.api.Utilities.DaoInputRules.NormalizeAndValidateNew(project.Dao);
+
                 if (string.IsNullOrWhiteSpace(project.ProjectMasterId))
                 {
                     _logger.LogWarning("Attempt to create project with empty ProjectMasterId");
@@ -274,6 +277,8 @@ namespace sigao.api.Services
                             Details = $"{existing.Dao.Stage} → {projectDto.Dao.Stage}",
                         }).ToList();
                 }
+
+                if (projectDto.Dao != null) sigao.api.Utilities.DaoInputRules.ValidateUpdate(projectDto.Dao);
 
                 // Before anything is applied: author and validate the new history entries (audit R16)
                 _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId);
@@ -902,6 +907,8 @@ namespace sigao.api.Services
             {
                 // Comprehensive business logic validation
                 ValidateProjectForCreation(project);
+                // the JSON of this request is parsed by hand: the DTO attributes never ran on it
+                sigao.api.Utilities.DaoInputRules.NormalizeAndValidateNew(project.Dao);
                 await EnsureReferencedRowsExistAsync(project);
 
                 // Create the project first

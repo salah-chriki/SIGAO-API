@@ -57,13 +57,27 @@
       "status": 400,
       "errors": {
         "Dao.Title": [
-          "The Title field is required."
+          "Le titre de l’appel d’offres est obligatoire."
         ]
       },
       "traceId": "<trace>"
     }
   },
   "POST without lots": {
+    "status": "400 BadRequest",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+      "title": "One or more validation errors occurred.",
+      "status": 400,
+      "errors": {
+        "Dao.Lots": [
+          "Le DAO doit comporter au moins un lot."
+        ]
+      },
+      "traceId": "<trace>"
+    }
+  },
+  "POST with a reference and an explicit budget": {
     "status": "201 Created",
     "body": {
       "id": "id_4",
@@ -87,44 +101,6 @@
         "expectedLaunchDate": "2026-04-01T00:00:00",
         "nature": "Travaux",
         "passationMode": "AO",
-        "estimatedBudget": 0,
-        "reference": null,
-        "isPublished": null,
-        "commissionTransmission": null,
-        "daoSigned": null,
-        "lots": [],
-        "revisions": []
-      },
-      "history": [],
-      "markets": [],
-      "createdAt": "<now>",
-      "updatedAt": "<now>"
-    }
-  },
-  "POST with a reference and an explicit budget": {
-    "status": "201 Created",
-    "body": {
-      "id": "id_6",
-      "projectMasterId": "pm-1",
-      "projectMaster": null,
-      "name": "Création",
-      "initiatorId": "user-st",
-      "initiatorName": null,
-      "stage": "ELABORATION",
-      "directionId": "dir-a",
-      "directionAbbreviation": "",
-      "divisionId": "div-a",
-      "divisionAbbreviation": "",
-      "dao": {
-        "id": "id_7",
-        "projectId": "",
-        "title": "Création",
-        "description": "",
-        "stage": "ELABORATION",
-        "priority": "Moyenne",
-        "expectedLaunchDate": "2026-04-01T00:00:00",
-        "nature": "Travaux",
-        "passationMode": "AO",
         "estimatedBudget": 10,
         "reference": "09/2026",
         "isPublished": null,
@@ -132,8 +108,8 @@
         "daoSigned": null,
         "lots": [
           {
-            "id": "id_8",
-            "daoId": "id_7",
+            "id": "id_6",
+            "daoId": "id_5",
             "lotNumber": "1",
             "title": "Lot",
             "description": "",
@@ -168,8 +144,11 @@
         "ProjectMasterId": [
           "The ProjectMasterId field is required."
         ],
+        "Dao.Lots": [
+          "Le DAO doit comporter au moins un lot."
+        ],
         "Dao.Title": [
-          "The Title field is required."
+          "Le titre de l’appel d’offres est obligatoire."
         ]
       },
       "traceId": "<trace>"
@@ -196,7 +175,7 @@
   "GET after that DELETE": {
     "status": "200 OK",
     "body": {
-      "id": "id_9",
+      "id": "id_7",
       "projectMasterId": "pm-1",
       "projectMaster": null,
       "name": "À supprimer",
@@ -208,7 +187,7 @@
       "divisionId": "div-a",
       "divisionAbbreviation": "DivA",
       "dao": {
-        "id": "id_10",
+        "id": "id_8",
         "projectId": "",
         "title": "À supprimer",
         "description": "Nettoyage et désinfection",
@@ -224,8 +203,8 @@
         "daoSigned": null,
         "lots": [
           {
-            "id": "id_11",
-            "daoId": "id_10",
+            "id": "id_9",
+            "daoId": "id_8",
             "lotNumber": "1",
             "title": "Chambres froides A",
             "description": "Bloc A",
@@ -235,8 +214,8 @@
             "bids": []
           },
           {
-            "id": "id_12",
-            "daoId": "id_10",
+            "id": "id_10",
+            "daoId": "id_8",
             "lotNumber": "2",
             "title": "Chambres froides B",
             "description": "Bloc B",
@@ -250,7 +229,7 @@
       },
       "history": [
         {
-          "id": "id_13",
+          "id": "id_11",
           "timestamp": "<now>",
           "userId": "user-st",
           "userName": "ST user-st",
@@ -260,7 +239,7 @@
           "details": "",
           "actionDate": "<now>",
           "endDate": null,
-          "projectId": "id_9",
+          "projectId": "id_7",
           "projectName": "À supprimer",
           "marketId": null
         }

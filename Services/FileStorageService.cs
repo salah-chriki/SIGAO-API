@@ -292,6 +292,15 @@ namespace sigao.api.Services
         /// </summary>
         private string ConvertUrlToFilePath(string urlOrPath)
         {
+            // A URL built from the configured storage folder ("/" + StoragePath + "/…"), whatever that folder is
+            var storage = _options.StoragePath.Replace('\\', '/').Trim('/');
+            var trimmed = urlOrPath.Replace('\\', '/').TrimStart('/');
+            if (storage.Length > 0 && !Path.IsPathRooted(_options.StoragePath)
+                && trimmed.StartsWith(storage + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(_options.StoragePath, trimmed[(storage.Length + 1)..]);
+            }
+
             // If it's already a file system path, return as-is
             if (!urlOrPath.StartsWith("/uploads/documents", StringComparison.OrdinalIgnoreCase))
             {
