@@ -25,7 +25,9 @@ namespace sigao.api.Interfaces
         // The /daos follow-up filters' inputs: the DAOs sent back with remarks, and the markets of the given DAOs
         Task<HashSet<string>> GetDaoIdsWithRevisionsAsync();
         Task<Dictionary<string, List<DashboardMarketDto>>> GetMarketsByDaoAsync(List<string> daoIds);
-        Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId);
+        /// <summary>Per project, the date of its latest history event that counts as activity (draft saves don't)</summary>
+        Task<Dictionary<string, DateTime>> GetLastActivityAsync(List<string> projectIds);
+        Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId, string? onlyProjectId = null);
         Task LoadDaosAsync(IEnumerable<string> projectIds);
     }
 }

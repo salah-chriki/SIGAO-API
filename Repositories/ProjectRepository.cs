@@ -448,6 +448,20 @@ namespace sigao.api.Repositories
         public Task<Dictionary<string, List<DashboardMarketDto>>> GetMarketsByDaoAsync(List<string> daoIds) =>
             MarketsByDaoAsync(daoIds, everyDao: daoIds.Count > 500);
 
+        // task-inbox.ts lastActivity: the latest actionDate (timestamp when unset) of the history, draft saves excluded.
+        // For one page of the /daos list (≤ 100 ids).
+        public async Task<Dictionary<string, DateTime>> GetLastActivityAsync(List<string> projectIds)
+        {
+            if (projectIds.Count == 0) return new Dictionary<string, DateTime>();
+            var rows = await _context.ProjectHistories.AsNoTracking()
+                .Where(h => h.ProjectId != null && projectIds.Contains(h.ProjectId) && h.Action != "DAO_DRAFT_SAVED")
+                .Select(h => new { h.ProjectId, h.ActionDate, h.Timestamp })
+                .ToListAsync();
+            return rows
+                .GroupBy(h => h.ProjectId!)
+                .ToDictionary(g => g.Key, g => g.Max(h => h.ActionDate != default ? h.ActionDate : h.Timestamp));
+        }
+
         private async Task<Dictionary<string, List<DashboardMarketDto>>> MarketsByDaoAsync(List<string> daoIds, bool everyDao)
         {
             var lots = _context.Lots.AsNoTracking().Where(l => l.MarketId != null);
@@ -507,7 +521,7 @@ namespace sigao.api.Repositories
         // inbox read (perf/adr/0002 step 4): the values GetAllAsync / GetByUserAccessAsync + ProjectMapper give those
         // fields, read as a few column projections instead of the whole graph (bids, documents, users of history).
         // Same orders as the list: lots by CreatedAt then Id, markets in lot order, history newest first.
-        public async Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId)
+        public async Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId, string? onlyProjectId = null)
         {
             var query = _dbSet.AsQueryable();
             if (userId != null)
@@ -517,6 +531,10 @@ namespace sigao.api.Repositories
                     return new List<DashboardProjectDto>();
                 query = accessible;
             }
+            // one dossier (the alert centre's ?projectId=): the same scope, and the side queries below filtered on it
+            if (onlyProjectId != null)
+                query = query.Where(p => p.Id == onlyProjectId);
+            var filterById = userId != null || onlyProjectId != null;
 
             var projects = (await query.AsNoTracking()
                 .Select(p => new
@@ -545,7 +563,7 @@ namespace sigao.api.Repositories
             var lots = _context.Lots.AsNoTracking().AsQueryable();
             var revisions = _context.Revisions.AsNoTracking().Where(r => r.ReviewableType == ReviewableTypes.Dao);
             var history = _context.ProjectHistories.AsNoTracking().Where(h => h.ProjectId != null);
-            if (userId != null)
+            if (filterById)
             {
                 lots = lots.Where(l => daoIds.Contains(l.DaoId));
                 revisions = revisions.Where(r => daoIds.Contains(r.ReviewableId));
@@ -564,7 +582,7 @@ namespace sigao.api.Repositories
                 .GroupBy(l => l.DaoId)
                 .ToDictionary(g => g.Key, g => g.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList());
 
-            var marketsByDao = await MarketsByDaoAsync(daoIds, everyDao: userId == null);
+            var marketsByDao = await MarketsByDaoAsync(daoIds, everyDao: !filterById);
 
             var revisionsByDao = (await revisions.Select(r => new { r.ReviewableId, r.Id }).ToListAsync())
                 .GroupBy(r => r.ReviewableId)

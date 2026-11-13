@@ -456,11 +456,27 @@ namespace sigao.api.Services
                 pageRows = matching.Skip((page - 1) * query.PageSize.Value).Take(query.PageSize.Value);
             }
 
-            return new ProjectSummaryPageDto
+            var pageList = pageRows.ToList();
+            var items = await WithDocumentCountsAsync(pageList.Select(ProjectMapper.ToProjectSummaryDto).ToList());
+            await WithFollowUpAsync(pageList, items);
+            return new ProjectSummaryPageDto { Items = items, Total = matching.Count };
+        }
+
+        // "En attente de" and "depuis" for the rows of one page (ProjectSummaryDto.WaitingOn / LastActivityAt)
+        private async Task WithFollowUpAsync(List<ProjectSummaryRow> rows, List<ProjectSummaryDto> items)
+        {
+            var contractingDaoIds = rows.Where(r => r.DaoStage == "CONTRACTING" && r.DaoId != null).Select(r => r.DaoId!).ToList();
+            var markets = contractingDaoIds.Count > 0
+                ? await _repository.GetMarketsByDaoAsync(contractingDaoIds)
+                : new Dictionary<string, List<DashboardMarketDto>>();
+            var lastActivity = await _repository.GetLastActivityAsync(rows.Select(r => r.Id).ToList());
+            for (var i = 0; i < rows.Count; i++)
             {
-                Items = await WithDocumentCountsAsync(pageRows.Select(ProjectMapper.ToProjectSummaryDto).ToList()),
-                Total = matching.Count
-            };
+                var r = rows[i];
+                items[i].WaitingOn = DaoFollowUp.RolesWaitedOn(r.DaoStage,
+                    r.DaoId != null && markets.TryGetValue(r.DaoId, out var m) ? m : null).ToList();
+                items[i].LastActivityAt = lastActivity.TryGetValue(r.Id, out var at) ? at : null;
+            }
         }
 
         public async Task<ProjectSummaryFacetsDto> GetProjectsSummaryFacetsAsync(string? userId)

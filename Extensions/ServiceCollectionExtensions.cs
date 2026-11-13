@@ -25,6 +25,7 @@ namespace sigao.api.Extensions
             services.AddScoped<IDocumentValidationService, DocumentValidationService>();
             services.AddScoped<IPermissionService, DocumentPermissionService>();
             services.AddScoped<IDossierService, DossierService>();
+            services.AddScoped<IAlertService, AlertService>();
             services.AddScoped<IDocumentManagementService, DocumentManagementService>();
             services.AddScoped<IDocumentSearchService, DocumentSearchService>();
             services.AddScoped<IBulkOperationService, BulkOperationService>();

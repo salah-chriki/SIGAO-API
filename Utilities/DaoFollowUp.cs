@@ -18,7 +18,7 @@ namespace sigao.api.Utilities
         };
 
         // Before these stages are left behind, the AO is not launched yet: a planned launch date in the past is late
-        private static readonly string[] NotLaunchedStages =
+        public static readonly string[] NotLaunchedStages =
             { "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION" };
 
         // Situation filter values
@@ -69,13 +69,74 @@ namespace sigao.api.Utilities
 
         // smContractingStep in task-inbox.ts: the SM has a step unless the market waits on the ST's signature or on the
         // SB's budget engagement (every later step, up to the service order, is the SM's)
-        private static bool SmHasContractingStep(DashboardMarketDto market)
+        private static bool SmHasContractingStep(DashboardMarketDto market) => SmContractingStep(market) != null;
+
+        // From this awarded amount (MAD) the SM must put a visa on the market (task-inbox.ts VISA_THRESHOLD)
+        public const decimal VisaThreshold = 1_000_000m;
+
+        // smContractingStep in task-inbox.ts, same wording: the SM's next contracting step on a market, null when the
+        // market waits on the ST's signature or the SB's engagement
+        public static string? SmContractingStep(DashboardMarketDto market)
         {
             var c = market.Contract;
-            if (c.SignedByHolder != true) return true;
-            if (!c.SignedByST) return false;
-            if (c.MarketApproved != true) return true;
-            return c.BudgetApproved == true;
+            if (c.SignedByHolder != true) return "Enregistrer la signature du titulaire";
+            if (!c.SignedByST) return null;
+            if (c.MarketApproved != true) return "Approuver le marché";
+            if (c.BudgetApproved != true) return null;
+            if (market.AwardedAmount >= VisaThreshold && c.MarketVisa != true) return "Viser le marché";
+            if (c.ApprovalNotified != true) return "Notifier l’approbation au titulaire";
+            if (c.PrestataireSigned != true) return "Confirmer la remise du marché au titulaire";
+            if (string.IsNullOrEmpty(c.FinalGuaranteeUrl)) return "Confirmer la caution définitive";
+            return "Notifier l’ordre de service";
+        }
+
+        // One pending action. Kind: "action", "correction" (back with remarks) or "draft" (not submitted yet).
+        public sealed record PendingAction(string Role, string Action, string Kind = "action", string? Note = null);
+
+        // rulesFor in task-inbox.ts, same roles, wording and order (the SOR / TP payment reviews are out of the
+        // workflow and not persisted by the API). `sbReserve`: the SB's latest verdict on the estimation is a reserve.
+        public static IReadOnlyList<PendingAction> PendingActions(string? stage, IReadOnlyList<DashboardMarketDto>? markets,
+            bool hasRevisions, bool sbReserve)
+        {
+            switch (stage)
+            {
+                case "ELABORATION":
+                    return hasRevisions
+                        ? new[] { new PendingAction("ST", "Corriger le DAO retourné", "correction") }
+                        : new[] { new PendingAction("ST", "Compléter et soumettre le brouillon", "draft") };
+                case "VALIDATION_SM": return new[] { new PendingAction("SM", "Valider le DAO") };
+                case "VALIDATION_CE": return new[] { new PendingAction("CE", "Examiner et valider le DAO") };
+                case "VALIDATION_ESTIMATION_SB": return new[] { new PendingAction("SB", "Valider l’estimation") };
+                case "READY_FOR_PUBLICATION":
+                    return new[]
+                    {
+                        new PendingAction("SM", "Signer, publier et transmettre l’appel d’offres",
+                            Note: sbReserve ? "Réserve du SB sur l’estimation" : null),
+                    };
+                case "TENDERING": return new[] { new PendingAction("SM", "Clôturer l’appel d’offres et passer à l’attribution") };
+                case "AWARDING": return new[] { new PendingAction("SM", "Attribuer les lots") };
+                case "CONTRACTING":
+                {
+                    var contracting = (markets ?? Array.Empty<DashboardMarketDto>()).Where(m => m.Stage == "CONTRACTING").ToList();
+                    var actions = new List<PendingAction>();
+                    if (contracting.Any(m => !m.Contract.SignedByST))
+                        actions.Add(new PendingAction("ST", "Signer le(s) contrat(s) (signature technique)"));
+                    if (contracting.Any(m => m.Contract.SignedByHolder == true && m.Contract.SignedByST
+                            && m.Contract.MarketApproved == true && m.Contract.BudgetApproved != true))
+                        actions.Add(new PendingAction("SB", "Approuver l’engagement budgétaire"));
+                    var smSteps = contracting.Select(SmContractingStep).OfType<string>().ToList();
+                    if (smSteps.Count > 0)
+                    {
+                        var distinct = smSteps.Distinct().ToList();
+                        actions.Add(new PendingAction("SM",
+                            distinct.Count == 1 ? distinct[0] : "Faire avancer la contractualisation des marchés",
+                            Note: distinct.Count > 1 ? string.Join(" · ", distinct)
+                                : smSteps.Count > 1 ? $"{smSteps.Count} marchés concernés" : null));
+                    }
+                    return actions;
+                }
+                default: return Array.Empty<PendingAction>();
+            }
         }
     }
 }
