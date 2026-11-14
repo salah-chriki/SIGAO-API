@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -90,9 +91,11 @@ namespace sigao.api.Controllers
 
                 // DaoId names the storage folder too: only an existing project or DAO in the caller's scope (audit SEC-04, SEC-05)
                 if (await this.DenyUnlessInScopeAsync(_projectService, request.DaoId) is { } denied)
+                {
                     return denied is NotFoundObjectResult
                         ? BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "DaoId is not a known project or DAO" } })
                         : denied;
+                }
 
                 if (await _dossier.EditRefusalAsync(request.DaoId) is { } uploadRefusal) return StageLocked(uploadRefusal);
 
@@ -105,6 +108,7 @@ namespace sigao.api.Controllers
                         request.Name, currentUserId, storageResult.ErrorMessage);
                     // a refused file (format, size, name) is the caller's to fix: 400 / 413, not a server fault
                     var status = storageResult.ErrorCode == "FILE_TOO_LARGE" ? 413
+                        : storageResult.ErrorCode == "VIRUS_SCAN_UNAVAILABLE" ? 503
                         : FileStorageService.IsFileRefusal(storageResult.ErrorCode) ? 400 : 500;
                     return StatusCode(status, new { error = new { code = storageResult.ErrorCode, message = storageResult.ErrorMessage } });
                 }
@@ -328,7 +332,7 @@ namespace sigao.api.Controllers
                 // Opened directly in a tab, the file can't run anything in SIGAO's origin
                 Response.Headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
                 Response.Headers["X-Content-Type-Options"] = "nosniff";
-                Response.Headers["Content-Length"] = result.FileSize.ToString();
+                Response.Headers["Content-Length"] = result.FileSize.ToString(CultureInfo.InvariantCulture);
 
                 return response;
             }
@@ -343,6 +347,7 @@ namespace sigao.api.Controllers
         /// Deletes a document with permission validation
         /// </summary>
         /// <param name="documentId">The ID of the document to delete</param>
+        /// <param name="reason">Why the document is deleted, kept in the audit log</param>
         /// <returns>Deletion result or error response</returns>
         [HttpDelete("{documentId}")]
         public async Task<IActionResult> DeleteDocument(string documentId, [FromQuery] string? reason = null)
@@ -370,7 +375,9 @@ namespace sigao.api.Controllers
                     // decision 6: an SM deleting the file of an inactive uploader says why
                     if (doomed.UploadedBy != currentUserId && await _permissions.SmMayFixInactiveOwnerAsync(doomed, currentUserId)
                         && (reason?.Trim().Length ?? 0) < 5)
+                    {
                         return BadRequest(new { error = new { code = "REASON_REQUIRED", message = "Indiquez le motif de la suppression (5 caractères au moins)." } });
+                    }
                 }
 
                 var result = await _documentManagementService.DeleteDocumentAsync(documentId, currentUserId);
@@ -519,12 +526,12 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "Invalid search parameters", details = ModelState } });
                 }
 
-                _logger.LogInformation("User {UserId} searching documents with filters: Search={Search}, Category={Category}, ProjectId={ProjectId}, Limit={Limit}, Offset={Offset}",
+                _logger.LogDebug("User {UserId} searching documents with filters: Search={Search}, Category={Category}, ProjectId={ProjectId}, Limit={Limit}, Offset={Offset}",
                     currentUserId, request.Search, request.Category, request.ProjectId, request.Limit, request.Offset);
 
                 var result = await _documentSearchService.SearchDocumentsAsync(request, currentUserId, await User.AccessibleProjectIdsAsync(_projectService));
 
-                _logger.LogInformation("Document search completed for user {UserId}. Found {TotalCount} documents, returning {DocumentCount} results",
+                _logger.LogDebug("Document search completed for user {UserId}. Found {TotalCount} documents, returning {DocumentCount} results",
                     currentUserId, result.Pagination.TotalCount, result.Documents.Count());
 
                 return Ok(new
@@ -656,7 +663,7 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "INVALID_USER_TOKEN", message = "Invalid user token" } });
                 }
 
-                _logger.LogInformation("User {UserId} requesting document categories", currentUserId);
+                _logger.LogDebug("User {UserId} requesting document categories", currentUserId);
 
                 var categories = await _documentSearchService.GetDocumentCategoriesAsync();
 
@@ -702,7 +709,7 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "DAO ID is required" } });
                 }
 
-                _logger.LogInformation("User {UserId} requesting documents for DAO {DaoId}", currentUserId, daoId);
+                _logger.LogDebug("User {UserId} requesting documents for DAO {DaoId}", currentUserId, daoId);
 
                 if (await this.DenyUnlessInScopeAsync(_projectService, daoId) is { } denied) return denied;
 
@@ -798,7 +805,7 @@ namespace sigao.api.Controllers
                     var uploadsIndex = filePath.IndexOf("uploads", StringComparison.OrdinalIgnoreCase);
                     if (uploadsIndex >= 0)
                     {
-                        var pathFromUploads = filePath.Substring(uploadsIndex).Replace('\\', '/');
+                        var pathFromUploads = filePath[uploadsIndex..].Replace('\\', '/');
                         return $"/{pathFromUploads}";
                     }
                 }

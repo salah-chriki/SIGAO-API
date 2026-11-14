@@ -43,7 +43,7 @@ namespace sigao.api.Services
             // Set default values
             notificationDto.IsRead = false;
 
-            List<string> targetUserIds = new List<string>();
+            List<string> targetUserIds = [];
 
             if (!string.IsNullOrWhiteSpace(notificationDto.UserId))
             {
@@ -69,7 +69,7 @@ namespace sigao.api.Services
             //     throw new InvalidOperationException("No target users found for notification.");
             // }
 
-            List<NotificationDto> createdNotifications = new List<NotificationDto>();
+            List<NotificationDto> createdNotifications = [];
             foreach (var userId in targetUserIds)
             {
                 notificationDto.UserId = userId;
@@ -82,9 +82,7 @@ namespace sigao.api.Services
 
         public async Task UpdateAsync(string id, Notification notification)
         {
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"Notification with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"Notification with id {id} not found");
 
             // Update properties
             // existing.UserId = notification.UserId;
@@ -123,21 +121,45 @@ namespace sigao.api.Services
             return await _repository.GetUnreadByUserAsync(userId);
         }
 
+        // Every notification of the user that is not tied to a project, or tied to one they can access. Only the DTO
+        // columns are read: it used to load every notification as a tracked entity with its actor and project (perf/round-4).
         public async Task<IEnumerable<NotificationDto>> GetByUserWithProjectAccessAsync(string userId)
         {
-            // Get user's notifications
-            var notifications = await GetByUserAsync(userId);
+            var accessible = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
+            var (visible, _, _) = await _repository.GetVisibleAsync(userId, accessible, limit: null);
+            await AddProjectContextAsync(visible);
+            return visible;
+        }
 
-            // Get projects the user has access to
-            var accessibleProjectIds = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
-            // The DTO's ProjectName is notification.Project.Dao.Title, which the notifications query doesn't include
-            await _projectRepository.LoadDaosAsync(accessibleProjectIds);
+        // The header bell shows the latest few and the unread count; it used to download every notification ever received
+        // (15 MB for a reviewer with 27,000) on each refresh to do that (perf/round-4)
+        public async Task<NotificationFeedDto> GetFeedAsync(string userId, int limit)
+        {
+            var accessible = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
+            var (items, total, unread) = await _repository.GetVisibleAsync(userId, accessible, limit);
+            await AddProjectContextAsync(items);
+            return new NotificationFeedDto { Items = items, Total = total, UnreadCount = unread };
+        }
 
-            // Filter notifications by accessible projects
-            return notifications.Where(n =>
-                n.ProjectId == null || // Keep notifications not tied to any project
-                accessibleProjectIds.Contains(n.ProjectId)
-            );
+        private async Task AddProjectContextAsync(List<NotificationDto> visible)
+        {
+            // The dossier as it is now: its stage, its title (the DTOs were mapped before any DAO was loaded, so
+            // ProjectName came back empty), and whether an action was recorded after the notification, in which case
+            // the task it announced may already be done (one grouped query, not the project graph)
+            var context = await _projectRepository.GetNotificationContextAsync(
+                visible.Where(n => !string.IsNullOrEmpty(n.ProjectId)).Select(n => n.ProjectId));
+            foreach (var notification in visible)
+            {
+                if (string.IsNullOrEmpty(notification.ProjectId) ||
+                    !context.TryGetValue(notification.ProjectId, out var project))
+                {
+                    continue;
+                }
+
+                notification.ProjectStage = project.Stage;
+                if (string.IsNullOrEmpty(notification.ProjectName)) notification.ProjectName = project.Title;
+                notification.ProjectChangedSince = project.LastRecordedAt is DateTime last && last > notification.CreatedAt;
+            }
         }
 
         // The unread subset of my-notifications. It used to return the notification entities themselves, after

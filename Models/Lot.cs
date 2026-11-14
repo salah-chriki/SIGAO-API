@@ -14,7 +14,7 @@ namespace sigao.api.Models
         public string? MarketId { get; set; }
         public Market? Market { get; set; }  // Navigation property
 
-        public ICollection<Bid> Bids { get; set; } = new List<Bid>();
+        public ICollection<Bid> Bids { get; set; } = [];
     }
 }
 

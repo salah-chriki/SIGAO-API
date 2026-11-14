@@ -85,14 +85,14 @@ namespace sigao.api.Repositories
             var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
 
             // If user has no access at all, return empty list
-            if (!directionIds.Any() && !divisionIds.Any())
-                return new List<ProjectMaster>();
+            if (directionIds.Count == 0 && divisionIds.Count == 0)
+                return [];
 
             // A user sees a master through its division's direction or through the division itself. Resolved to one
             // list of division ids first, so the masters query needs no join (see GetAllAsync). Same rule as before:
             // (division exists and its DirectionId is in directionIds) or (DivisionId is in divisionIds).
             var allowedDivisionIds = new HashSet<string>(divisionIds);
-            if (directionIds.Any())
+            if (directionIds.Count != 0)
             {
                 allowedDivisionIds.UnionWith(await _context.Divisions
                     .AsNoTracking()

@@ -1,5 +1,5 @@
+using System.Globalization;
 using sigao.api.DTOs;
-using sigao.api.Models;
 
 namespace sigao.api.Utilities
 {
@@ -15,9 +15,9 @@ namespace sigao.api.Utilities
     public static class DaoInputRules
     {
         public const int TitleMaxLength = 200;
-        public static readonly string[] Priorities = { "Faible", "Moyenne", "Élevée" };
-        public static readonly string[] Natures = { "Services", "Travaux", "Fournitures" };
-        public static readonly string[] PassationModes = { "AO", "BC" };
+        public static readonly string[] Priorities = ["Faible", "Moyenne", "Élevée"];
+        public static readonly string[] Natures = ["Services", "Travaux", "Fournitures"];
+        public static readonly string[] PassationModes = ["AO", "BC"];
 
         // decimal(18,4) holds up to 14 integer digits
         public const decimal MaxAmount = 99_999_999_999_999m;
@@ -43,7 +43,7 @@ namespace sigao.api.Utilities
             foreach (var lot in dao.Lots)
             {
                 index++;
-                var name = dao.Lots.Count == 1 ? "Lot unique" : $"Lot {(string.IsNullOrEmpty(lot.LotNumber) ? index.ToString() : lot.LotNumber)}";
+                var name = dao.Lots.Count == 1 ? "Lot unique" : $"Lot {(string.IsNullOrEmpty(lot.LotNumber) ? index.ToString(CultureInfo.InvariantCulture) : lot.LotNumber)}";
                 if (lot.Title.Length == 0) errors.Add($"{name} : le titre est obligatoire.");
                 if (lot.EstimatedBudget <= 0) errors.Add($"{name} : le montant estimé doit être supérieur à 0.");
                 else if (lot.EstimatedBudget > MaxAmount) errors.Add($"{name} : le montant estimé est trop élevé.");

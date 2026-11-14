@@ -38,14 +38,19 @@ namespace sigao.api.Services
             if (existing != null)
                 throw new InvalidOperationException("Direction with this abbreviation already exists");
 
-            return await _repository.AddAsync(direction);
+            // Only the direction's own fields: the controller binds the entity, and EF would insert a posted
+            // "divisions" graph (and their users) along with it (security audit 2026-11-14, mass assignment)
+            return await _repository.AddAsync(new Direction
+            {
+                Name = direction.Name,
+                Abbreviation = direction.Abbreviation,
+                Type = direction.Type,
+            });
         }
 
         public async Task UpdateAsync(string id, Direction direction)
         {
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"Direction with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"Direction with id {id} not found");
 
             // Update properties
             existing.Name = direction.Name;

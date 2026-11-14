@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using sigao.api.Attributes;
 using sigao.api.Interfaces;
 using sigao.api.DTOs;
 using sigao.api.Mappers;
@@ -72,6 +73,8 @@ namespace sigao.api.Controllers
         /// <summary>
         /// Create markets for awarded lots in a project (conditional grouping by bidder)
         /// </summary>
+        // Markets are created by the Service Marché at the award (WorkflowWriteGuard), not by any role in scope
+        [RequireRole("SM", "Admin")]
         [HttpPost("project/{projectId}/create")]
         public async Task<ActionResult<IEnumerable<MarketDto>>> CreateMarketsForProject(string projectId)
         {

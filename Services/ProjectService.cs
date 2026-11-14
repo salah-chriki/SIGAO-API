@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using sigao.api.DTOs;
@@ -14,40 +15,37 @@ namespace sigao.api.Services
         private readonly IProjectRepository _repository;
         private readonly IProjectPropertiesService _propertiesService;
         private readonly IProjectHistoryService _historyService;
-        private readonly IBidService _bidService;
         private readonly IDocumentService _documentService;
-        private readonly IDocumentManagementService _documentManagementService;
         private readonly IFileStorageService _fileStorageService;
         private readonly AppDbContext _context;
         private readonly ILogger<ProjectService> _logger;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IDossierService? _dossier;
+        private readonly IWorkflowNotifier? _notifier;
 
         public ProjectService(
             IProjectRepository repository,
             IProjectPropertiesService propertiesService,
             IProjectHistoryService historyService,
-            IBidService bidService,
             IDocumentService documentService,
-            IDocumentManagementService documentManagementService,
             IFileStorageService fileStorageService,
             AppDbContext context,
             ILogger<ProjectService> logger,
             IHttpContextAccessor httpContextAccessor,
-            IDossierService? dossier = null
+            IDossierService? dossier = null,
+            IWorkflowNotifier? notifier = null
         )
         {
             _repository = repository;
             _propertiesService = propertiesService;
             _historyService = historyService;
-            _bidService = bidService;
             _documentService = documentService;
-            _documentManagementService = documentManagementService;
             _fileStorageService = fileStorageService;
             _context = context;
             _logger = logger;
             _httpContextAccessor = httpContextAccessor;
             _dossier = dossier;
+            _notifier = notifier;
         }
 
         public async Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null)
@@ -96,7 +94,7 @@ namespace sigao.api.Services
             {
                 var revisions = p.Dao != null && revisionsByDaoId.TryGetValue(p.Dao.Id, out var daoRevisions)
                     ? daoRevisions
-                    : new List<Revision>();
+                    : [];
 
                 return ProjectMapper.ToDto(p, revisions);
             });
@@ -107,7 +105,7 @@ namespace sigao.api.Services
         public async Task<ProjectDto?> GetInListScopeAsync(string id, string? userId)
         {
             var project = await _repository.GetInListScopeAsync(id, userId);
-            return project == null ? null : (await ToDtosWithRevisionsAsync(new List<Project> { project })).Single();
+            return project == null ? null : (await ToDtosWithRevisionsAsync([project])).Single();
         }
 
         public Task<bool> ExistsAsync(string id) => _repository.ExistsAsync(id);
@@ -125,15 +123,8 @@ namespace sigao.api.Services
                     return projects;
                 }
 
-                var projectsForUser = await _repository.GetByUserAccessAsync(userId);
-                return projectsForUser.Select(p => new ProjectKpiDto
-                {
-                    Id = p.Id,
-                    DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null ? p.ProjectMaster.Division.DirectionId : null,
-                    Stage = p.Dao.Stage,
-                    EstimatedBudget = p.Dao.Lots.Sum(l => l.EstimatedBudget),
-                    RevisionsCount = 0 // TODO: Query revisions by ReviewableId
-                });
+                // one projection, not the whole in-scope graph (perf/round-4)
+                return await _repository.GetProjectsForKpisInScopeAsync(userId);
             }
             catch (Exception ex)
             {
@@ -161,7 +152,7 @@ namespace sigao.api.Services
                         .Where(r => r.ReviewableId == project.Dao.Id && r.ReviewableType == ReviewableTypes.Dao)
                         .Include(r => r.User)
                         .ToList()
-                    : new List<Revision>();
+                    : [];
 
                 return ProjectMapper.ToDto(project, revisions);
             }
@@ -209,7 +200,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to create project {ProjectTitle}", project.Dao.Title);
+                _logger.LogError(ex, "Failed to create project {ProjectTitle}", project.Dao?.Title);
                 throw;
             }
         }
@@ -226,13 +217,13 @@ namespace sigao.api.Services
             if (!publishing) return;
 
             var latestSbVerdict = existing.History
-                .Where(h => h.Action.StartsWith("DAO_ESTIMATION_VALIDATED_SB") || h.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB"))
+                .Where(h => h.Action.StartsWith("DAO_ESTIMATION_VALIDATED_SB", StringComparison.Ordinal) || h.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB", StringComparison.Ordinal))
                 .OrderByDescending(h => h.Timestamp)
                 .FirstOrDefault();
-            if (latestSbVerdict == null || !latestSbVerdict.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB")) return;
+            if (latestSbVerdict == null || !latestSbVerdict.Action.StartsWith("DAO_ESTIMATION_REJECTED_SB", StringComparison.Ordinal)) return;
 
             var justified = projectDto.History?.Any(h =>
-                h.Action.StartsWith("TENDER_PUBLISHED_OVER_SB_RESERVE")
+                h.Action.StartsWith("TENDER_PUBLISHED_OVER_SB_RESERVE", StringComparison.Ordinal)
                 && (h.Details?.Trim().Length ?? 0) >= OverrideJustificationMinLength) ?? false;
             if (!justified)
                 throw new ArgumentException($"Le SB a émis une réserve sur l'estimation : publier malgré cette réserve exige une justification écrite d'au moins {OverrideJustificationMinLength} caractères.");
@@ -255,7 +246,13 @@ namespace sigao.api.Services
                     var marketIds = existing.Dao.Lots.Where(l => l.MarketId != null).Select(l => l.MarketId!).ToList();
                     var markets = await _context.Markets.AsNoTracking().Include(m => m.Contract).Where(m => marketIds.Contains(m.Id)).ToListAsync();
                     var role = _httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.Role)?.Value;
-                    var violation = WorkflowWriteGuard.Violation(role, existing.Dao, markets, projectDto);
+                    var violation = WorkflowWriteGuard.Violation(role, existing.Dao, markets, projectDto)
+                        ?? WorkflowWriteGuard.TransitionViolation(role, existing.Dao, projectDto);
+                    // a wrong bid id is a bad request, whoever sends it
+                    if (projectDto.Dao != null && WorkflowWriteGuard.AwardViolation(existing.Dao, projectDto) is { } awardError)
+                        throw new ArgumentException(awardError);
+                    if (violation == null && role != "Admin" && WorkflowWriteGuard.PreconditionViolation(existing.Dao, existing.History.Select(h => h.Id).ToList(), projectDto) is { } unmet)
+                        throw new DossierGateException("WORKFLOW_PRECONDITION", unmet, []);
                     if (violation != null)
                     {
                         _logger.LogWarning("Workflow write refused for {UserId} ({Role}) on project {ProjectId}: {Violation}", currentUserId, role, id, violation);
@@ -263,19 +260,21 @@ namespace sigao.api.Services
                     }
 
                     // Dossier v2: required pieces before submitting, validators' reads before moving on
-                    if (_dossier != null)
+                    if (_dossier != null && projectDto.Dao != null)
                         await _dossier.EnsureStageChangeAllowedAsync(id, existing.Dao.Stage, projectDto.Dao.Stage, currentUserId, role);
 
                     // A stage change always leaves a trace, even when the client sent no history entry with it
-                    if (projectDto.Dao.Stage != existing.Dao.Stage
-                        && !(projectDto.History ?? Enumerable.Empty<ProjectHistoryDto>()).Any(h => string.IsNullOrEmpty(h.Id) || !existing.History.Any(e => e.Id == h.Id)))
-                        projectDto.History = (projectDto.History ?? Enumerable.Empty<ProjectHistoryDto>()).Append(new ProjectHistoryDto
+                    if (projectDto.Dao != null && projectDto.Dao.Stage != existing.Dao.Stage
+                        && !(projectDto.History ?? []).Any(h => string.IsNullOrEmpty(h.Id) || !existing.History.Any(e => e.Id == h.Id)))
+                    {
+                        projectDto.History = (projectDto.History ?? []).Append(new ProjectHistoryDto
                         {
                             ProjectId = id,
                             Action = "STAGE_CHANGED",
                             Stage = projectDto.Dao.Stage,
                             Details = $"{existing.Dao.Stage} → {projectDto.Dao.Stage}",
                         }).ToList();
+                    }
                 }
 
                 if (projectDto.Dao != null) sigao.api.Utilities.DaoInputRules.ValidateUpdate(projectDto.Dao);
@@ -284,9 +283,14 @@ namespace sigao.api.Services
                 _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId);
                 EnsureSbReserveOverrideIsJustified(existing, projectDto);
 
+                // what was pending before the change, to tell only those who now have a new step
+                var before = _notifier == null ? null : await _notifier.CaptureAsync(id);
+
                 _propertiesService.UpdateProjectProperties(existing, projectDto);
                 await _historyService.UpdateProjectHistory(projectDto);
                 await _repository.UpdateAsync(existing);
+
+                if (_notifier != null) await _notifier.NotifyAsync(id, before, currentUserId);
             }
             catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException and not WorkflowPermissionException and not DossierGateException)
             {
@@ -296,7 +300,7 @@ namespace sigao.api.Services
         }
 
         /// <summary>Whether a DAO ("dao") or market ("market") reference is free; excludeId is the DAO's project id or the market id.</summary>
-        public async Task<ReferenceCheckDto> CheckReferenceAsync(string kind, string reference, string? excludeId)
+        public async Task<ReferenceCheckDto> CheckReferenceAsync(string kind, string reference, string? excludeId, string? scopeUserId)
         {
             var r = reference.Trim();
             if (kind == "market")
@@ -304,8 +308,13 @@ namespace sigao.api.Services
                 var taken = await _context.Set<Market>().AnyAsync(m => m.Id != excludeId && m.Reference == r);
                 return new ReferenceCheckDto { Available = !taken, UsedBy = taken ? "un autre marché" : null };
             }
-            var other = await _context.Set<Dao>().Where(d => d.ProjectId != excludeId && d.Reference == r).Select(d => d.Title).FirstOrDefaultAsync();
-            return new ReferenceCheckDto { Available = other == null, UsedBy = other };
+            var other = await _context.Set<Dao>().Where(d => d.ProjectId != excludeId && d.Reference == r)
+                .Select(d => new { d.ProjectId, d.Title }).FirstOrDefaultAsync();
+            if (other == null) return new ReferenceCheckDto { Available = true };
+            // References are unique across directions, so availability is global, but the title of another
+            // direction's DAO is not the caller's to read (security audit 2026-11-14)
+            var visible = scopeUserId == null || (await _repository.GetAccessibleProjectIdsAsync(scopeUserId)).Contains(other.ProjectId);
+            return new ReferenceCheckDto { Available = false, UsedBy = visible ? other.Title : "un autre dossier" };
         }
 
         public async Task DeleteAsync(string id)
@@ -326,7 +335,7 @@ namespace sigao.api.Services
                     .Include(p => p.Dao!).ThenInclude(d => d.Lots).ThenInclude(l => l.Bids)
                     .SingleAsync(p => p.Id == id);
                 var daoId = project.Dao?.Id;
-                var lots = project.Dao?.Lots.ToList() ?? new List<Lot>();
+                var lots = project.Dao?.Lots.ToList() ?? [];
                 var marketIds = lots.Where(l => l.MarketId != null).Select(l => l.MarketId!).Distinct().ToList();
 
                 var documents = await _context.Documents
@@ -433,9 +442,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, userId == null
-                    ? "Failed to retrieve projects summary"
-                    : "Failed to retrieve projects summary for user {UserId}", userId);
+                _logger.LogError(ex, "Failed to retrieve projects summary for user {UserId}", userId ?? "(all)");
                 throw;
             }
         }
@@ -448,6 +455,14 @@ namespace sigao.api.Services
             var words = SearchText.Words(query.Search);
             var matching = rows.Where(r => MatchesSummaryQuery(r, query, words)).ToList(); // rows come newest first
             matching = await MatchingFollowUpAsync(matching, query);
+            if (SummarySort.Parse(query.Sort) is { } sort)
+            {
+                // "attente" needs every matching row's last activity, not just the page's
+                var activity = sort.Key == "attente"
+                    ? await _repository.GetLastActivityAsync(matching.Select(r => r.Id).ToList())
+                    : null;
+                matching = SummarySort.Apply(matching, query.Sort, activity);
+            }
 
             IEnumerable<ProjectSummaryRow> pageRows = matching;
             if (query.PageSize is > 0)
@@ -468,13 +483,13 @@ namespace sigao.api.Services
             var contractingDaoIds = rows.Where(r => r.DaoStage == "CONTRACTING" && r.DaoId != null).Select(r => r.DaoId!).ToList();
             var markets = contractingDaoIds.Count > 0
                 ? await _repository.GetMarketsByDaoAsync(contractingDaoIds)
-                : new Dictionary<string, List<DashboardMarketDto>>();
+                : [];
             var lastActivity = await _repository.GetLastActivityAsync(rows.Select(r => r.Id).ToList());
             for (var i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
-                items[i].WaitingOn = DaoFollowUp.RolesWaitedOn(r.DaoStage,
-                    r.DaoId != null && markets.TryGetValue(r.DaoId, out var m) ? m : null).ToList();
+                items[i].WaitingOn = [.. DaoFollowUp.RolesWaitedOn(r.DaoStage,
+                    r.DaoId != null && markets.TryGetValue(r.DaoId, out var m) ? m : null)];
                 items[i].LastActivityAt = lastActivity.TryGetValue(r.Id, out var at) ? at : null;
             }
         }
@@ -491,12 +506,11 @@ namespace sigao.api.Services
                 Natures = DistinctValues(rows.Select(r => r.DaoNature)),
                 PassationModes = DistinctValues(rows.Select(r => r.DaoPassationMode)),
                 Priorities = DistinctValues(rows.Select(r => r.DaoPriority)),
-                LaunchYears = rows
+                LaunchYears = [.. rows
                     .Where(r => r.DaoExpectedLaunchDate is { } d && d != default)
                     .Select(r => r.DaoExpectedLaunchDate!.Value.Year)
                     .Distinct()
-                    .OrderByDescending(y => y)
-                    .ToList(),
+                    .OrderByDescending(y => y)],
             };
         }
 
@@ -504,9 +518,19 @@ namespace sigao.api.Services
         public Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId) =>
             _repository.GetPendingActionProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
 
-        // Input of the role dashboards and the "Mes tâches" inbox (perf/adr/0002 step 4)
-        public Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId) =>
-            _repository.GetDashboardProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+        // Input of the role dashboards and the "Mes tâches" inbox (perf/adr/0002 step 4), with only the history events
+        // those views read (Utilities/DashboardHistory.cs). The alert centre reads the repository's full history.
+        public async Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId)
+        {
+            var projects = await _repository.GetDashboardProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+            foreach (var project in projects)
+                project.History = DashboardHistory.Keep(project.History);
+            return projects;
+        }
+
+        // Input of /reports/delais (perf/adr/0002). Only null means "every project": an empty id is a user without scope.
+        public Task<List<DelayReportRowDto>> GetDelayReportRowsAsync(string? scopeUserId) =>
+            _repository.GetDelayReportRowsAsync(scopeUserId);
 
         // The /daos filters (ProjectSummaryQuery): the search on the DAO title, reference, initiator, project title and
         // direction / division abbreviations (Utilities/SearchText rules); "all" or no value skips a filter;
@@ -515,7 +539,10 @@ namespace sigao.api.Services
         {
             if (!SearchText.Matches(words, r.DaoTitle, r.DaoReference, r.InitiatorName, r.MasterTitle,
                     r.DirectionAbbreviation, r.DivisionAbbreviation))
+            {
                 return false;
+            }
+
             if (!PageRequest.Accepts(q.DirectionId, r.DirectionId ?? string.Empty)) return false;
             if (!PageRequest.Accepts(q.DivisionId, r.DivisionId ?? string.Empty)) return false;
             if (!DaoFollowUp.AcceptsStage(q.Stage, r.DaoStage ?? string.Empty)) return false;
@@ -523,18 +550,27 @@ namespace sigao.api.Services
             if (!PageRequest.Accepts(q.PassationMode, r.DaoPassationMode ?? string.Empty)) return false;
             if (!PageRequest.Accepts(q.Priority, r.DaoPriority ?? string.Empty)) return false;
             if (IsSet(q.LaunchYear)
-                && !(r.DaoExpectedLaunchDate is { } launch && launch != default && launch.Year.ToString() == q.LaunchYear!.Trim()))
+                && !(r.DaoExpectedLaunchDate is { } launch && launch != default && launch.Year.ToString(CultureInfo.InvariantCulture) == q.LaunchYear!.Trim()))
+            {
                 return false;
+            }
+
             if (IsSet(q.Situation) && q.Situation!.Trim() == DaoFollowUp.SituationLate
                 && !DaoFollowUp.IsLaunchLate(r.DaoStage, r.DaoExpectedLaunchDate, DateTime.UtcNow))
+            {
                 return false;
+            }
+
             if (IsSet(q.ProjectMaster))
             {
                 if (q.ProjectMaster!.Trim() == "none")
                 {
                     if (!string.IsNullOrEmpty(r.ProjectMasterId)) return false;
                 }
-                else if (!PageRequest.Accepts(q.ProjectMaster, r.ProjectMasterId)) return false;
+                else if (!PageRequest.Accepts(q.ProjectMaster, r.ProjectMasterId))
+                {
+                    return false;
+                }
             }
             return true;
         }
@@ -542,7 +578,7 @@ namespace sigao.api.Services
         private static bool IsSet(string? filter) => !PageRequest.IsAny(filter);
 
         private static List<string> DistinctValues(IEnumerable<string?> values) =>
-            values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!).Distinct().OrderBy(v => v, StringComparer.Ordinal).ToList();
+            [.. values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!).Distinct().OrderBy(v => v, StringComparer.Ordinal)];
 
         // The follow-up filters that need more than the summary row: revisions (situation "correction") and, for the
         // contracting dossiers, their markets (waitingFor). Read only when such a filter is on, for the rows left.
@@ -553,12 +589,12 @@ namespace sigao.api.Services
             {
                 var returned = rows.Any(r => r.DaoStage == "ELABORATION")
                     ? await _repository.GetDaoIdsWithRevisionsAsync()
-                    : new HashSet<string>();
+                    : [];
                 rows = rows.Where(r => DaoFollowUp.IsReturnedForCorrection(r.DaoStage, r.DaoId != null && returned.Contains(r.DaoId))).ToList();
             }
-            else if (situation != null && situation != DaoFollowUp.SituationLate)
+            else if (situation is not null and not DaoFollowUp.SituationLate)
             {
-                return new List<ProjectSummaryRow>(); // an unknown situation matches nothing, like an unknown stage
+                return []; // an unknown situation matches nothing, like an unknown stage
             }
 
             if (IsSet(q.WaitingFor))
@@ -567,7 +603,7 @@ namespace sigao.api.Services
                 var contractingDaoIds = rows.Where(r => r.DaoStage == "CONTRACTING" && r.DaoId != null).Select(r => r.DaoId!).ToList();
                 var markets = contractingDaoIds.Count > 0
                     ? await _repository.GetMarketsByDaoAsync(contractingDaoIds)
-                    : new Dictionary<string, List<DashboardMarketDto>>();
+                    : [];
                 rows = rows.Where(r => DaoFollowUp.RolesWaitedOn(r.DaoStage,
                         r.DaoId != null && markets.TryGetValue(r.DaoId, out var m) ? m : null).Contains(role))
                     .ToList();
@@ -586,7 +622,7 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to get documents counts for {ProjectCount} projects, using default value", summaryDtos.Count);
-                documentCounts = new Dictionary<string, int>();
+                documentCounts = [];
             }
             foreach (var summary in summaryDtos)
             {
@@ -612,7 +648,7 @@ namespace sigao.api.Services
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex, "Failed to get documents counts for direction {DirectionId}, using default value", directionId);
-                    documentCounts = new Dictionary<string, int>();
+                    documentCounts = [];
                 }
 
                 return projects.Select(project =>
@@ -675,20 +711,20 @@ namespace sigao.api.Services
                 }
 
                 var stageCounts = projects
-                    .GroupBy(p => p.Dao.Stage)
+                    .GroupBy(p => p.Dao?.Stage ?? string.Empty)
                     .ToDictionary(g => g.Key, g => g.Count());
 
-                var totalBudget = projects.Sum(p => p.Dao.Lots.Sum(l => l.EstimatedBudget));
+                var totalBudget = projects.Sum(p => p.Dao?.Lots.Sum(l => l.EstimatedBudget) ?? 0);
 
                 // Calculate average processing time (simplified - you may need more complex logic)
-                var completedProjects = projects.Where(p => p.Dao.Stage == "CLOSED").ToList();
-                var averageProcessingTime = completedProjects.Any()
+                var completedProjects = projects.Where(p => p.Dao?.Stage == "CLOSED").ToList();
+                var averageProcessingTime = completedProjects.Count != 0
                     ? completedProjects.Average(p => (p.UpdatedAt - p.CreatedAt).TotalDays)
                     : 0;
 
                 // Calculate delayed projects (simplified - projects older than 30 days in non-final stages)
                 var delayedProjects = projects.Count(p =>
-                    p.Dao.Stage != "CLOSED" && (DateTime.UtcNow - p.CreatedAt).TotalDays > 30
+                    p.Dao?.Stage != "CLOSED" && (DateTime.UtcNow - p.CreatedAt).TotalDays > 30
                 );
 
                 return new ProcessOverviewSummaryDto
@@ -807,7 +843,7 @@ namespace sigao.api.Services
             if (validationErrors.Count > 0)
             {
                 var errorMessage = $"Project validation failed: {string.Join("; ", validationErrors)}";
-                _logger.LogWarning("Project validation failed for {ProjectTitle}: {ValidationErrors}", project.Dao.Title, string.Join(", ", validationErrors));
+                _logger.LogWarning("Project validation failed for {ProjectTitle}: {ValidationErrors}", project.Dao?.Title, string.Join(", ", validationErrors));
                 throw new ArgumentException(errorMessage);
             }
         }
@@ -872,7 +908,7 @@ namespace sigao.api.Services
         /// <summary>
         /// Validates a document request with detailed error reporting
         /// </summary>
-        private void ValidateDocumentRequest(CreateDocumentRequest request, int index)
+        private static void ValidateDocumentRequest(CreateDocumentRequest request, int index)
         {
             var validationErrors = new List<string>();
 
@@ -895,7 +931,7 @@ namespace sigao.api.Services
                 validationErrors.Add("Document type (MIME type) is required");
             }
 
-            if (!Enum.IsDefined(typeof(DocumentCategory), request.Category))
+            if (!Enum.IsDefined(request.Category))
             {
                 validationErrors.Add($"Invalid document category: {request.Category}");
             }
@@ -916,15 +952,16 @@ namespace sigao.api.Services
             var storedFilePaths = new List<string>();
 
             _logger.LogInformation("Starting project creation with file uploads. Transaction ID: {TransactionId}, Project: {ProjectTitle}, Files: {FileCount}",
-                transactionId, project.Dao.Title, files?.Count ?? 0);
+                transactionId, project.Dao?.Title, files?.Count ?? 0);
 
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 // Comprehensive business logic validation
                 ValidateProjectForCreation(project);
-                // the JSON of this request is parsed by hand: the DTO attributes never ran on it
-                sigao.api.Utilities.DaoInputRules.NormalizeAndValidateNew(project.Dao);
+                // the JSON of this request is parsed by hand: the DTO attributes never ran on it, and it may have no DAO
+                var dao = project.Dao ?? throw new ArgumentException("Project title (Dao.Title) is required and cannot be empty");
+                sigao.api.Utilities.DaoInputRules.NormalizeAndValidateNew(dao);
                 await EnsureReferencedRowsExistAsync(project);
 
                 // Create the project first
@@ -957,7 +994,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Transaction {TransactionId} failed for project {ProjectTitle}, initiating rollback", transactionId, project.Dao.Title);
+                _logger.LogError(ex, "Transaction {TransactionId} failed for project {ProjectTitle}, initiating rollback", transactionId, project.Dao?.Title);
 
                 try
                 {
@@ -1085,7 +1122,7 @@ namespace sigao.api.Services
                 string relativePath;
                 if (normalizedFilePath.StartsWith(currentDirectory, StringComparison.OrdinalIgnoreCase))
                 {
-                    relativePath = normalizedFilePath.Substring(currentDirectory.Length).TrimStart('/');
+                    relativePath = normalizedFilePath[currentDirectory.Length..].TrimStart('/');
                 }
                 else
                 {
@@ -1100,7 +1137,7 @@ namespace sigao.api.Services
                 if (relativePath.StartsWith("uploads/documents/", StringComparison.OrdinalIgnoreCase))
                 {
                     // Path already includes uploads/documents, use the relative path after removing it
-                    var pathAfterUploads = relativePath.Substring("uploads/documents/".Length);
+                    var pathAfterUploads = relativePath["uploads/documents/".Length..];
                     fileUrl = $"/uploads/documents/{pathAfterUploads}";
                 }
                 else
@@ -1118,237 +1155,6 @@ namespace sigao.api.Services
                 // Fallback to a basic URL structure using just the filename
                 return $"/uploads/documents/{fileName}";
             }
-        }
-
-        /// <summary>
-        /// Updates documents associated with a project
-        /// This method handles document-related updates during project updates,
-        /// including metadata synchronization and conditional updates
-        /// </summary>
-        /// <param name="projectId">The project ID</param>
-        /// <param name="projectDto">The project DTO containing potential document updates</param>
-        private async Task UpdateDocumentsAsync(string projectId, ProjectDto projectDto)
-        {
-            try
-            {
-                _logger.LogInformation("Updating documents for project {ProjectId}", projectId);
-
-                // Get current documents associated with the project
-                var daoDocuments = await _documentService.GetDaoDocumentsAsync(projectId);
-                var projectDocuments = await _documentService.GetProjectDocumentsAsync(projectId);
-
-                var allDocuments = daoDocuments.Concat(projectDocuments).ToList();
-                var totalDocuments = allDocuments.Count;
-
-                _logger.LogInformation("Found {TotalDocuments} documents for project {ProjectId} (DAO: {DaoCount}, Project: {ProjectCount})",
-                    totalDocuments, projectId, daoDocuments.Count(), projectDocuments.Count());
-
-                if (totalDocuments == 0)
-                {
-                    _logger.LogInformation("No documents found for project {ProjectId}, skipping document updates", projectId);
-                    return;
-                }
-
-                // Example document update operations based on project changes
-                var documentsUpdated = 0;
-
-                // 1. Update document categories based on project stage changes
-                if (await ShouldUpdateDocumentCategoriesForStage(projectDto.Dao.Stage))
-                {
-                    documentsUpdated += await UpdateDocumentCategoriesForStage(allDocuments, projectDto.Dao.Stage, projectId);
-                }
-
-                // 2. Sync document metadata with project information
-                documentsUpdated += await SynchronizeDocumentMetadata(allDocuments, projectDto, projectId);
-
-                // 3. Update document paths if needed (following memory specifications)
-                documentsUpdated += await UpdateDocumentPaths(allDocuments, projectId);
-
-                // 4. Log summary of document updates
-                if (documentsUpdated > 0)
-                {
-                    _logger.LogInformation("Successfully updated {UpdatedCount} documents for project {ProjectId}",
-                        documentsUpdated, projectId);
-                }
-                else
-                {
-                    _logger.LogInformation("No document updates required for project {ProjectId}", projectId);
-                }
-
-                _logger.LogInformation("Successfully processed document updates for project {ProjectId}", projectId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to update documents for project {ProjectId}", projectId);
-                // Don't throw here to avoid breaking the entire project update
-                // Document updates are considered non-critical for project property updates
-            }
-        }
-
-        /// <summary>
-        /// Determines if document categories should be updated based on project stage
-        /// </summary>
-        private Task<bool> ShouldUpdateDocumentCategoriesForStage(string stage)
-        {
-            // Business logic to determine if stage changes require document category updates
-            var stagesRequiringDocumentUpdates = new[] { "DAO", "Evaluation", "Contract", "Execution" };
-            return Task.FromResult(stagesRequiringDocumentUpdates.Contains(stage, StringComparer.OrdinalIgnoreCase));
-        }
-
-        /// <summary>
-        /// Updates document categories based on project stage
-        /// </summary>
-        private async Task<int> UpdateDocumentCategoriesForStage(List<Document> documents, string stage, string projectId)
-        {
-            var updatedCount = 0;
-
-            try
-            {
-                _logger.LogDebug("Updating document categories for project {ProjectId} stage {Stage}", projectId, stage);
-
-                foreach (var document in documents)
-                {
-                    // Example: Update document category based on stage
-                    // Note: Category update logic disabled after category rename
-                    DocumentCategory? newCategory = null; // stage.ToLowerInvariant() switch
-                    // {
-                    //     "dao" when document.Category == DocumentCategory.Cps => DocumentCategory.AvisDeLAppelDOffre,
-                    //     "evaluation" when document.Category == DocumentCategory.Cps => DocumentCategory.NoteDePresentation,
-                    //     "contract" when document.Category == DocumentCategory.Cps => DocumentCategory.Marche,
-                    //     _ => null
-                    // };
-
-                    if (newCategory.HasValue && newCategory.Value != document.Category)
-                    {
-                        var updateRequest = new UpdateDocumentRequest
-                        {
-                            Category = newCategory.Value
-                        };
-
-                        // For now, we'll use a system user ID - in a real scenario, this should be the actual user
-                        var systemUserId = "system";
-
-                        try
-                        {
-                            await _documentManagementService.UpdateDocumentMetadataAsync(document.Id, updateRequest, systemUserId);
-                            updatedCount++;
-                            _logger.LogDebug("Updated document {DocumentId} category to {NewCategory}", document.Id, newCategory.Value);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Failed to update category for document {DocumentId}", document.Id);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating document categories for project {ProjectId}", projectId);
-            }
-
-            return updatedCount;
-        }
-
-        /// <summary>
-        /// Synchronizes document metadata with project information
-        /// </summary>
-        private async Task<int> SynchronizeDocumentMetadata(List<Document> documents, ProjectDto projectDto, string projectId)
-        {
-            var updatedCount = 0;
-
-            try
-            {
-                _logger.LogDebug("Synchronizing document metadata for project {ProjectId}", projectId);
-
-                foreach (var document in documents)
-                {
-                    // Example: Update document descriptions to include project name
-                    var expectedDescription = $"Document for project: {projectDto.Name}";
-
-                    if (string.IsNullOrEmpty(document.Description) ||
-                        !document.Description.Contains(projectDto.Name, StringComparison.OrdinalIgnoreCase))
-                    {
-                        var updateRequest = new UpdateDocumentRequest
-                        {
-                            Description = expectedDescription
-                        };
-
-                        var systemUserId = "system";
-
-                        try
-                        {
-                            await _documentManagementService.UpdateDocumentMetadataAsync(document.Id, updateRequest, systemUserId);
-                            updatedCount++;
-                            _logger.LogDebug("Updated document {DocumentId} description", document.Id);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Failed to update description for document {DocumentId}", document.Id);
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error synchronizing document metadata for project {ProjectId}", projectId);
-            }
-
-            return updatedCount;
-        }
-
-        /// <summary>
-        /// Updates document paths to ensure consistency with standardized '/uploads/documents' path
-        /// Following memory specification for document path standardization
-        /// </summary>
-        private async Task<int> UpdateDocumentPaths(List<Document> documents, string projectId)
-        {
-            var updatedCount = 0;
-
-            try
-            {
-                _logger.LogDebug("Checking document paths for project {ProjectId}", projectId);
-
-                foreach (var document in documents)
-                {
-                    // Check if document URL needs to be updated to follow standardized path
-                    if (!string.IsNullOrEmpty(document.Url) && !document.Url.Contains("/uploads/documents/"))
-                    {
-                        // Extract filename and reconstruct URL with standardized path
-                        var fileName = Path.GetFileName(document.Url);
-                        var standardizedUrl = $"/uploads/documents/{fileName}";
-
-                        if (document.Url != standardizedUrl)
-                        {
-                            try
-                            {
-                                // Update the document URL directly through DocumentService
-                                var updatedDocument = await _documentService.UpdateDocumentAsync(
-                                    document.Id,
-                                    document.Name,
-                                    standardizedUrl,
-                                    document.Size,
-                                    document.Category,
-                                    document.Type
-                                );
-
-                                updatedCount++;
-                                _logger.LogDebug("Updated document {DocumentId} URL from {OldUrl} to {NewUrl}",
-                                    document.Id, document.Url, standardizedUrl);
-                            }
-                            catch (Exception ex)
-                            {
-                                _logger.LogWarning(ex, "Failed to update URL for document {DocumentId}", document.Id);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating document paths for project {ProjectId}", projectId);
-            }
-
-            return updatedCount;
         }
 
         /// <summary>

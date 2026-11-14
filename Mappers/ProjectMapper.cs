@@ -12,16 +12,18 @@ namespace sigao.api.Mappers
 
         public static ProjectDto ToDto(Project project, IEnumerable<Revision>? revisions)
         {
-            if (project == null) throw new ArgumentNullException(nameof(project));
-            var dto = new ProjectDto();
-            dto.Id = project.Id;
-            dto.ProjectMasterId = project.ProjectMasterId;
-            dto.InitiatorId = project.InitiatorId;
-            dto.InitiatorName = project.Initiator?.FullName;
-            dto.DirectionId = project.DirectionId ?? string.Empty;
-            dto.DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty;
-            dto.DivisionId = project.DivisionId ?? string.Empty;
-            dto.DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty;
+            ArgumentNullException.ThrowIfNull(project);
+            var dto = new ProjectDto
+            {
+                Id = project.Id,
+                ProjectMasterId = project.ProjectMasterId,
+                InitiatorId = project.InitiatorId,
+                InitiatorName = project.Initiator?.FullName,
+                DirectionId = project.DirectionId ?? string.Empty,
+                DirectionAbbreviation = project.Direction?.Abbreviation ?? string.Empty,
+                DivisionId = project.DivisionId ?? string.Empty,
+                DivisionAbbreviation = project.Division?.Abbreviation ?? string.Empty
+            };
 
             // Map Dao Entity to DaoDto (with null check)
             if (project.Dao != null)
@@ -41,7 +43,7 @@ namespace sigao.api.Mappers
                     CommissionTransmission = project.Dao.CommissionTransmission,
                     DaoSigned = project.Dao.DaoSigned,
                     // Lots mapping
-                    Lots = project.Dao.Lots?.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).Select(l => new LotDto
+                    Lots = project.Dao.Lots.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).Select(l => new LotDto
                     {
                         Id = l.Id,
                         DaoId = l.DaoId,
@@ -61,10 +63,10 @@ namespace sigao.api.Mappers
                             ExecutionTimeframe = b.ExecutionTimeframe,
                             SubmissionDate = b.SubmissionDate,
                             Observations = b.Observations
-                        }).ToList() ?? new List<BidDto>()
-                    }).ToList() ?? new List<LotDto>(),
+                        }).ToList() ?? []
+                    }).ToList() ?? [],
                     // Include revisions if provided
-                    Revisions = revisions?.Select(ToRevisionDto).ToList() ?? new List<RevisionDto>()
+                    Revisions = revisions?.Select(ToRevisionDto).ToList() ?? []
                 };
 
                 // Use provided markets, or fallback to extracting from lots
@@ -88,7 +90,7 @@ namespace sigao.api.Mappers
             return new MarketDto
             {
                 Id = market.Id,
-                Reference = market.Reference,
+                Reference = market.Reference ?? string.Empty,
                 Stage = market.Stage,
                 CreatedAt = market.CreatedAt,
                 UpdatedAt = market.UpdatedAt,
@@ -127,8 +129,8 @@ namespace sigao.api.Mappers
                         ExecutionTimeframe = b.ExecutionTimeframe,
                         SubmissionDate = b.SubmissionDate,
                         Observations = b.Observations
-                    }).ToList() ?? new List<BidDto>()
-                }).ToList() ?? new List<LotDto>()
+                    }).ToList() ?? []
+                }).ToList() ?? []
             };
         }
 
@@ -155,11 +157,13 @@ namespace sigao.api.Mappers
 
         public static Project ToModel(ProjectDto dto)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
-            var project = new Project();
-            project.Id = dto.Id;
-            project.ProjectMasterId = dto.ProjectMasterId;
-            project.InitiatorId = dto.InitiatorId;
+            ArgumentNullException.ThrowIfNull(dto);
+            var project = new Project
+            {
+                Id = dto.Id,
+                ProjectMasterId = dto.ProjectMasterId,
+                InitiatorId = dto.InitiatorId
+            };
 
             // Map DaoDto back to Dao Entity
             project.Dao = new Dao
@@ -213,7 +217,7 @@ namespace sigao.api.Mappers
         /// </summary>
         public static Project FromCreateDto(CreateProjectDto dto)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            ArgumentNullException.ThrowIfNull(dto);
 
             var project = new Project
             {
@@ -298,7 +302,7 @@ namespace sigao.api.Mappers
 
         public static DirectionDaoSummaryDto ToDirectionDaoSummaryDto(Project project)
         {
-            if (project == null) throw new ArgumentNullException(nameof(project));
+            ArgumentNullException.ThrowIfNull(project);
 
             return new DirectionDaoSummaryDto
             {
@@ -314,7 +318,7 @@ namespace sigao.api.Mappers
                     EstimatedBudget = project.Dao?.Lots?.Sum(l => l.EstimatedBudget) ?? 0,
                     ExpectedLaunchDate = project.Dao?.ExpectedLaunchDate ?? DateTime.MinValue,
                     DocumentsCount = 0,
-                    LotsCount = project.Dao?.Lots?.Count() ?? 0
+                    LotsCount = project.Dao?.Lots?.Count ?? 0
                 },
                 Execution = null // TODO: Add execution status when Execution model is implemented
             };
@@ -327,7 +331,7 @@ namespace sigao.api.Mappers
 
         public static DaoDetailSummaryDto ToDaoDetailSummaryDto(Project project)
         {
-            if (project == null) throw new ArgumentNullException(nameof(project));
+            ArgumentNullException.ThrowIfNull(project);
 
             return new DaoDetailSummaryDto
             {
@@ -338,7 +342,7 @@ namespace sigao.api.Mappers
                 DivisionId = project.ProjectMaster?.DivisionId ?? string.Empty,
                 DirectionId = project.ProjectMaster?.Division?.DirectionId ?? string.Empty,
                 Stage = project.Dao?.Stage ?? string.Empty,
-                Dao = project.Dao,
+                Dao = project.Dao ?? new Dao(),
                 Execution = null, // TODO: Add when Execution model is implemented
                 Payment = null, // TODO: Add when Payment model is implemented
                 History = project.History,

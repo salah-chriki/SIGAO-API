@@ -133,6 +133,7 @@ public class SecurityRegressionTests(ApiFixture fixture)
         var client = api.CreateClient();
 
         await client.PostAsync("/api/auth/forgot-password", Json.Body(new { email = $"{id}@sigao.test" }));
+        await mail.WaitAsync(); // sent by the background mailer once the request has answered
         Assert.NotNull(mail.Token);
         Assert.NotEqual(mail.Token, Api.WithDb(db => db.Users.Single(u => u.Id == id).PasswordResetToken));
 
@@ -143,8 +144,38 @@ public class SecurityRegressionTests(ApiFixture fixture)
 
     private sealed class CapturingEmail : sigao.api.Interfaces.IEmailService
     {
+        private readonly TaskCompletionSource _sent = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public string? Token { get; private set; }
-        public Task SendPasswordResetEmailAsync(string email, string resetToken) { Token = resetToken; return Task.CompletedTask; }
+        public Task SendPasswordResetEmailAsync(string email, string resetToken) { Token = resetToken; _sent.TrySetResult(); return Task.CompletedTask; }
+        public Task WaitAsync() => _sent.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    // Account enumeration (CWE-204): when the mail server fails, only a registered address reached it. The answer
+    // used to be 500 for that address and 200 for an unknown one; both must read the same.
+    [Fact]
+    public async Task A_failing_mail_server_does_not_reveal_which_addresses_have_an_account()
+    {
+        var id = $"user-mailfail-{Guid.NewGuid():N}"[..26];
+        Api.WithDb(db =>
+        {
+            db.Users.Add(new User { Id = id, FullName = "Mail failure", Email = $"{id}@sigao.test", Role = "ST", IsActive = true, PasswordHash = BCrypt.Net.BCrypt.HashPassword("Old-Passw0rd!"), DirectionId = Seed.DirectionA, DivisionId = Seed.DivisionA, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow });
+            return db.SaveChanges();
+        });
+        using var api = Api.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddScoped<sigao.api.Interfaces.IEmailService, FailingEmail>()));
+        var client = api.CreateClient();
+
+        var known = await client.PostAsync("/api/auth/forgot-password", Json.Body(new { email = $"{id}@sigao.test" }));
+        var unknown = await client.PostAsync("/api/auth/forgot-password", Json.Body(new { email = $"nobody-{Guid.NewGuid():N}@sigao.test" }));
+
+        Assert.Equal(HttpStatusCode.OK, known.StatusCode);
+        Assert.Equal(unknown.StatusCode, known.StatusCode);
+        Assert.Equal(await unknown.Content.ReadAsStringAsync(), await known.Content.ReadAsStringAsync());
+    }
+
+    private sealed class FailingEmail : sigao.api.Interfaces.IEmailService
+    {
+        public Task SendPasswordResetEmailAsync(string email, string resetToken) =>
+            throw new sigao.api.Exceptions.EmailDeliveryException("SMTP down", new System.Net.Mail.SmtpException("refused"));
     }
 
     // SEC-03 (CWE-306/CWE-862): stored documents are served by the static file middleware to anyone.
@@ -360,6 +391,7 @@ public class SecurityRegressionTests(ApiFixture fixture)
         await Step(Seed.Sm, "VALIDATION_CE", "DAO_SENT_TO_CE");
         await Step(Seed.Ce, "VALIDATION_ESTIMATION_SB", "DAO_VALIDATED_CE");
         await Step(Seed.Sb, "READY_FOR_PUBLICATION", "ESTIMATION_VALIDATED_SB");
+        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.Sm, projectId, p => { p["dao"]!["daoSigned"] = true; p["dao"]!["isPublished"] = true; })).StatusCode);
         await Step(Seed.Sm, "TENDERING", "DAO_TRANSMITTED_COMMISSION");
         Assert.Equal("TENDERING", StageOf(projectId));
         // the Admin is not bound by the role table

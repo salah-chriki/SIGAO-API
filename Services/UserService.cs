@@ -12,32 +12,29 @@ namespace sigao.api.Services
         private readonly IPasswordService _passwordService;
         private readonly IUserProjectAccessService _userProjectAccessService;
         private readonly IUserPermissionService _userPermissionService;
-        private readonly IProjectService _projectService;
         private readonly ILogger<UserService> _logger;
         public UserService(
             IUserRepository repository,
             IPasswordService passwordService,
             IUserProjectAccessService userProjectAccessService,
             IUserPermissionService userPermissionService,
-            IProjectService projectService,
             ILogger<UserService> logger)
         {
             _repository = repository;
             _passwordService = passwordService;
             _userProjectAccessService = userProjectAccessService;
             _userPermissionService = userPermissionService;
-            _projectService = projectService;
             _logger = logger;
         }
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            _logger.LogInformation("Retrieving all users");
+            _logger.LogDebug("Retrieving all users");
             try
             {
                 var users = await _repository.GetAllAsync();
                 var userDtos = UserMapper.ToDtos(users);
-                _logger.LogInformation("Successfully retrieved {UserCount} users", userDtos.Count());
+                _logger.LogDebug("Successfully retrieved {UserCount} users", userDtos.Count());
                 return userDtos;
             }
             catch (Exception ex)
@@ -71,12 +68,16 @@ namespace sigao.api.Services
             if (existing != null)
                 throw new InvalidOperationException("User with this email already exists");
 
+            // the same password rules as every other way of setting one (POST /api/auth/create-user, resets)
+            if (!_passwordService.ValidatePasswordComplexity(createUserRequest.Password))
+                throw new ArgumentException("Password does not meet complexity requirements");
+
             var user = new User
             {
                 FullName = createUserRequest.FullName,
                 Email = createUserRequest.Email,
                 PasswordHash = _passwordService.HashPassword(createUserRequest.Password),
-                Role = createUserRequest.Role,
+                Role = UserRoles.Require(createUserRequest.Role),
                 DirectionId = createUserRequest.DirectionId,
                 DivisionId = createUserRequest.DivisionId,
                 IsActive = true
@@ -86,7 +87,7 @@ namespace sigao.api.Services
 
             await _userPermissionService.SyncPermissionsForRoleAsync(
                 created.Id,
-                createUserRequest.Role,
+                user.Role,
                 createUserRequest.Permissions);
 
             // Sync user project access if provided
@@ -100,9 +101,7 @@ namespace sigao.api.Services
 
         public async Task UpdateAsync(string id, User user)
         {
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"User with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"User with id {id} not found");
 
             // Update properties
             existing.FullName = user.FullName;
@@ -120,10 +119,7 @@ namespace sigao.api.Services
         {
             _logger.LogInformation("Updating user with ID: {UserId}", id);
 
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"User with id {id} not found");
-
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"User with id {id} not found");
             updateUserRequest.FullName = updateUserRequest.FullName.Trim();
             updateUserRequest.Email = updateUserRequest.Email.Trim().ToLowerInvariant();
             if (updateUserRequest.FullName.Length < 2)
@@ -143,7 +139,7 @@ namespace sigao.api.Services
             existing.Email = updateUserRequest.Email;
             if (callerIsAdmin)
             {
-                existing.Role = updateUserRequest.Role;
+                existing.Role = UserRoles.Require(updateUserRequest.Role);
                 if (updateUserRequest.IsActive.HasValue) existing.IsActive = updateUserRequest.IsActive.Value;
                 existing.DirectionId = updateUserRequest.DirectionId;
                 existing.DivisionId = updateUserRequest.DivisionId;
@@ -156,7 +152,7 @@ namespace sigao.api.Services
             {
                 await _userPermissionService.SyncPermissionsForRoleAsync(
                     id,
-                    updateUserRequest.Role,
+                    existing.Role,
                     updateUserRequest.Permissions);
             }
 
@@ -257,13 +253,13 @@ namespace sigao.api.Services
             if (string.IsNullOrWhiteSpace(projectId))
                 throw new ArgumentException("projectId is required", nameof(projectId));
 
-            _logger.LogInformation("Retrieving users with access to project {ProjectId}", projectId);
+            _logger.LogDebug("Retrieving users with access to project {ProjectId}", projectId);
 
             try
             {
                 var users = await _repository.GetUsersWithAccessToProjectAsync(projectId);
                 var userDtos = UserMapper.ToDtos(users);
-                _logger.LogInformation("Successfully retrieved {UserCount} users with access to project {ProjectId}", userDtos.Count(), projectId);
+                _logger.LogDebug("Successfully retrieved {UserCount} users with access to project {ProjectId}", userDtos.Count(), projectId);
                 return userDtos;
             }
             catch (KeyNotFoundException)

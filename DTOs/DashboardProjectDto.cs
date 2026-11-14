@@ -12,8 +12,8 @@ namespace sigao.api.DTOs
         public string DivisionId { get; set; } = string.Empty;
         public string? InitiatorName { get; set; }
         public DashboardDaoDto Dao { get; set; } = new();
-        public List<DashboardHistoryDto> History { get; set; } = new();
-        public List<DashboardMarketDto> Markets { get; set; } = new();
+        public List<DashboardHistoryDto> History { get; set; } = [];
+        public List<DashboardMarketDto> Markets { get; set; } = [];
     }
 
     public class DashboardDaoDto
@@ -23,8 +23,8 @@ namespace sigao.api.DTOs
         public string? Reference { get; set; }
         public DateTime ExpectedLaunchDate { get; set; }
         public decimal EstimatedBudget { get; set; }
-        public List<DashboardIdDto> Lots { get; set; } = new();
-        public List<DashboardIdDto> Revisions { get; set; } = new();
+        public List<DashboardIdDto> Lots { get; set; } = [];
+        public List<DashboardIdDto> Revisions { get; set; } = [];
     }
 
     public class DashboardIdDto

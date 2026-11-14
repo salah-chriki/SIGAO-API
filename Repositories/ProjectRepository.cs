@@ -74,9 +74,9 @@ namespace sigao.api.Repositories
 
             foreach (var dao in projects.Where(p => p.Dao != null).Select(p => p.Dao!))
             {
-                dao.Lots = dao.Lots.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList();
+                dao.Lots = [.. dao.Lots.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal)];
                 foreach (var lot in dao.Lots)
-                    lot.Bids = lot.Bids.OrderBy(b => b.CreatedAt).ThenBy(b => b.Id, StringComparer.Ordinal).ToList();
+                    lot.Bids = [.. lot.Bids.OrderBy(b => b.CreatedAt).ThenBy(b => b.Id, StringComparer.Ordinal)];
             }
         }
 
@@ -107,7 +107,7 @@ namespace sigao.api.Repositories
                 await _context.Users.Where(u => EF.Constant(userIds).Contains(u.Id)).LoadAsync();
 
             foreach (var project in projects)
-                project.History = project.History.OrderByDescending(h => h.CreatedAt).ToList();
+                project.History = [.. project.History.OrderByDescending(h => h.CreatedAt)];
         }
 
         public async Task<IEnumerable<ProjectKpiDto>> GetProjectsForKpis()
@@ -117,13 +117,53 @@ namespace sigao.api.Repositories
                 {
                     Id = p.Id,
                     DirectionId = p.DirectionId,
-                    Stage = p.Dao.Stage,
+                    Stage = p.Dao!.Stage,
                     EstimatedBudget = p.Dao.Lots.Sum(l => l.EstimatedBudget),
                     RevisionsCount = 0, // TODO: Query revisions by ReviewableId
                     CreatedAt = p.CreatedAt
                 })
                 .OrderByDescending(p => p.CreatedAt)
                 .ToListAsync();
+        }
+
+        // What the non-admin KPIs used to compute from the whole in-scope graph (GetByUserAccessAsync: projects, DAOs,
+        // lots, bids, history with users) for four columns, read as one projection (perf/round-4). Same values:
+        // - DirectionId is the project master's division's direction, as before only when that division is the division
+        //   of an in-scope project: the old code read it through the tracked Division rows, which were exactly those;
+        // - EstimatedBudget sums the DAO's lots; CreatedAt stays unset and the order is newest first, as before.
+        // A project without a DAO now gets an empty stage instead of failing the whole request.
+        public async Task<List<ProjectKpiDto>> GetProjectsForKpisInScopeAsync(string userId)
+        {
+            var accessible = await AccessibleProjectsAsync(userId);
+            if (accessible == null)
+                return [];
+            var scopeDivisionIds = accessible.Where(p => p.DivisionId != null).Select(p => p.DivisionId!);
+
+            var rows = await accessible.AsNoTracking()
+                .Select(p => new
+                {
+                    p.Id,
+                    p.CreatedAt,
+                    DirectionId = p.ProjectMaster != null && p.ProjectMaster.Division != null
+                        && scopeDivisionIds.Contains(p.ProjectMaster.DivisionId!)
+                        ? p.ProjectMaster.Division.DirectionId
+                        : null,
+                    Stage = p.Dao != null ? p.Dao.Stage : null,
+                    Budgets = p.Dao != null ? p.Dao.Lots.Select(l => l.EstimatedBudget).ToList() : null,
+                })
+                .ToListAsync();
+            return rows
+                .OrderByDescending(p => p.CreatedAt)
+                .Select(p => new ProjectKpiDto
+                {
+                    Id = p.Id,
+                    DirectionId = p.DirectionId,
+                    Stage = p.Stage ?? string.Empty,
+                    // summed here, as before, so the value (and its decimal scale) is the one the lots give
+                    EstimatedBudget = (p.Budgets ?? []).Sum(),
+                    RevisionsCount = 0,
+                })
+                .ToList();
         }
 
         public override async Task<Project?> GetByIdAsync(string id)
@@ -215,7 +255,7 @@ namespace sigao.api.Repositories
                 .Include("Initiator")
                 .Include("Initiator.Division")
                 .Include("Initiator.Division.Direction")
-                .Where(p => p.Dao.Stage == stage)
+                .Where(p => p.Dao!.Stage == stage)
                 .ToListAsync();
         }
 
@@ -237,7 +277,7 @@ namespace sigao.api.Repositories
         {
             return await _dbSet
                 // the process overview reads Dao.Stage and the lot budgets; without these it hit a null Dao
-                .Include(p => p.Dao).ThenInclude(d => d.Lots)
+                .Include(p => p.Dao).ThenInclude(d => d!.Lots)
                 .Include("ProjectMaster")
                 .Include("Initiator")
                 .Include("Initiator.Division")
@@ -253,7 +293,7 @@ namespace sigao.api.Repositories
         {
             var query = await AccessibleProjectsAsync(userId);
             if (query == null)
-                return new List<Project>();
+                return [];
 
             var projects = await query
                 .OrderByDescending(p => p.CreatedAt)
@@ -289,7 +329,7 @@ namespace sigao.api.Repositories
             {
                 var accessible = await AccessibleProjectsAsync(userId);
                 if (accessible == null)
-                    return new List<ProjectSummaryRow>();
+                    return [];
                 query = accessible;
             }
 
@@ -320,7 +360,7 @@ namespace sigao.api.Repositories
                 })
                 .ToListAsync();
             // Ordered here rather than in SQL so the text columns stay out of a sort (and its memory grant)
-            rows = rows.OrderByDescending(r => r.CreatedAt).ToList();
+            rows = [.. rows.OrderByDescending(r => r.CreatedAt)];
 
             var daoIds = rows.Where(r => r.DaoId != null).Select(r => r.DaoId!).ToList();
             var lots = _context.Lots.AsNoTracking().AsQueryable();
@@ -340,13 +380,13 @@ namespace sigao.api.Repositories
         // DAO stages for which the task rules (SIGAO-3 lib/task-inbox.ts) can list a non-draft action. ELABORATION
         // counts only when the DAO came back with remarks (a correction for the ST); a plain draft is not supervised.
         private static readonly string[] PendingActionStages =
-        {
+        [
             "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING",
             "CONTRACTING", "RECEPTION", "LIQUIDATION",
-        };
+        ];
 
         // History actions the task rules read beyond the latest event (the SB's estimation verdict, task-inbox.ts)
-        private static readonly string[] PendingActionVerdicts = { "DAO_ESTIMATION_VALIDATED_SB", "DAO_ESTIMATION_REJECTED_SB" };
+        private static readonly string[] PendingActionVerdicts = ["DAO_ESTIMATION_VALIDATED_SB", "DAO_ESTIMATION_REJECTED_SB"];
 
         // The projects (all, or those the user can access) that can produce a pending action, newest first, with the
         // fields the supervision inbox reads: the task rules' inputs, the reference and title, and for history only the
@@ -358,7 +398,7 @@ namespace sigao.api.Repositories
             {
                 var accessible = await AccessibleProjectsAsync(userId);
                 if (accessible == null)
-                    return new List<PendingActionProjectDto>();
+                    return [];
                 query = accessible;
             }
 
@@ -371,7 +411,7 @@ namespace sigao.api.Repositories
                 .OrderByDescending(p => p.CreatedAt)
                 .ToList();
             if (projects.Count == 0)
-                return new List<PendingActionProjectDto>();
+                return [];
 
             var projectIds = projects.Select(p => p.Id).ToList();
             var daoIds = projects.Select(p => p.DaoId).ToList();
@@ -424,10 +464,10 @@ namespace sigao.api.Repositories
                 {
                     Title = p.Title ?? string.Empty,
                     Reference = p.Reference,
-                    Revisions = revisionsByDao.TryGetValue(p.DaoId, out var revisions) ? revisions : new List<DashboardIdDto>(),
+                    Revisions = revisionsByDao.TryGetValue(p.DaoId, out var revisions) ? revisions : [],
                 },
-                History = historyByProject.TryGetValue(p.Id, out var events) ? events : new List<DashboardHistoryDto>(),
-                Markets = marketsByDao.TryGetValue(p.DaoId, out var markets) ? markets : new List<DashboardMarketDto>(),
+                History = historyByProject.TryGetValue(p.Id, out var events) ? events : [],
+                Markets = marketsByDao.TryGetValue(p.DaoId, out var markets) ? markets : [],
             }).ToList();
         }
 
@@ -436,12 +476,11 @@ namespace sigao.api.Repositories
         // SM's visa is required from 1,000,000 MAD, contracting-actions.tsx).
         // With every DAO (Admin) the lots are not filtered by id: a long id list would exceed SQL Server's parameter limit.
         public async Task<HashSet<string>> GetDaoIdsWithRevisionsAsync() =>
-            (await _context.Revisions.AsNoTracking()
+            [.. (await _context.Revisions.AsNoTracking()
                 .Where(r => r.ReviewableType == ReviewableTypes.Dao)
                 .Select(r => r.ReviewableId)
                 .Distinct()
-                .ToListAsync())
-            .ToHashSet();
+                .ToListAsync())];
 
         // Past a few hundred ids, every DAO's markets are read rather than sending a huge IN list (SQL Server caps a
         // query at 2,100 parameters)
@@ -452,7 +491,7 @@ namespace sigao.api.Repositories
         // For one page of the /daos list (≤ 100 ids).
         public async Task<Dictionary<string, DateTime>> GetLastActivityAsync(List<string> projectIds)
         {
-            if (projectIds.Count == 0) return new Dictionary<string, DateTime>();
+            if (projectIds.Count == 0) return [];
             var rows = await _context.ProjectHistories.AsNoTracking()
                 .Where(h => h.ProjectId != null && projectIds.Contains(h.ProjectId) && h.Action != "DAO_DRAFT_SAVED")
                 .Select(h => new { h.ProjectId, h.ActionDate, h.Timestamp })
@@ -528,7 +567,7 @@ namespace sigao.api.Repositories
             {
                 var accessible = await AccessibleProjectsAsync(userId);
                 if (accessible == null)
-                    return new List<DashboardProjectDto>();
+                    return [];
                 query = accessible;
             }
             // one dossier (the alert centre's ?projectId=): the same scope, and the side queries below filtered on it
@@ -555,7 +594,7 @@ namespace sigao.api.Repositories
                 .OrderByDescending(p => p.CreatedAt)
                 .ToList();
             if (projects.Count == 0)
-                return new List<DashboardProjectDto>();
+                return [];
 
             var projectIds = projects.Select(p => p.Id).ToList();
             var daoIds = projects.Where(p => p.DaoId != null).Select(p => p.DaoId!).ToList();
@@ -612,12 +651,12 @@ namespace sigao.api.Repositories
                     DirectionId = p.DirectionId ?? string.Empty,
                     DivisionId = p.DivisionId ?? string.Empty,
                     InitiatorName = p.InitiatorName,
-                    History = historyByProject.TryGetValue(p.Id, out var events) ? events : new List<DashboardHistoryDto>(),
+                    History = historyByProject.TryGetValue(p.Id, out var events) ? events : [],
                 };
                 // A project without a DAO maps to ProjectDto's default DaoDto (stage ELABORATION, no lots or markets)
                 if (p.DaoId != null)
                 {
-                    var daoLots = lotsByDao.TryGetValue(p.DaoId, out var found) ? found : new();
+                    var daoLots = lotsByDao.TryGetValue(p.DaoId, out var found) ? found : [];
                     dto.Dao = new DashboardDaoDto
                     {
                         Title = p.Title!,
@@ -626,13 +665,135 @@ namespace sigao.api.Repositories
                         ExpectedLaunchDate = p.ExpectedLaunchDate!.Value,
                         EstimatedBudget = daoLots.Sum(l => l.EstimatedBudget),
                         Lots = daoLots.Select(l => new DashboardIdDto { Id = l.Id }).ToList(),
-                        Revisions = revisionsByDao.TryGetValue(p.DaoId, out var daoRevisions) ? daoRevisions : new List<DashboardIdDto>(),
+                        Revisions = revisionsByDao.TryGetValue(p.DaoId, out var daoRevisions) ? daoRevisions : [],
                     };
-                    dto.Markets = marketsByDao.TryGetValue(p.DaoId, out var markets) ? markets : new List<DashboardMarketDto>();
+                    dto.Markets = marketsByDao.TryGetValue(p.DaoId, out var markets) ? markets : [];
                 }
                 dto.Name = dto.Dao.Title ?? string.Empty;
                 dto.Stage = dto.Dao.Stage ?? string.Empty;
                 return dto;
+            }).ToList();
+        }
+
+        // The history actions the delay report reads (lib/launch-date.ts and lib/milestone-utils.ts in the web app). The
+        // page matches them with `action.includes(code)`, so the rows are filtered the same way (LIKE '%code%').
+        private static readonly string[] DelayReportActions =
+        [
+            "DAO_VALIDATED_CE", "BIDDING_CLOSED_OPENING_PLIS", "DEFINITIVE_JUDGEMENT", "MARKET_APPROVED_SM",
+            "MARKET_VISA_SM", "APPROVAL_NOTIFIED_PROVIDER", "MARKET_HANDOVER_CONFIRMED", "SERVICE_ORDER_ISSUED",
+        ];
+
+        // /reports/delais (perf/adr/0002): the projects (all, or those the user can access) newest first, each with its
+        // DAO's dates and budget, the history entries the milestones come from and its open markets with their awarded
+        // amount. Column projections, as GetDashboardProjectsAsync: no bids, documents or users are materialised.
+        public async Task<List<DelayReportRowDto>> GetDelayReportRowsAsync(string? userId)
+        {
+            var query = _dbSet.AsQueryable();
+            if (userId != null)
+            {
+                var accessible = await AccessibleProjectsAsync(userId);
+                if (accessible == null)
+                    return [];
+                query = accessible;
+            }
+
+            var projects = (await query.AsNoTracking()
+                .Where(p => p.Dao != null)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.CreatedAt,
+                    p.DirectionId,
+                    p.DivisionId,
+                    DaoId = p.Dao!.Id,
+                    p.Dao.Title,
+                    p.Dao.Reference,
+                    p.Dao.ExpectedLaunchDate,
+                })
+                .ToListAsync())
+                // ordered here so the text columns stay out of a SQL sort, as in GetSummaryRowsAsync
+                .OrderByDescending(p => p.CreatedAt)
+                .ToList();
+            if (projects.Count == 0)
+                return [];
+
+            var filterById = userId != null;
+            var projectIds = projects.Select(p => p.Id).ToList();
+            var daoIds = projects.Select(p => p.DaoId).ToList();
+
+            var historyRows = _context.ProjectHistories.AsNoTracking().Where(h => h.ProjectId != null
+                && (h.Action.Contains("DAO_VALIDATED_CE") || h.Action.Contains("BIDDING_CLOSED_OPENING_PLIS")
+                    || h.Action.Contains("DEFINITIVE_JUDGEMENT") || h.Action.Contains("MARKET_APPROVED_SM")
+                    || h.Action.Contains("MARKET_VISA_SM") || h.Action.Contains("APPROVAL_NOTIFIED_PROVIDER")
+                    || h.Action.Contains("MARKET_HANDOVER_CONFIRMED") || h.Action.Contains("SERVICE_ORDER_ISSUED")));
+            var lotRows = _context.Lots.AsNoTracking().AsQueryable();
+            if (filterById)
+            {
+                lotRows = lotRows.Where(l => daoIds.Contains(l.DaoId));
+                historyRows = historyRows.Where(h => projectIds.Contains(h.ProjectId!));
+            }
+
+            var lots = await lotRows
+                .Select(l => new
+                {
+                    l.DaoId,
+                    l.Id,
+                    l.CreatedAt,
+                    l.EstimatedBudget,
+                    l.MarketId,
+                    MarketReference = l.Market != null ? l.Market.Reference : null,
+                    MarketStage = l.Market != null ? l.Market.Stage : null,
+                    AwardedAmount = l.Bids.Where(b => b.Id == l.AwardedBidId).Select(b => (decimal?)b.Amount).FirstOrDefault(),
+                })
+                .ToListAsync();
+            var lotsByDao = lots
+                .GroupBy(l => l.DaoId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(l => l.CreatedAt).ThenBy(l => l.Id, StringComparer.Ordinal).ToList());
+
+            var historyByProject = (await historyRows
+                    .Select(h => new { h.ProjectId, h.Id, h.CreatedAt, h.Timestamp, h.Action, h.ActionDate, h.MarketId })
+                    .ToListAsync())
+                // the same codes in memory: the SQL filter above is what keeps the other rows out of the transfer
+                .Where(h => DelayReportActions.Any(code => h.Action.Contains(code, StringComparison.Ordinal)))
+                .GroupBy(h => h.ProjectId!)
+                .ToDictionary(g => g.Key, g => g
+                    .OrderByDescending(h => h.CreatedAt).ThenBy(h => h.Id, StringComparer.Ordinal)
+                    .Select(h => new DelayReportEventDto
+                    {
+                        Action = h.Action,
+                        Timestamp = h.Timestamp,
+                        ActionDate = h.ActionDate,
+                        MarketId = h.MarketId,
+                    })
+                    .ToList());
+
+            return projects.Select(p =>
+            {
+                var daoLots = lotsByDao.TryGetValue(p.DaoId, out var found) ? found : [];
+                return new DelayReportRowDto
+                {
+                    Id = p.Id,
+                    Name = p.Title,
+                    Reference = p.Reference,
+                    DirectionId = p.DirectionId ?? string.Empty,
+                    DivisionId = p.DivisionId ?? string.Empty,
+                    ExpectedLaunchDate = p.ExpectedLaunchDate,
+                    EstimatedBudget = daoLots.Sum(l => l.EstimatedBudget),
+                    LotCount = daoLots.Count,
+                    History = historyByProject.TryGetValue(p.Id, out var events) ? events : [],
+                    // a market's lots all belong to this DAO, so its amount is the sum over this DAO's lots
+                    Markets = daoLots
+                        .Where(l => l.MarketId != null && l.MarketStage != "CLOSED")
+                        .GroupBy(l => l.MarketId!)
+                        .Select(g => new DelayReportMarketDto
+                        {
+                            Id = g.Key,
+                            Reference = g.First().MarketReference ?? string.Empty,
+                            Stage = g.First().MarketStage ?? string.Empty,
+                            AwardedAmount = g.Sum(l => l.AwardedAmount ?? 0),
+                        })
+                        .ToList(),
+                };
             }).ToList();
         }
 
@@ -648,7 +809,7 @@ namespace sigao.api.Repositories
             {
                 var accessible = await AccessibleProjectsAsync(userId);
                 if (accessible == null)
-                    return new List<ProjectHistory>();
+                    return [];
                 var ids = accessible.Select(p => p.Id);
                 history = history.Where(h => h.ProjectId != null && ids.Contains(h.ProjectId));
             }
@@ -669,10 +830,13 @@ namespace sigao.api.Repositories
         {
             var query = await AccessibleProjectsAsync(userId);
             if (query == null)
-                return new HashSet<string>();
+                return [];
 
-            return (await query.Select(p => p.Id).ToListAsync()).ToHashSet();
+            return [.. (await query.Select(p => p.Id).ToListAsync())];
         }
+
+        public async Task<IQueryable<string>?> GetAccessibleProjectIdsQueryAsync(string userId) =>
+            (await AccessibleProjectsAsync(userId))?.Select(p => p.Id);
 
         // The project an id belongs to: a project id, its DAO's id (documents use either as DocumentableId) or one
         // of its markets' ids. Null when it is none of these, so scope checks have one owner to test.
@@ -687,6 +851,33 @@ namespace sigao.api.Repositories
         // Tracks the DAOs of these projects so EF fixes up Project.Dao on projects already tracked in this
         // context. Mappers read Project.Dao.Title through notifications and history entries whose queries
         // don't include it; the full project graph load used to provide it as a side effect.
+        public async Task<Dictionary<string, ProjectNotificationContext>> GetNotificationContextAsync(IEnumerable<string> projectIds)
+        {
+            var ids = projectIds.Distinct().ToList();
+            if (ids.Count == 0) return [];
+
+            var daos = await _context.Daos.AsNoTracking()
+                .Where(d => ids.Contains(d.ProjectId))
+                .Select(d => new { d.ProjectId, d.Stage, d.Title })
+                .ToListAsync();
+            // Timestamp is set by the server when the entry is saved (ProjectsController), so it compares with the
+            // notification's CreatedAt; ActionDate is the day the user typed and does not
+            var last = await _context.ProjectHistories.AsNoTracking()
+                .Where(h => h.ProjectId != null && ids.Contains(h.ProjectId) && h.Action != "DAO_DRAFT_SAVED")
+                .GroupBy(h => h.ProjectId!)
+                .Select(g => new { ProjectId = g.Key, Last = g.Max(h => h.Timestamp) })
+                .ToDictionaryAsync(x => x.ProjectId, x => x.Last);
+
+            return daos
+                .GroupBy(d => d.ProjectId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => new ProjectNotificationContext(
+                        g.First().Stage,
+                        g.First().Title,
+                        last.TryGetValue(g.Key, out var at) ? at : null));
+        }
+
         public async Task LoadDaosAsync(IEnumerable<string> projectIds)
         {
             var ids = projectIds.Distinct().ToList();
@@ -700,7 +891,7 @@ namespace sigao.api.Repositories
         private async Task<IQueryable<Project>?> AccessibleProjectsAsync(string userId)
         {
             var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
-            if (!directionIds.Any() && !divisionIds.Any())
+            if (directionIds.Count == 0 && divisionIds.Count == 0)
                 return null;
 
             return _dbSet.Where(p =>

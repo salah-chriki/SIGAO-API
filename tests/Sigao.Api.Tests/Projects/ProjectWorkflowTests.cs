@@ -37,7 +37,7 @@ public class ProjectWorkflowTests(ApiFixture fixture)
             var changed = new JsonObject();
             foreach (var key in _before!.Select(kv => kv.Key).Union(after.Select(kv => kv.Key)).OrderBy(k => k, StringComparer.Ordinal))
             {
-                var was = _before[key]?.ToJsonString(); var now = after[key]?.ToJsonString();
+                var was = _before![key]?.ToJsonString(); var now = after[key]?.ToJsonString();
                 if (was != now)
                     changed[key] = new JsonArray(_before.ContainsKey(key) ? _before[key]?.DeepClone() : "<absent>", after.ContainsKey(key) ? after[key]?.DeepClone() : "<absent>");
             }

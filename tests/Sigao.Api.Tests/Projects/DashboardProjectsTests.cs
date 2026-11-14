@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 using Sigao.Api.Tests.Infrastructure;
+using sigao.api.DTOs;
+using sigao.api.Utilities;
 
 namespace Sigao.Api.Tests.Projects;
 
@@ -8,6 +10,8 @@ namespace Sigao.Api.Tests.Projects;
 /// projects in the same order, and for each one the same values in every field the role dashboards read. The whole
 /// shared database is compared, so the other tests' projects count too; this test adds the cases they lack
 /// (revisions, markets with each contract flag, a history entry with an end date, a project out of A's scope).
+/// The history is the full list's trimmed by Utilities/DashboardHistory.Keep (DashboardHistoryTests proves the trimmed
+/// events give the dashboards the same answers).
 /// </summary>
 [Collection(ApiCollection.Name)]
 public class DashboardProjectsTests(ApiFixture fixture)
@@ -63,6 +67,24 @@ public class DashboardProjectsTests(ApiFixture fixture)
                 },
             }).ToArray()),
         };
+    }
+
+    /// <summary>The full list's project with only the history events DashboardHistory.Keep keeps, in their order.</summary>
+    private static JsonNode Trimmed(JsonNode p)
+    {
+        var copy = p.DeepClone();
+        var events = copy["history"]!.AsArray();
+        var dtos = events.Select(h => new DashboardHistoryDto
+        {
+            Action = h!["action"]!.GetValue<string>(),
+            Stage = h["stage"]?.GetValue<string>() ?? string.Empty,
+            ActionDate = h["actionDate"]!.GetValue<DateTime>(),
+            Timestamp = h["timestamp"]!.GetValue<DateTime>(),
+        }).ToList();
+        var kept = DashboardHistory.Keep(dtos).ToHashSet();
+        var keptNodes = events.Where((_, i) => kept.Contains(dtos[i])).Select(h => h!.DeepClone()).ToArray();
+        copy["history"] = new JsonArray(keptNodes);
+        return copy;
     }
 
     [Fact]
@@ -121,7 +143,7 @@ public class DashboardProjectsTests(ApiFixture fixture)
         Assert.True(patched.IsSuccessStatusCode, await patched.Content.ReadAsStringAsync());
 
         // out of direction A's scope
-        var inB = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.OtherSt), "Tableau de bord B", Seed.OtherSt, Seed.DirectionB, Seed.DivisionB);
+        var inB = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.Admin), "Tableau de bord B", Seed.OtherSt, Seed.DirectionB, Seed.DivisionB);
 
         foreach (var user in new[] { Seed.Admin, Seed.St, Seed.Sm, Seed.Ce, Seed.Sb, Seed.Sor, Seed.Tp, Seed.OtherSt, Seed.NoAccess })
         {
@@ -134,7 +156,7 @@ public class DashboardProjectsTests(ApiFixture fixture)
             var slim = (await Json.Read(slimResponse)).AsArray();
             Assert.Equal(list.Select(p => p!["id"]!.GetValue<string>()), slim.Select(p => p!["id"]!.GetValue<string>()));
             for (var i = 0; i < list.Count; i++)
-                Assert.Equal(Slim(list[i]!).ToJsonString(), Slim(slim[i]!).ToJsonString());
+                Assert.Equal(Slim(Trimmed(list[i]!)).ToJsonString(), Slim(slim[i]!).ToJsonString());
 
             // nothing beyond those fields
             foreach (var p in slim)
@@ -155,6 +177,8 @@ public class DashboardProjectsTests(ApiFixture fixture)
         Assert.Equal(2, r["dao"]!["revisions"]!.AsArray().Count);
         var c = all.Single(p => p!["id"]!.GetValue<string>() == contracting)!;
         Assert.Equal(2, c["markets"]!.AsArray().Count);
+        // the end date is in the full list (compared above through the trim) and survives it: first VALIDATION_SM event
+        Assert.Contains((await Json.Read(await admin.GetAsync($"/api/projects/{contracting}"))).AsObject()["history"]!.AsArray(), h => h!["endDate"] != null);
         Assert.Contains(c["history"]!.AsArray(), h => h!["endDate"] != null);
         Assert.Equal(300000m, c["dao"]!["estimatedBudget"]!.GetValue<decimal>());
     }

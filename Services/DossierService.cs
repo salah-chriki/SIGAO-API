@@ -24,8 +24,8 @@ namespace sigao.api.Services
         /// <summary>The document's events from AuditLogs, oldest first, with who did each.</summary>
         Task<IReadOnlyList<DocumentEventDto>> HistoryAsync(Document document);
 
-        /// <summary>Throws DossierGateException when v2 is on and the DAO may not move from `from` to `to` yet.</summary>
-        Task EnsureStageChangeAllowedAsync(string projectId, string from, string to, string? userId, string? role);
+        /// <summary>Throws DossierGateException when v2 is on and the DAO may not move from `fromStage` to `toStage` yet.</summary>
+        Task EnsureStageChangeAllowedAsync(string projectId, string fromStage, string toStage, string? userId, string? role);
 
         /// <summary>Writes a document event to AuditLogs. Never throws: auditing must not break the request.</summary>
         Task AuditAsync(string operation, string resourceId, string? resourceName, object? metadata = null, string result = AuditResults.Success);
@@ -184,22 +184,24 @@ namespace sigao.api.Services
             catch (Exception e) when (e is InvalidOperationException or FormatException) { return null; }
         }
 
-        public async Task EnsureStageChangeAllowedAsync(string projectId, string from, string to, string? userId, string? role)
+        public async Task EnsureStageChangeAllowedAsync(string projectId, string fromStage, string toStage, string? userId, string? role)
         {
-            if (!Enabled || from == to || role == "Admin") return;
+            if (!Enabled || fromStage == toStage || role == "Admin") return;
 
-            if (DossierPolicy.IsSubmit(from, to))
+            if (DossierPolicy.IsSubmit(fromStage, toStage))
             {
                 var present = await context.Documents.AsNoTracking()
                     .Where(d => d.DocumentableId == projectId && d.DocumentableType == nameof(Dao))
                     .Select(d => d.Category).Distinct().ToListAsync();
                 var missing = DossierPolicy.RequiredToSubmit.Where(c => !present.Contains(c)).Select(DossierPolicy.Label).ToList();
                 if (missing.Count > 0)
+                {
                     throw new DossierGateException("DOSSIER_INCOMPLETE",
                         $"Le dossier est incomplet : il manque {string.Join(", ", missing)}.", missing);
+                }
             }
 
-            if (DossierPolicy.NeedsReads(from, to) && userId != null)
+            if (DossierPolicy.NeedsReads(fromStage, toStage) && userId != null)
             {
                 var required = await context.Documents.AsNoTracking()
                     // a validator doesn't have to read what they uploaded themselves (same rule as the client's phase-gating)
@@ -208,14 +210,16 @@ namespace sigao.api.Services
                     .Select(d => new { d.Id, d.Name, d.FileVersion })
                     .ToListAsync();
                 var readIds = await context.DocumentConsultations.AsNoTracking()
-                    .Where(c => c.UserId == userId && c.Stage == from && required.Select(r => r.Id).Contains(c.DocumentId))
+                    .Where(c => c.UserId == userId && c.Stage == fromStage && required.Select(r => r.Id).Contains(c.DocumentId))
                     .Select(c => new { c.DocumentId, c.FileVersion })
                     .ToListAsync();
                 var unread = required.Where(r => !readIds.Any(c => c.DocumentId == r.Id && c.FileVersion == r.FileVersion))
                     .Select(r => r.Name).ToList();
                 if (unread.Count > 0)
+                {
                     throw new DossierGateException("DOCUMENTS_NOT_READ",
                         $"Lisez d'abord tous les documents requis : {string.Join(", ", unread)}.", unread);
+                }
             }
         }
 

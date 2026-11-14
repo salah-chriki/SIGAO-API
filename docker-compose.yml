@@ -6,10 +6,12 @@ services:
     container_name: sqlserver_dev
     environment:
       - ACCEPT_EULA=Y
-      - SA_PASSWORD=Admin@@1234
+      # never a literal here: export SA_PASSWORD (or put it in an untracked .env next to this file)
+      - SA_PASSWORD=${SA_PASSWORD:?Set SA_PASSWORD before starting SQL Server}
       - MSSQL_PID=Developer
     ports:
-      - "1433:1433"
+      # loopback only: the development database is not for the network
+      - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
     restart: unless-stopped

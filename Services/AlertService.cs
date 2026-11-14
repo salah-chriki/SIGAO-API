@@ -21,21 +21,35 @@ namespace sigao.api.Services
     /// endpoint) plus a few column projections: market milestone dates, market budgets, the DAO's document categories,
     /// the viewer's readings and, for supervision, who can act where.
     /// </summary>
-    public class AlertService(AppDbContext context, IProjectRepository projects, IOptions<DocumentManagementOptions> documentOptions) : IAlertService
+    public class AlertService(AppDbContext context, IProjectRepository projects, IOptions<DocumentManagementOptions> documentOptions,
+        AlertCache cache) : IAlertService
     {
         // Past this many projects every row is read rather than sending a huge IN list (SQL Server caps a query at
         // 2,100 parameters), as ProjectRepository.GetMarketsByDaoAsync does
         private const int MaxIdFilter = 500;
 
         // The DAO stages at which the rules read market milestones / documents (AlertRules.ForProject)
-        private static readonly string[] MilestoneStages = { "TENDERING", "AWARDING", "CONTRACTING" };
+        private static readonly string[] MilestoneStages = ["TENDERING", "AWARDING", "CONTRACTING"];
         private static readonly string[] DocumentStages =
-            { "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "CONTRACTING" };
+            ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "CONTRACTING"];
 
-        private static readonly string[] SeesEveryDossier = { "Admin", "FunctionalAdmin" };
-        private static readonly string[] SeesNoActor = { "Admin", "Consultant", "FunctionalAdmin" };
+        private static readonly string[] SeesEveryDossier = ["Admin", "FunctionalAdmin"];
+        private static readonly string[] SeesNoActor = ["Admin", "Consultant", "FunctionalAdmin"];
+        // the roles a dossier needs an actor for (no actor → alert)
+        private static readonly string[] ActorRoles = ["ST", "SM", "CE", "SB"];
 
-        public async Task<AlertsResponse> GetForUserAsync(string userId, string? role, string? projectId = null)
+        // The whole list is cached briefly (AlertCache: 30 s, dropped by any write). Viewers who see every dossier share an
+        // entry per role: their list depends on nothing else. One dossier's alerts (?projectId=, the dossier page right
+        // after an action) are cheap and always computed.
+        public Task<AlertsResponse> GetForUserAsync(string userId, string? role, string? projectId = null)
+        {
+            if (projectId != null || role is null or "SOR" or "TP")
+                return ComputeAsync(userId, role, projectId);
+            var key = SeesEveryDossier.Contains(role) ? $"{role}|*" : $"{role}|{userId}";
+            return cache.GetOrComputeAsync(key, () => ComputeAsync(userId, role, null));
+        }
+
+        private async Task<AlertsResponse> ComputeAsync(string userId, string? role, string? projectId)
         {
             var now = DateTime.UtcNow;
             var response = new AlertsResponse { GeneratedAt = now };
@@ -52,6 +66,11 @@ namespace sigao.api.Services
             // not an IN list) instead of reading every row in the database
             var scheduleStages = MilestoneStages;
             var documentStages = DocumentStages;
+            // ...and, for a viewer with a scope, by that scope (a sub-select): without it an SB with 689 dossiers read
+            // the milestones and documents of every DAO at those stages, ~3,400 (perf/round-4)
+            var scope = !byId && !SeesEveryDossier.Contains(role)
+                ? await projects.GetAccessibleProjectIdsQueryAsync(userId)
+                : null;
 
             // Market milestones, newest first (the history order the web reads)
             var events = context.ProjectHistories.AsNoTracking()
@@ -59,6 +78,7 @@ namespace sigao.api.Services
             events = byId
                 ? events.Where(h => ids.Contains(h.ProjectId!))
                 : events.Where(h => h.Project!.Dao != null && scheduleStages.Contains(h.Project.Dao.Stage));
+            if (scope != null) events = events.Where(h => scope.Contains(h.ProjectId!));
             var eventsByProject = (await events
                     .Select(h => new { h.Id, h.ProjectId, h.MarketId, h.Action, h.ActionDate, h.Timestamp, h.CreatedAt })
                     .ToListAsync())
@@ -73,6 +93,7 @@ namespace sigao.api.Services
             lots = byId
                 ? lots.Where(l => ids.Contains(l.Dao!.ProjectId))
                 : lots.Where(l => scheduleStages.Contains(l.Dao!.Stage));
+            if (scope != null) lots = lots.Where(l => scope.Contains(l.Dao!.ProjectId));
             var budgets = (await lots
                     .Select(l => new
                     {
@@ -93,6 +114,7 @@ namespace sigao.api.Services
                 documents = byId
                     ? documents.Where(d => ids.Contains(d.DocumentableId))
                     : documents.Where(d => context.Daos.Any(dao => dao.ProjectId == d.DocumentableId && documentStages.Contains(dao.Stage)));
+                if (scope != null) documents = documents.Where(d => scope.Contains(d.DocumentableId));
                 documentsByProject = (await documents
                         .Select(d => new { d.Id, d.Name, d.Category, d.FileVersion, d.UploadedBy, d.DocumentableId })
                         .ToListAsync())
@@ -121,6 +143,11 @@ namespace sigao.api.Services
                     .ToListAsync()
                 : null;
 
+            // (role, direction) of direction-wide accesses and (role, division) of division accesses: one lookup per
+            // dossier and role instead of a scan of every access row (5,000 dossiers × 4 roles × 400 rows for Admin)
+            var directionActors = access?.Where(a => a.DivisionId == null).Select(a => (a.Role, a.DirectionId)).ToHashSet();
+            var divisionActors = access?.Where(a => a.DivisionId != null).Select(a => (a.Role, (string?)a.DivisionId)).ToHashSet();
+
             var today = AlertRules.Today(now);
             var alerts = new List<AlertDto>();
             foreach (var project in list)
@@ -130,13 +157,11 @@ namespace sigao.api.Services
                 var input = new AlertRules.Input
                 {
                     Project = project,
-                    Documents = dossierRules ? (documents ?? new()).Select(d => d.Category).ToHashSet() : null,
-                    MarketEvents = eventsByProject.GetValueOrDefault(project.Id) ?? Array.Empty<AlertRules.MarketEvent>(),
+                    Documents = dossierRules ? (documents ?? []).Select(d => d.Category).ToHashSet() : null,
+                    MarketEvents = eventsByProject.GetValueOrDefault(project.Id) ?? [],
                     MarketBudgets = budgets,
-                    RolesWithoutActor = access == null ? null : new[] { "ST", "SM", "CE", "SB" }
-                        .Where(r => !access.Any(a => a.Role == r && (a.DivisionId == null
-                            ? a.DirectionId == project.DirectionId
-                            : a.DivisionId == project.DivisionId)))
+                    RolesWithoutActor = access == null ? null : ActorRoles.Where(r => !directionActors!.Contains((r, project.DirectionId))
+                            && !divisionActors!.Contains((r, project.DivisionId)))
                         .ToList(),
                 };
                 projectAlerts.AddRange(AlertRules.ForProject(input, today));
@@ -145,10 +170,12 @@ namespace sigao.api.Services
                 if (dossierRules && AlertRules.ReadingStages.Contains(project.Stage)
                     && DaoFollowUp.RolesWaitedOn(project.Stage, project.Markets).Contains(role))
                 {
-                    var unread = (documents ?? new())
+                    var unread = (documents ?? [])
                         .Where(d => DossierPolicy.RequiredToRead.Contains(d.Category) && d.UploadedBy != userId
                             && !readings.Contains((d.Id, d.Version, project.Stage)))
                         .Select(d => d.Name)
+                        // the documents query has no order: sorted so the message doesn't depend on the query plan
+                        .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
                         .ToList();
                     AlertRules.AddDocumentsToRead(projectAlerts, project, role, unread);
                 }

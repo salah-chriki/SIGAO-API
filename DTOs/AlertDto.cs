@@ -27,7 +27,7 @@ namespace sigao.api.DTOs
         // Context: what is missing, which market, what comes next
         public string? Detail { get; set; }
         // The roles that can resolve it
-        public List<string> ActorRoles { get; set; } = new();
+        public List<string> ActorRoles { get; set; } = [];
         // The viewer is one of the people who must act (false for supervision)
         public bool ForMe { get; set; }
         // Where to act, and the button's label
@@ -45,6 +45,6 @@ namespace sigao.api.DTOs
     public class AlertsResponse
     {
         public DateTime GeneratedAt { get; set; }
-        public List<AlertDto> Alerts { get; set; } = new();
+        public List<AlertDto> Alerts { get; set; } = [];
     }
 }

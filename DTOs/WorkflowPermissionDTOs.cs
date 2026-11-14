@@ -75,7 +75,7 @@ namespace sigao.api.DTOs
         /// <summary>
         /// Available actions in this step
         /// </summary>
-        public IEnumerable<string> AvailableActions { get; set; } = new List<string>();
+        public IEnumerable<string> AvailableActions { get; set; } = [];
     }
 
     /// <summary>
@@ -96,12 +96,12 @@ namespace sigao.api.DTOs
         /// <summary>
         /// Operations allowed by this rule
         /// </summary>
-        public IEnumerable<DocumentOperation> AllowedOperations { get; set; } = new List<DocumentOperation>();
+        public IEnumerable<DocumentOperation> AllowedOperations { get; set; } = [];
 
         /// <summary>
         /// Workflow steps where this rule applies
         /// </summary>
-        public IEnumerable<string> AllowedSteps { get; set; } = new List<string>();
+        public IEnumerable<string> AllowedSteps { get; set; } = [];
 
         /// <summary>
         /// Additional conditions for the rule
@@ -184,7 +184,7 @@ namespace sigao.api.DTOs
         /// <summary>
         /// Available workflow steps
         /// </summary>
-        public IEnumerable<WorkflowStepInfo> Steps { get; set; } = new List<WorkflowStepInfo>();
+        public IEnumerable<WorkflowStepInfo> Steps { get; set; } = [];
 
         /// <summary>
         /// Current workflow step
@@ -200,7 +200,7 @@ namespace sigao.api.DTOs
         /// <summary>
         /// Workflow validation rules
         /// </summary>
-        public IEnumerable<WorkflowValidationRule> Rules { get; set; } = new List<WorkflowValidationRule>();
+        public IEnumerable<WorkflowValidationRule> Rules { get; set; } = [];
 
         /// <summary>
         /// Role these rules apply to

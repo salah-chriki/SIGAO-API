@@ -126,7 +126,7 @@ namespace sigao.api.Models
         /// <summary>
         /// Whether this is a security-related event
         /// </summary>
-        public bool IsSecurityEvent { get; set; } = false;
+        public bool IsSecurityEvent { get; set; }
 
         /// <summary>
         /// Whether this operation was successful

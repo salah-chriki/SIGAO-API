@@ -26,16 +26,18 @@ namespace sigao.api.Extensions
             services.AddScoped<IPermissionService, DocumentPermissionService>();
             services.AddScoped<IDossierService, DossierService>();
             services.AddScoped<IAlertService, AlertService>();
+            services.AddSingleton<AlertCache>(); // perf/round-4: shared by every request, dropped on any write
             services.AddScoped<IDocumentManagementService, DocumentManagementService>();
             services.AddScoped<IDocumentSearchService, DocumentSearchService>();
             services.AddScoped<IBulkOperationService, BulkOperationService>();
             services.AddScoped<IWorkflowPermissionService, WorkflowPermissionService>();
             services.AddScoped<IUserPermissionService, UserPermissionService>();
+            services.AddScoped<IUserManagementGuard, UserManagementGuard>();
+            services.AddScoped<IWorkflowNotifier, WorkflowNotifier>();
 
             //core services
             services.AddScoped<IProjectHistoryService, ProjectHistoryService>();
             services.AddScoped<IBidManager, BidManager>();
-            services.AddScoped<IBidService, BidService>();
             services.AddScoped<IMarketService, MarketService>();
 
             return services;

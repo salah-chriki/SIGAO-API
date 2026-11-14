@@ -81,9 +81,9 @@ namespace sigao.api.Repositories
         {
             var (directionIds, divisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
 
-            if (!directionIds.Any() && !divisionIds.Any())
+            if (directionIds.Count == 0 && divisionIds.Count == 0)
             {
-                return new List<User>();
+                return [];
             }
 
             var query = _dbSet.AsQueryable();
@@ -135,12 +135,7 @@ namespace sigao.api.Repositories
 
         public async Task<IEnumerable<User>> GetUsersWithAccessToProjectAsync(string projectId)
         {
-            var project = await _context.Projects.Where(p => p.Id == projectId).Select(u => new { u.DirectionId, u.DivisionId }).FirstOrDefaultAsync();
-            if (project == null)
-            {
-                throw new KeyNotFoundException($"Project with id {projectId} not found");
-            }
-
+            var project = await _context.Projects.Where(p => p.Id == projectId).Select(u => new { u.DirectionId, u.DivisionId }).FirstOrDefaultAsync() ?? throw new KeyNotFoundException($"Project with id {projectId} not found");
             var usersIds = await _context.UserProjectAccess
                 .Where(u => u.DirectionId == project.DirectionId && (u.DivisionId == project.DivisionId || u.DivisionId == null))
                 .ToListAsync();

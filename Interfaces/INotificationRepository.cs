@@ -7,5 +7,9 @@ namespace sigao.api.Interfaces
         Task<IEnumerable<Notification>> GetUnreadByUserAsync(string userId);
         Task MarkAsReadAsync(string id);
         Task MarkAllAsReadByUserAsync(string userId);
+        /// <summary>The user's notifications without a project or on an accessible one, newest first, at most `limit`</summary>
+        /// <summary>…all of them (limit null) or the `limit` latest, with the total and unread counts of all of them</summary>
+        Task<(List<sigao.api.DTOs.NotificationDto> Items, int Total, int Unread)> GetVisibleAsync(
+            string userId, IReadOnlySet<string> accessibleProjectIds, int? limit);
     }
 }

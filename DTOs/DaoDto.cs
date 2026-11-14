@@ -19,9 +19,9 @@ namespace sigao.api.DTOs
         public bool? CommissionTransmission { get; set; }
         public bool? DaoSigned { get; set; }
 
-        public ICollection<LotDto> Lots { get; set; } = new List<LotDto>();
+        public ICollection<LotDto> Lots { get; set; } = [];
 
         // Revisions (polymorphic - will be linked via ReviewableId = Dao.Id, ReviewableType = "Dao")
-        public ICollection<RevisionDto> Revisions { get; set; } = new List<RevisionDto>();
+        public ICollection<RevisionDto> Revisions { get; set; } = [];
     }
 }

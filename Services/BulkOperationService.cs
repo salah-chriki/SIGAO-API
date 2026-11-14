@@ -12,7 +12,6 @@ namespace sigao.api.Services
         private readonly IDocumentRepository _documentRepository;
         private readonly IPermissionService _permissionService;
         private readonly IDocumentService _documentService;
-        private readonly IFileStorageService _fileStorageService;
         private readonly ILogger<BulkOperationService> _logger;
 
         private const int MAX_BATCH_SIZE = 100;
@@ -22,13 +21,11 @@ namespace sigao.api.Services
             IDocumentRepository documentRepository,
             IPermissionService permissionService,
             IDocumentService documentService,
-            IFileStorageService fileStorageService,
             ILogger<BulkOperationService> logger)
         {
             _documentRepository = documentRepository;
             _permissionService = permissionService;
             _documentService = documentService;
-            _fileStorageService = fileStorageService;
             _logger = logger;
         }
 
@@ -44,7 +41,7 @@ namespace sigao.api.Services
             {
                 Operation = "delete",
                 Results = new BulkOperationStats(),
-                Details = new List<BulkOperationDetail>()
+                Details = []
             };
 
             var details = new List<BulkOperationDetail>();
@@ -120,7 +117,7 @@ namespace sigao.api.Services
             {
                 Operation = "update",
                 Results = new BulkOperationStats(),
-                Details = new List<BulkOperationDetail>()
+                Details = []
             };
 
             var details = new List<BulkOperationDetail>();
@@ -176,7 +173,7 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task<(bool IsValid, IEnumerable<string> Errors)> ValidateBulkOperationRequestAsync(BulkOperationRequest request)
+        public Task<(bool IsValid, IEnumerable<string> Errors)> ValidateBulkOperationRequestAsync(BulkOperationRequest request)
         {
             var errors = new List<string>();
 
@@ -185,7 +182,7 @@ namespace sigao.api.Services
             {
                 errors.Add("Operation is required");
             }
-            else if (request.Operation != "delete" && request.Operation != "update")
+            else if (request.Operation is not "delete" and not "update")
             {
                 errors.Add("Operation must be either 'delete' or 'update'");
             }
@@ -245,7 +242,7 @@ namespace sigao.api.Services
                 }
             }
 
-            return (!errors.Any(), errors);
+            return Task.FromResult<(bool IsValid, IEnumerable<string> Errors)>((errors.Count == 0, errors));
         }
 
         public int GetMaxBatchSize()

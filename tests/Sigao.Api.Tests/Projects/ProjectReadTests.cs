@@ -35,7 +35,7 @@ public class ProjectReadTests(ApiFixture fixture)
     {
         var st = fixture.Factory.ClientFor(Seed.St);
         var inA = await ProjectApi.Create(st, "Liste A");
-        var inB = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.OtherSt), "Liste B", Seed.OtherSt, Seed.DirectionB, Seed.DivisionB);
+        var inB = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.Admin), "Liste B", Seed.OtherSt, Seed.DirectionB, Seed.DivisionB);
         var snap = new Snapshot();
         snap.Id(inA); snap.Id(inB); // id_1 = project in direction A, id_2 = project in direction B
         var mine = new HashSet<string> { inA, inB };
@@ -74,7 +74,7 @@ public class ProjectReadTests(ApiFixture fixture)
     public async Task Unknown_and_out_of_scope_ids()
     {
         var snap = new Snapshot();
-        var inB = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.OtherSt), "Hors périmètre", Seed.OtherSt, Seed.DirectionB, Seed.DivisionB);
+        var inB = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.Admin), "Hors périmètre", Seed.OtherSt, Seed.DirectionB, Seed.DivisionB);
         snap.Id(inB);
         var st = fixture.Factory.ClientFor(Seed.St);
         var result = new JsonObject();
@@ -91,7 +91,7 @@ public class ProjectReadTests(ApiFixture fixture)
     {
         var st = fixture.Factory.ClientFor(Seed.St);
         var admin = fixture.Factory.ClientFor(Seed.Admin);
-        var body = JsonNode.Parse(Json.Body(ProjectApi.NewProject("Ordre")).ReadAsStringAsync().Result)!;
+        var body = JsonNode.Parse(await Json.Body(ProjectApi.NewProject("Ordre")).ReadAsStringAsync())!;
         body["dao"]!["lots"] = new JsonArray(Enumerable.Range(1, 12).Select(i => (JsonNode)new JsonObject
         {
             ["lotNumber"] = i.ToString(),

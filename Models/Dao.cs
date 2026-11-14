@@ -19,5 +19,5 @@ public class Dao : BaseEntity
     public Project? Project { get; set; }
 
     // Revisions are now polymorphic - query via ReviewableId/ReviewableType
-    public ICollection<Lot> Lots { get; set; } = new List<Lot>();
+    public ICollection<Lot> Lots { get; set; } = [];
 }

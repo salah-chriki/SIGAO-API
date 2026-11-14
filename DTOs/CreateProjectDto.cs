@@ -20,7 +20,7 @@ namespace sigao.api.DTOs
         [Required]
         public CreateDaoDto Dao { get; set; } = new CreateDaoDto();
 
-        public List<CreateProjectHistoryDto> History { get; set; } = new List<CreateProjectHistoryDto>();
+        public List<CreateProjectHistoryDto> History { get; set; } = [];
     }
 
     /// <summary>
@@ -55,7 +55,7 @@ namespace sigao.api.DTOs
         public bool? DaoSigned { get; set; }
 
         [MinLength(1, ErrorMessage = "Le DAO doit comporter au moins un lot.")]
-        public List<CreateLotDto> Lots { get; set; } = new List<CreateLotDto>();
+        public List<CreateLotDto> Lots { get; set; } = [];
     }
 
     /// <summary>

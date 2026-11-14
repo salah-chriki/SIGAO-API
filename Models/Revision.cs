@@ -13,7 +13,7 @@ namespace sigao.api.Models
         public string From { get; set; } = string.Empty; // UserRole | "SM" | "CE"
         public string Comment { get; set; } = string.Empty;
         public DateTime Date { get; set; } = DateTime.UtcNow;
-        public bool Treated { get; set; } = false;
+        public bool Treated { get; set; }
     }
 
     /// <summary>

@@ -69,15 +69,27 @@ namespace sigao.api.Services
             if (existing != null)
                 throw new InvalidOperationException("Project with this identifier already exists");
 
-            var created = await _repository.AddAsync(projectMaster);
+            // Only the master's own fields are kept. The controller binds the entity from the request body, and EF
+            // inserts every new object it reaches: a nested "division" or "projects" graph used to create divisions,
+            // users (with any role) and whole dossiers in any stage (security audit 2026-11-14, mass assignment).
+            var created = await _repository.AddAsync(new ProjectMaster
+            {
+                Identifier = projectMaster.Identifier.Trim(),
+                Title = projectMaster.Title,
+                Description = projectMaster.Description,
+                DivisionId = projectMaster.DivisionId,
+                Priority = projectMaster.Priority,
+                ExpectedLaunchDate = projectMaster.ExpectedLaunchDate,
+                Nature = projectMaster.Nature,
+                PassationMode = projectMaster.PassationMode,
+                IsPpm = projectMaster.IsPpm,
+            });
             return ProjectMasterMapper.ToDto(created);
         }
 
         public async Task UpdateAsync(string id, ProjectMaster projectMaster)
         {
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"ProjectMaster with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"ProjectMaster with id {id} not found");
 
             // the same rule as on creation: an update could blank the title
             if (string.IsNullOrWhiteSpace(projectMaster.Title))

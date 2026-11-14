@@ -13,13 +13,13 @@ namespace sigao.api.Utilities
 
         public static readonly IReadOnlyDictionary<string, string[]> PhaseStages = new Dictionary<string, string[]>
         {
-            [PhasePreparation] = new[] { "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB" },
-            [PhasePassation] = new[] { "READY_FOR_PUBLICATION", "TENDERING", "AWARDING" },
+            [PhasePreparation] = ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB"],
+            [PhasePassation] = ["READY_FOR_PUBLICATION", "TENDERING", "AWARDING"],
         };
 
         // Before these stages are left behind, the AO is not launched yet: a planned launch date in the past is late
         public static readonly string[] NotLaunchedStages =
-            { "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION" };
+            ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"];
 
         // Situation filter values
         public const string SituationLate = "late";
@@ -45,25 +45,28 @@ namespace sigao.api.Utilities
         {
             switch (stage)
             {
-                case "ELABORATION": return new[] { "ST" };
-                case "VALIDATION_SM": return new[] { "SM" };
-                case "VALIDATION_CE": return new[] { "CE" };
-                case "VALIDATION_ESTIMATION_SB": return new[] { "SB" };
+                case "ELABORATION": return ["ST"];
+                case "VALIDATION_SM": return ["SM"];
+                case "VALIDATION_CE": return ["CE"];
+                case "VALIDATION_ESTIMATION_SB": return ["SB"];
                 case "READY_FOR_PUBLICATION":
                 case "TENDERING":
-                case "AWARDING": return new[] { "SM" };
+                case "AWARDING": return ["SM"];
                 case "CONTRACTING":
-                {
-                    var contracting = (markets ?? Array.Empty<DashboardMarketDto>()).Where(m => m.Stage == "CONTRACTING").ToList();
-                    var roles = new List<string>();
-                    if (contracting.Any(m => !m.Contract.SignedByST)) roles.Add("ST");
-                    if (contracting.Any(m => m.Contract.SignedByHolder == true && m.Contract.SignedByST
-                            && m.Contract.MarketApproved == true && m.Contract.BudgetApproved != true))
-                        roles.Add("SB");
-                    if (contracting.Any(SmHasContractingStep)) roles.Add("SM");
-                    return roles;
-                }
-                default: return Array.Empty<string>();
+                    {
+                        var contracting = (markets ?? []).Where(m => m.Stage == "CONTRACTING").ToList();
+                        var roles = new List<string>();
+                        if (contracting.Any(m => !m.Contract.SignedByST)) roles.Add("ST");
+                        if (contracting.Any(m => m.Contract.SignedByHolder == true && m.Contract.SignedByST
+                                && m.Contract.MarketApproved == true && m.Contract.BudgetApproved != true))
+                        {
+                            roles.Add("SB");
+                        }
+
+                        if (contracting.Any(SmHasContractingStep)) roles.Add("SM");
+                        return roles;
+                    }
+                default: return [];
             }
         }
 
@@ -103,39 +106,42 @@ namespace sigao.api.Utilities
                 case "ELABORATION":
                     return hasRevisions
                         ? new[] { new PendingAction("ST", "Corriger le DAO retourné", "correction") }
-                        : new[] { new PendingAction("ST", "Compléter et soumettre le brouillon", "draft") };
-                case "VALIDATION_SM": return new[] { new PendingAction("SM", "Valider le DAO") };
-                case "VALIDATION_CE": return new[] { new PendingAction("CE", "Examiner et valider le DAO") };
-                case "VALIDATION_ESTIMATION_SB": return new[] { new PendingAction("SB", "Valider l’estimation") };
+                        : [new PendingAction("ST", "Compléter et soumettre le brouillon", "draft")];
+                case "VALIDATION_SM": return [new PendingAction("SM", "Valider le DAO")];
+                case "VALIDATION_CE": return [new PendingAction("CE", "Examiner et valider le DAO")];
+                case "VALIDATION_ESTIMATION_SB": return [new PendingAction("SB", "Valider l’estimation")];
                 case "READY_FOR_PUBLICATION":
-                    return new[]
-                    {
+                    return
+                    [
                         new PendingAction("SM", "Signer, publier et transmettre l’appel d’offres",
                             Note: sbReserve ? "Réserve du SB sur l’estimation" : null),
-                    };
-                case "TENDERING": return new[] { new PendingAction("SM", "Clôturer l’appel d’offres et passer à l’attribution") };
-                case "AWARDING": return new[] { new PendingAction("SM", "Attribuer les lots") };
+                    ];
+                case "TENDERING": return [new PendingAction("SM", "Clôturer l’appel d’offres et passer à l’attribution")];
+                case "AWARDING": return [new PendingAction("SM", "Attribuer les lots")];
                 case "CONTRACTING":
-                {
-                    var contracting = (markets ?? Array.Empty<DashboardMarketDto>()).Where(m => m.Stage == "CONTRACTING").ToList();
-                    var actions = new List<PendingAction>();
-                    if (contracting.Any(m => !m.Contract.SignedByST))
-                        actions.Add(new PendingAction("ST", "Signer le(s) contrat(s) (signature technique)"));
-                    if (contracting.Any(m => m.Contract.SignedByHolder == true && m.Contract.SignedByST
-                            && m.Contract.MarketApproved == true && m.Contract.BudgetApproved != true))
-                        actions.Add(new PendingAction("SB", "Approuver l’engagement budgétaire"));
-                    var smSteps = contracting.Select(SmContractingStep).OfType<string>().ToList();
-                    if (smSteps.Count > 0)
                     {
-                        var distinct = smSteps.Distinct().ToList();
-                        actions.Add(new PendingAction("SM",
-                            distinct.Count == 1 ? distinct[0] : "Faire avancer la contractualisation des marchés",
-                            Note: distinct.Count > 1 ? string.Join(" · ", distinct)
-                                : smSteps.Count > 1 ? $"{smSteps.Count} marchés concernés" : null));
+                        var contracting = (markets ?? []).Where(m => m.Stage == "CONTRACTING").ToList();
+                        var actions = new List<PendingAction>();
+                        if (contracting.Any(m => !m.Contract.SignedByST))
+                            actions.Add(new PendingAction("ST", "Signer le(s) contrat(s) (signature technique)"));
+                        if (contracting.Any(m => m.Contract.SignedByHolder == true && m.Contract.SignedByST
+                                && m.Contract.MarketApproved == true && m.Contract.BudgetApproved != true))
+                        {
+                            actions.Add(new PendingAction("SB", "Approuver l’engagement budgétaire"));
+                        }
+
+                        var smSteps = contracting.Select(SmContractingStep).OfType<string>().ToList();
+                        if (smSteps.Count > 0)
+                        {
+                            var distinct = smSteps.Distinct().ToList();
+                            actions.Add(new PendingAction("SM",
+                                distinct.Count == 1 ? distinct[0] : "Faire avancer la contractualisation des marchés",
+                                Note: distinct.Count > 1 ? string.Join(" · ", distinct)
+                                    : smSteps.Count > 1 ? $"{smSteps.Count} marchés concernés" : null));
+                        }
+                        return actions;
                     }
-                    return actions;
-                }
-                default: return Array.Empty<PendingAction>();
+                default: return [];
             }
         }
     }

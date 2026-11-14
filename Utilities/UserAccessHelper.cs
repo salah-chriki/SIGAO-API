@@ -15,7 +15,7 @@ namespace sigao.api.Utilities
                 .Where(ua => ua.UserId == userId)
                 .ToListAsync();
 
-            if (!userAccessList.Any())
+            if (userAccessList.Count == 0)
                 return (new List<string>(), new List<string>());
 
             // Build a list of direction and division IDs the user has access to

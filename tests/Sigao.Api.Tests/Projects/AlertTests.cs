@@ -268,7 +268,7 @@ public class AlertTests(ApiFixture fixture)
         // direction B: an ST but no SM, CE or SB has access there
         var otherSt = fixture.Factory.ClientFor(Seed.OtherSt);
         var admin = fixture.Factory.ClientFor(Seed.Admin);
-        var id = await ProjectApi.Create(otherSt, "Alertes B", initiator: Seed.OtherSt, direction: Seed.DirectionB, division: Seed.DivisionB);
+        var id = await ProjectApi.Create(admin, "Alertes B", initiator: Seed.OtherSt, direction: Seed.DirectionB, division: Seed.DivisionB);
 
         // a draft planned for April 2026: late
         var mine = await Get(otherSt, id);

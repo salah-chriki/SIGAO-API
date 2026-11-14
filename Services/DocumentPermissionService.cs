@@ -626,57 +626,5 @@ namespace sigao.api.Services
                 return false;
             }
         }
-
-        /// <summary>
-        /// Gets all projects that a user has access to
-        /// </summary>
-        private async Task<IEnumerable<Project>> GetAccessibleProjectsAsync(string userId)
-        {
-            try
-            {
-                var user = await _userRepository.GetByIdAsync(userId);
-                if (user == null)
-                {
-                    return Enumerable.Empty<Project>();
-                }
-
-                var allProjects = await _projectRepository.GetAllAsync();
-
-                // Admin users can access all projects
-                if (user.Role == Roles.Admin)
-                {
-                    return allProjects;
-                }
-
-                var accessibleProjects = new List<Project>();
-
-                foreach (var project in allProjects)
-                {
-                    // User is the project initiator
-                    if (project.InitiatorId == userId)
-                    {
-                        accessibleProjects.Add(project);
-                        continue;
-                    }
-
-                    // User is in the same division as the project initiator
-                    if (!string.IsNullOrWhiteSpace(user.DivisionId))
-                    {
-                        var initiator = await _userRepository.GetByIdAsync(project.InitiatorId ?? string.Empty);
-                        if (initiator?.DivisionId == user.DivisionId)
-                        {
-                            accessibleProjects.Add(project);
-                        }
-                    }
-                }
-
-                return accessibleProjects;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting accessible projects for user {UserId}", userId);
-                return Enumerable.Empty<Project>();
-            }
-        }
     }
 }

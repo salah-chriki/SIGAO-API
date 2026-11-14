@@ -46,10 +46,12 @@ namespace sigao.api.Services
 
             if (Changed(dao.IsPublished, existing.IsPublished) || Changed(dao.CommissionTransmission, existing.CommissionTransmission)
                 || Changed(dao.DaoSigned, existing.DaoSigned))
+            {
                 if (role != "SM") return $"Le rôle {role} ne peut pas publier, transmettre ni signer le DAO.";
+            }
 
             var existingLots = existing.Lots.ToDictionary(l => l.Id);
-            var incomingLots = dao.Lots ?? new List<LotDto>();
+            var incomingLots = dao.Lots ?? [];
 
             // bids and awards: Service Marché
             foreach (var lot in incomingLots)
@@ -58,14 +60,14 @@ namespace sigao.api.Services
                 if (lot.AwardedBidId != was.AwardedBidId && role != "SM")
                     return $"Le rôle {role} ne peut pas attribuer un lot.";
                 var wasBids = was.Bids.Select(b => b.Id).ToHashSet();
-                var addedBids = (lot.Bids ?? new List<BidDto>()).Any(b => string.IsNullOrEmpty(b.Id) || !wasBids.Contains(b.Id));
-                var removedBids = wasBids.Any(id => !(lot.Bids ?? new List<BidDto>()).Any(b => b.Id == id));
+                var addedBids = (lot.Bids ?? []).Any(b => string.IsNullOrEmpty(b.Id) || !wasBids.Contains(b.Id));
+                var removedBids = wasBids.Any(id => !(lot.Bids ?? []).Any(b => b.Id == id));
                 if ((addedBids || removedBids) && role != "SM")
                     return $"Le rôle {role} ne peut pas enregistrer ni retirer d'offres.";
             }
 
             // markets: created by the SM (award), then stage and contract fields by their owner
-            var markets = incoming.Markets ?? new List<MarketDto>();
+            var markets = incoming.Markets ?? [];
             var existingById = existingMarkets.ToDictionary(m => m.Id);
             foreach (var market in markets)
             {
@@ -82,6 +84,99 @@ namespace sigao.api.Services
                     var owner = ContractFieldOwner.GetValueOrDefault(field, "SM");
                     if (role != owner) return $"Le rôle {role} ne peut pas modifier « {field} » du contrat (réservé au rôle {owner}).";
                 }
+            }
+            return null;
+        }
+
+        // Moves each role may make, from → to. Who may set a target (StageTargets above) was not enough: an SM could
+        // move a draft straight to TENDERING, skipping the CE and SB. The pairs are the ones the role views make
+        // (st/sm/ce/sb-dao-view, new-award-actions) and the characterization walk follows. Stages after CONTRACTING
+        // are out of the product's workflow; their legacy views keep their moves.
+        private static readonly HashSet<(string Role, string From, string To)> Transitions =
+        [
+            ("ST", "ELABORATION", "VALIDATION_SM"),
+            ("SM", "VALIDATION_SM", "ELABORATION"),
+            ("SM", "VALIDATION_SM", "VALIDATION_CE"),
+            ("CE", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB"),
+            ("CE", "VALIDATION_CE", "VALIDATION_SM"),
+            ("SB", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"),
+            ("SM", "READY_FOR_PUBLICATION", "TENDERING"),
+            ("SM", "TENDERING", "AWARDING"),
+            ("SM", "AWARDING", "CONTRACTING"),
+            ("SM", "AWARDING", "CLOSED"), // tender declared unsuccessful
+            // legacy, after contractualisation
+            ("SM", "CONTRACTING", "EXECUTION"),
+            ("ST", "CONTRACTING", "EXECUTION"),
+            ("ST", "EXECUTION", "RECEPTION"),
+            ("ST", "RECEPTION", "LIQUIDATION"),
+            ("SM", "EXECUTION", "LIQUIDATION"),
+            ("SM", "RECEPTION", "LIQUIDATION"),
+            ("ST", "LIQUIDATION", "CLOSED"),
+            ("SM", "LIQUIDATION", "CLOSED"),
+        ];
+
+        /// <summary>Whether a role may move a dossier from one stage to the other (Admin: always).</summary>
+        public static bool IsAllowedTransition(string? role, string from, string to) =>
+            from == to || role == "Admin" || Transitions.Contains((role ?? "", from, to));
+
+        /// <summary>The stage change itself must be a move the role makes. Null when the body changes no stage; Admin is unrestricted.</summary>
+        public static string? TransitionViolation(string? role, Dao existing, ProjectDto incoming)
+        {
+            var dao = incoming.Dao;
+            if (dao == null || dao.Stage == existing.Stage || role == "Admin") return null;
+            var from = existing.Stage;
+            var to = dao.Stage;
+
+            if (!IsAllowedTransition(role, from, to))
+                return $"Passage impossible de l'étape {from} à l'étape {to} pour le rôle {role}.";
+            return null;
+        }
+
+        /// <summary>Preconditions of an allowed stage change; answered with 409 WORKFLOW_PRECONDITION (not checked for Admin, who corrects data).</summary>
+        public static string? PreconditionViolation(Dao existing, IReadOnlyCollection<string> existingHistoryIds, ProjectDto incoming)
+        {
+            var dao = incoming.Dao;
+            if (dao == null || dao.Stage == existing.Stage) return null;
+            var from = existing.Stage;
+            var to = dao.Stage;
+
+            if (to == "TENDERING" && (dao.DaoSigned != true || dao.IsPublished != true))
+                return "L'appel d'offres doit être signé et publié avant d'être transmis à la commission.";
+
+            if (to == "CONTRACTING")
+            {
+                var awarded = (dao.Lots ?? []).Any(l => !string.IsNullOrEmpty(l.AwardedBidId))
+                    || existing.Lots.Any(l => !string.IsNullOrEmpty(l.AwardedBidId));
+                if (!awarded) return "Aucun lot n'est attribué : la contractualisation ne peut pas commencer.";
+            }
+
+            // returns for correction carry their reason: a new remark, or a commented history entry
+            var isReturn = (from == "VALIDATION_SM" && to == "ELABORATION") || (from == "VALIDATION_CE" && to == "VALIDATION_SM");
+            if (isReturn)
+            {
+                var newRemark = (dao.Revisions ?? [])
+                    .Any(r => string.IsNullOrEmpty(r.Id) && !string.IsNullOrWhiteSpace(r.Comment));
+                var commentedEntry = (incoming.History ?? [])
+                    .Any(h => (string.IsNullOrEmpty(h.Id) || !existingHistoryIds.Contains(h.Id)) && !string.IsNullOrWhiteSpace(h.Details));
+                if (!newRemark && !commentedEntry)
+                    return "Un retour pour correction doit être motivé : ajoutez vos remarques.";
+            }
+            return null;
+        }
+
+        /// <summary>An explicit award must name a bid of the same lot (recording a new winning bid awards it server-side).</summary>
+        public static string? AwardViolation(Dao existing, ProjectDto incoming)
+        {
+            var existingLots = existing.Lots.ToDictionary(l => l.Id);
+            foreach (var lot in incoming.Dao?.Lots ?? [])
+            {
+                if (string.IsNullOrEmpty(lot.AwardedBidId)) continue;
+                existingLots.TryGetValue(lot.Id ?? "", out var was);
+                if (was != null && was.AwardedBidId == lot.AwardedBidId) continue;
+                var known = (was?.Bids.Select(b => b.Id) ?? [])
+                    .Concat((lot.Bids ?? []).Select(b => b.Id).Where(id => !string.IsNullOrEmpty(id)));
+                if (!known.Contains(lot.AwardedBidId))
+                    return $"Lot {lot.LotNumber} : l'offre attribuée n'appartient pas à ce lot.";
             }
             return null;
         }

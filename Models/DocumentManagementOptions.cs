@@ -12,7 +12,7 @@ namespace sigao.api.Models
 
         [Required]
         [MinLength(1, ErrorMessage = "At least one MIME type must be allowed")]
-        public string[] AllowedMimeTypes { get; set; } = {
+        public string[] AllowedMimeTypes { get; set; } = [
             "application/pdf",
             "application/msword",
             "application/vnd.ms-excel",
@@ -21,12 +21,12 @@ namespace sigao.api.Models
             "image/jpeg",
             "image/png",
             "text/plain"
-        };
+        ];
 
         [Range(1, int.MaxValue)]
         public int MaxConcurrentUploads { get; set; } = 5;
 
-        public bool EnableVirusScan { get; set; } = false;
+        public bool EnableVirusScan { get; set; }
 
         public bool EnableContentValidation { get; set; } = true;
 
@@ -37,7 +37,7 @@ namespace sigao.api.Models
         [Range(1, 365)]
         public int CacheDurationDays { get; set; } = 30;
 
-        public string[] RequiredCategories { get; set; } = Array.Empty<string>();
+        public string[] RequiredCategories { get; set; } = [];
 
         /// <summary>
         /// "Documents du DAO" v2 rules (ux-audit phase 3): role x stage edit rights on the server, required pieces
@@ -62,7 +62,7 @@ namespace sigao.api.Models
 
         public bool LogSecurityEvents { get; set; } = true;
 
-        public string[] BlockedFileExtensions { get; set; } = { ".exe", ".bat", ".cmd", ".scr", ".vbs" };
+        public string[] BlockedFileExtensions { get; set; } = [".exe", ".bat", ".cmd", ".scr", ".vbs"];
     }
 
     public class DocumentPerformanceOptions

@@ -56,3 +56,6 @@ StrykerOutput/
 
 # Local environment secrets
 .env
+
+# Serilog runtime output
+logs/

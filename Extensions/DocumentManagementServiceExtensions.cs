@@ -34,6 +34,8 @@ namespace sigao.api.Extensions
             });
 
             // Register core services
+            // uploads are scanned by the server's antivirus when DocumentManagement:EnableVirusScan is true
+            services.AddSingleton<IMalwareScanner, AmsiMalwareScanner>();
             services.AddScoped<IFileStorageService, FileStorageService>();
             services.AddScoped<IDocumentRepository, DocumentRepository>();
             services.AddScoped<IDocumentService, DocumentService>();
@@ -72,7 +74,7 @@ namespace sigao.api.Extensions
                 failures.Add("MaxConcurrentUploads must be greater than 0");
             }
 
-            if (options.CacheDurationDays <= 0 || options.CacheDurationDays > 365)
+            if (options.CacheDurationDays is <= 0 or > 365)
             {
                 failures.Add("CacheDurationDays must be between 1 and 365");
             }

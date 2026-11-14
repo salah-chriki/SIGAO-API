@@ -180,7 +180,7 @@ namespace sigao.api.Services
 
         private void UpdateRevisions(string daoId, ICollection<RevisionDto>? revisionDtos)
         {
-            if (revisionDtos == null || !revisionDtos.Any()) return;
+            if (revisionDtos == null || revisionDtos.Count == 0) return;
 
             // Get existing revisions for this DAO
             var existingRevisions = _context.Set<Revision>()
@@ -234,7 +234,7 @@ namespace sigao.api.Services
 
         private void UpdateMarkets(ICollection<Lot> lots, ICollection<MarketDto>? marketDtos)
         {
-            if (marketDtos == null || !marketDtos.Any()) return;
+            if (marketDtos == null || marketDtos.Count == 0) return;
 
             // Get existing markets referenced by these lots
             var existingMarketIds = lots

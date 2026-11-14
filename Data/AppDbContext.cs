@@ -110,8 +110,16 @@ namespace sigao.api.Data
                       .IsDescending()
                       .IncludeProperties(pm => new
                       {
-                          pm.Identifier, pm.Title, pm.Description, pm.DivisionId, pm.Priority,
-                          pm.ExpectedLaunchDate, pm.Nature, pm.PassationMode, pm.IsPpm, pm.UpdatedAt,
+                          pm.Identifier,
+                          pm.Title,
+                          pm.Description,
+                          pm.DivisionId,
+                          pm.Priority,
+                          pm.ExpectedLaunchDate,
+                          pm.Nature,
+                          pm.PassationMode,
+                          pm.IsPpm,
+                          pm.UpdatedAt,
                       })
                       .HasDatabaseName("IX_ProjectMasters_CreatedAt");
             });
@@ -242,6 +250,15 @@ namespace sigao.api.Data
 
                 entity.Property(d => d.FileVersion).HasDefaultValue(1);
             });
+
+            // The notification bell and my-notifications read a user's notifications as narrow rows (project, read flag,
+            // date) before filtering them by access: index-only, instead of a key lookup per row (27,000 for a busy
+            // reviewer) (SIGAO-API perf/round-4). Also serves the UserId foreign key, replacing IX_Notifications_UserId.
+            modelBuilder.Entity<Notification>()
+                .HasIndex(n => new { n.UserId, n.CreatedAt })
+                .IsDescending(false, true)
+                .IncludeProperties(n => new { n.ProjectId, n.IsRead })
+                .HasDatabaseName("IX_Notifications_UserId_CreatedAt");
 
             // GET /projects/recent-history reads the newest entries (ORDER BY CreatedAt DESC, TOP n). Without this index
             // SQL Server joined and sorted every row with its full user and project to keep 5-25 of them: ~145 ms and

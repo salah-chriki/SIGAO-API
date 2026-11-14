@@ -144,7 +144,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
     {
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 replace format");
         var cps = await Upload(Seed.St, projectId, "Cps");
-        var docx = new ByteArrayContent("PK docx"u8.ToArray());
+        var docx = new ByteArrayContent("PK\u0003\u0004 docx"u8.ToArray()); // a ZIP local header, as every .docx starts
         docx.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
         var replaced = await Api.ClientFor(Seed.St).PutAsync($"/api/documents/{cps}/replace-file", new MultipartFormDataContent { { docx, "File", "CPS final.DOCX" } });
         Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
@@ -267,7 +267,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
     {
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 refused files");
         var st = Api.ClientFor(Seed.St);
-        var bytes = "PK dossier"u8.ToArray();
+        var bytes = "PK\u0003\u0004 dossier"u8.ToArray(); // a ZIP local header, as every .docx starts
 
         // not a dossier format, whatever type the caller declares
         var zip = await st.PostAsync("/api/documents/upload", RawUpload(projectId, "plans.zip", "application/zip", bytes));

@@ -11,7 +11,7 @@ namespace sigao.api.DTOs
         public string? AwardedBidId { get; set; }
         public string? MarketId { get; set; }
 
-        public ICollection<BidDto> Bids { get; set; } = new List<BidDto>();
+        public ICollection<BidDto> Bids { get; set; } = [];
     }
 
     public class BidDto

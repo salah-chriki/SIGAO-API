@@ -19,10 +19,10 @@ namespace sigao.api.DTOs
         public DaoDto Dao { get; set; } = new DaoDto(); // Updated to DaoDto
 
         // Bids removed (now in Lot)
-        public IEnumerable<ProjectHistoryDto> History { get; set; } = new List<ProjectHistoryDto>();
+        public IEnumerable<ProjectHistoryDto> History { get; set; } = [];
 
         // Markets (derived from Lots that have MarketId)
-        public ICollection<MarketDto> Markets { get; set; } = new List<MarketDto>();
+        public ICollection<MarketDto> Markets { get; set; } = [];
 
         // Contract removed (now in Market)
 
@@ -38,7 +38,7 @@ namespace sigao.api.DTOs
         public string? DirectionId { get; set; }
         public string Stage { get; set; } = string.Empty;
         public decimal? EstimatedBudget { get; set; }
-        public int RevisionsCount { get; set; } = 0;
+        public int RevisionsCount { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

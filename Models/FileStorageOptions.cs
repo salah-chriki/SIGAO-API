@@ -12,7 +12,7 @@ namespace sigao.api.Models
 
         [Required]
         [MinLength(1, ErrorMessage = "At least one MIME type must be allowed")]
-        public string[] AllowedMimeTypes { get; set; } = {
+        public string[] AllowedMimeTypes { get; set; } = [
             "application/pdf",
             "application/msword",
             "application/vnd.ms-excel",
@@ -20,6 +20,6 @@ namespace sigao.api.Models
             "image/jpeg",
             "image/png",
             "text/plain"
-        };
+        ];
     }
 }

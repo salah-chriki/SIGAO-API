@@ -1,4 +1,3 @@
-using sigao.api.Models;
 
 namespace sigao.api.Utilities
 {

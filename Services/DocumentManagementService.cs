@@ -13,20 +13,17 @@ namespace sigao.api.Services
         private readonly IDocumentRepository _documentRepository;
         private readonly IFileStorageService _fileStorageService;
         private readonly IPermissionService _permissionService;
-        private readonly IDocumentService _documentService;
         private readonly ILogger<DocumentManagementService> _logger;
 
         public DocumentManagementService(
             IDocumentRepository documentRepository,
             IFileStorageService fileStorageService,
             IPermissionService permissionService,
-            IDocumentService documentService,
             ILogger<DocumentManagementService> logger)
         {
             _documentRepository = documentRepository;
             _fileStorageService = fileStorageService;
             _permissionService = permissionService;
-            _documentService = documentService;
             _logger = logger;
         }
 
@@ -549,36 +546,36 @@ namespace sigao.api.Services
         /// </summary>
         /// <param name="request">The update request to validate</param>
         /// <exception cref="ArgumentException">Thrown when validation fails</exception>
-        private void ValidateUpdateRequest(UpdateDocumentRequest request)
+        private static void ValidateUpdateRequest(UpdateDocumentRequest request)
         {
             // Validate name if provided
             if (!string.IsNullOrWhiteSpace(request.Name))
             {
                 if (request.Name.Length > 255)
                 {
-                    throw new ArgumentException("Document name cannot exceed 255 characters", nameof(request.Name));
+                    throw new ArgumentException("Document name cannot exceed 255 characters", nameof(request));
                 }
 
                 // Check for invalid characters in file name
                 var invalidChars = Path.GetInvalidFileNameChars();
                 if (request.Name.IndexOfAny(invalidChars) >= 0)
                 {
-                    throw new ArgumentException("Document name contains invalid characters", nameof(request.Name));
+                    throw new ArgumentException("Document name contains invalid characters", nameof(request));
                 }
             }
 
             // Validate description if provided
             if (request.Description != null && request.Description.Length > 1000)
             {
-                throw new ArgumentException("Description cannot exceed 1000 characters", nameof(request.Description));
+                throw new ArgumentException("Description cannot exceed 1000 characters", nameof(request));
             }
 
             // Validate category if provided
             if (request.Category.HasValue)
             {
-                if (!Enum.IsDefined(typeof(DocumentCategory), request.Category.Value))
+                if (!Enum.IsDefined(request.Category.Value))
                 {
-                    throw new ArgumentException("Invalid document category", nameof(request.Category));
+                    throw new ArgumentException("Invalid document category", nameof(request));
                 }
             }
         }
@@ -600,7 +597,7 @@ namespace sigao.api.Services
                     var uploadsIndex = filePath.IndexOf("uploads", StringComparison.OrdinalIgnoreCase);
                     if (uploadsIndex >= 0)
                     {
-                        var pathFromUploads = filePath.Substring(uploadsIndex).Replace('\\', '/');
+                        var pathFromUploads = filePath[uploadsIndex..].Replace('\\', '/');
                         return $"/{pathFromUploads}";
                     }
                 }
@@ -632,13 +629,13 @@ namespace sigao.api.Services
                 // Check if it follows the expected pattern uploads/documents/{path}
                 if (cleanUrl.StartsWith("uploads/documents/", StringComparison.OrdinalIgnoreCase))
                 {
-                    var pathAfterDocuments = cleanUrl.Substring("uploads/documents/".Length);
+                    var pathAfterDocuments = cleanUrl["uploads/documents/".Length..];
 
                     // If there's a filename at the end, remove it to get just the directory path
                     if (pathAfterDocuments.Contains('/'))
                     {
                         var lastSlashIndex = pathAfterDocuments.LastIndexOf('/');
-                        var directoryPath = pathAfterDocuments.Substring(0, lastSlashIndex);
+                        var directoryPath = pathAfterDocuments[..lastSlashIndex];
                         return directoryPath;
                     }
                     else

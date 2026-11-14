@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using System.Security.Claims;
+using sigao.api.Logging;
 
 namespace sigao.api.Attributes
 {
@@ -28,9 +29,10 @@ namespace sigao.api.Attributes
             // Check if user is authenticated
             if (!user.Identity?.IsAuthenticated ?? true)
             {
-                _logger.LogWarning("Unauthorized access attempt to {Action} from IP {IP}",
+                _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.AccessDenied,
+                    "Unauthenticated access attempt to {Action} from IP {ClientIp}",
                     context.ActionDescriptor.DisplayName,
-                    context.HttpContext.Connection.RemoteIpAddress);
+                    context.HttpContext.Connection.RemoteIpAddress?.ToString());
 
                 context.Result = new UnauthorizedObjectResult(new
                 {
@@ -46,7 +48,7 @@ namespace sigao.api.Attributes
             // Check if user has a role claim
             if (string.IsNullOrEmpty(userRole))
             {
-                _logger.LogWarning("User {UserId} ({Email}) attempted to access {Action} but has no role claim",
+                _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.AccessDenied, "User {UserId} ({Email}) attempted to access {Action} but has no role claim",
                     userId, userEmail, context.ActionDescriptor.DisplayName);
 
                 context.Result = new ObjectResult(new
@@ -64,9 +66,9 @@ namespace sigao.api.Attributes
             }
 
             // Check if user has any of the required roles
-            if (!_requiredRoles.Contains(userRole, StringComparer.OrdinalIgnoreCase))
+            if (!_requiredRoles.Contains(userRole, StringComparer.Ordinal))
             {
-                _logger.LogWarning("User {UserId} ({Email}) with role '{Role}' attempted to access {Action} requiring roles: {RequiredRoles}",
+                _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.AccessDenied, "User {UserId} ({Email}) with role {Role} attempted to access {Action} requiring roles: {RequiredRoles}",
                     userId, userEmail, userRole, context.ActionDescriptor.DisplayName, string.Join(", ", _requiredRoles));
 
                 context.Result = new ObjectResult(new
@@ -89,7 +91,7 @@ namespace sigao.api.Attributes
             }
 
             // Log successful authorization
-            _logger.LogDebug("User {UserId} ({Email}) with role '{Role}' successfully authorized for {Action}",
+            _logger.LogDebug("User {UserId} ({Email}) with role {Role} successfully authorized for {Action}",
                 userId, userEmail, userRole, context.ActionDescriptor.DisplayName);
         }
     }

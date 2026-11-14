@@ -10,15 +10,13 @@ namespace sigao.api.Attributes
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
     public class RequireRoleAttribute : Attribute, IAuthorizationFilter
     {
-        private readonly string[] _requiredRoles;
-
         /// <summary>
         /// Initializes a new instance of the RequireRoleAttribute
         /// </summary>
         /// <param name="roles">The roles required to access the resource</param>
         public RequireRoleAttribute(params string[] roles)
         {
-            _requiredRoles = roles ?? throw new ArgumentNullException(nameof(roles));
+            RequiredRoles = roles ?? throw new ArgumentNullException(nameof(roles));
 
             if (roles.Length == 0)
                 throw new ArgumentException("At least one role must be specified", nameof(roles));
@@ -27,7 +25,7 @@ namespace sigao.api.Attributes
         /// <summary>
         /// Gets the required roles
         /// </summary>
-        public string[] RequiredRoles => _requiredRoles;
+        public string[] RequiredRoles { get; }
 
         /// <summary>
         /// Performs authorization check
@@ -59,14 +57,16 @@ namespace sigao.api.Attributes
             }
 
             // Check if user has any of the required roles
-            if (!_requiredRoles.Contains(userRole, StringComparer.OrdinalIgnoreCase))
+            // Exact match, like every other role check in the API ("Admin" ==): a case-insensitive match let an
+            // account stored as "admin" pass here while ProjectScope treated it as a scoped user
+            if (!RequiredRoles.Contains(userRole, StringComparer.Ordinal))
             {
                 context.Result = new ObjectResult(new
                 {
                     error = new
                     {
                         code = "INSUFFICIENT_PERMISSIONS",
-                        message = $"Access denied. Required role(s): {string.Join(", ", _requiredRoles)}. Current role: {userRole}"
+                        message = $"Access denied. Required role(s): {string.Join(", ", RequiredRoles)}. Current role: {userRole}"
                     }
                 })
                 {

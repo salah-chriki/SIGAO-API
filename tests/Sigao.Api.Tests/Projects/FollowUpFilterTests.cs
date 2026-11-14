@@ -109,7 +109,7 @@ public class FollowUpFilterTests(ApiFixture fixture)
         async Task<string> Make(string name, Action<JsonObject> change)
         {
             // direction B: other tests' projects there are not listed (only ours are compared)
-            var id = await ProjectApi.Create(st, $"FU {name}", direction: Seed.DirectionB, division: Seed.DivisionB);
+            var id = await ProjectApi.Create(admin, $"FU {name}", direction: Seed.DirectionB, division: Seed.DivisionB);
             await ProjectApi.Patch(admin, id, change);
             names[id] = name;
             return id;

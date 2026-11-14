@@ -14,8 +14,7 @@ namespace sigao.api.Mappers
         /// <returns>The mapped DocumentDto</returns>
         public static DocumentDto ToDto(Document document)
         {
-            if (document == null)
-                throw new ArgumentNullException(nameof(document));
+            ArgumentNullException.ThrowIfNull(document);
 
             return new DocumentDto
             {
@@ -45,8 +44,7 @@ namespace sigao.api.Mappers
         /// <returns>The mapped DocumentDtos</returns>
         public static IEnumerable<DocumentDto> ToDtos(IEnumerable<Document> documents)
         {
-            if (documents == null)
-                throw new ArgumentNullException(nameof(documents));
+            ArgumentNullException.ThrowIfNull(documents);
 
             return documents.Select(ToDto);
         }
@@ -58,8 +56,7 @@ namespace sigao.api.Mappers
         /// <returns>The mapped Document entity</returns>
         public static Document ToEntity(DocumentDto dto)
         {
-            if (dto == null)
-                throw new ArgumentNullException(nameof(dto));
+            ArgumentNullException.ThrowIfNull(dto);
 
             return new Document
             {

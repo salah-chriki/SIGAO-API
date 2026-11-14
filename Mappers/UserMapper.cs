@@ -22,7 +22,7 @@ namespace sigao.api.Mappers
             userDto.DivisionAbbreviation = user.Division?.Abbreviation;
             userDto.CreatedAt = user.CreatedAt;
             userDto.UpdatedAt = user.UpdatedAt;
-            userDto.Permissions = Permissions.GetEffectivePermissions(user.Role, user.Permissions).ToList();
+            userDto.Permissions = [.. Permissions.GetEffectivePermissions(user.Role, user.Permissions)];
 
             // Safely get DirectionId from Division if available
             if (user.Division != null)
@@ -51,7 +51,7 @@ namespace sigao.api.Mappers
         }
         public static User ToModel(UserDto dto)
         {
-            if (dto == null) throw new ArgumentNullException(nameof(dto));
+            ArgumentNullException.ThrowIfNull(dto);
 
             var user = new User
             {

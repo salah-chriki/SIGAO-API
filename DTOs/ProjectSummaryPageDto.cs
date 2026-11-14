@@ -20,6 +20,8 @@ namespace sigao.api.DTOs
         public string? Nature { get; set; }
         public string? PassationMode { get; set; }
         public string? Priority { get; set; }
+        // Order of the list (Utilities/SummarySort): a key, "-" first for descending ("-lancement"). Null: newest first.
+        public string? Sort { get; set; }
         public int? Page { get; set; }
         // Null or 0: all matching rows (used by Export)
         public int? PageSize { get; set; }
@@ -27,25 +29,25 @@ namespace sigao.api.DTOs
         public bool IsEmpty =>
             Search == null && DirectionId == null && DivisionId == null && Stage == null && ProjectMaster == null
             && WaitingFor == null && Situation == null && LaunchYear == null && Nature == null && PassationMode == null
-            && Priority == null && Page == null && PageSize == null;
+            && Priority == null && Sort == null && Page == null && PageSize == null;
     }
 
     public class ProjectSummaryPageDto
     {
-        public List<ProjectSummaryDto> Items { get; set; } = new();
+        public List<ProjectSummaryDto> Items { get; set; } = [];
         public int Total { get; set; }
     }
 
     public class ProjectSummaryFacetsDto
     {
-        public List<string> DirectionIds { get; set; } = new();
-        public List<string> DivisionIds { get; set; } = new();
-        public List<string> Stages { get; set; } = new();
-        public List<string> ProjectMasterIds { get; set; } = new();
-        public List<string> Natures { get; set; } = new();
-        public List<string> PassationModes { get; set; } = new();
-        public List<string> Priorities { get; set; } = new();
+        public List<string> DirectionIds { get; set; } = [];
+        public List<string> DivisionIds { get; set; } = [];
+        public List<string> Stages { get; set; } = [];
+        public List<string> ProjectMasterIds { get; set; } = [];
+        public List<string> Natures { get; set; } = [];
+        public List<string> PassationModes { get; set; } = [];
+        public List<string> Priorities { get; set; } = [];
         // Years of the planned launch dates, newest first
-        public List<int> LaunchYears { get; set; } = new();
+        public List<int> LaunchYears { get; set; } = [];
     }
 }

@@ -134,9 +134,9 @@
             {
               "id": "id_10",
               "timestamp": "<now>",
-              "userId": "user-st-b",
-              "userName": "ST user-st-b",
-              "role": "ST",
+              "userId": "user-admin",
+              "userName": "Admin user-admin",
+              "role": "Admin",
               "action": "DAO_CREATED",
               "stage": "ELABORATION",
               "details": "",
@@ -250,7 +250,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           },
           {
             "id": "id_2",
@@ -280,7 +284,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -318,7 +326,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -356,7 +368,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           },
           {
             "id": "id_2",
@@ -386,7 +402,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -788,7 +808,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -826,7 +850,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -864,7 +892,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -1224,7 +1256,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -1262,7 +1298,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -1300,7 +1340,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -1538,9 +1582,9 @@
             {
               "id": "id_10",
               "timestamp": "<now>",
-              "userId": "user-st-b",
-              "userName": "ST user-st-b",
-              "role": "ST",
+              "userId": "user-admin",
+              "userName": "Admin user-admin",
+              "role": "Admin",
               "action": "DAO_CREATED",
               "stage": "ELABORATION",
               "details": "",
@@ -1624,7 +1668,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"
@@ -1669,7 +1717,11 @@
             "projectMaster": {
               "id": "pm-1",
               "title": "Programme froid 2026"
-            }
+            },
+            "waitingOn": [
+              "ST"
+            ],
+            "lastActivityAt": "<now>"
           }
         ],
         "total": "<depends on other tests>"

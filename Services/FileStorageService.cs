@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using sigao.api.Interfaces;
+using sigao.api.Logging;
 using sigao.api.Models;
 
 namespace sigao.api.Services
@@ -8,11 +9,13 @@ namespace sigao.api.Services
     {
         private readonly FileStorageOptions _options;
         private readonly ILogger<FileStorageService> _logger;
+        private readonly IMalwareScanner? _scanner;
 
-        public FileStorageService(IOptions<FileStorageOptions> options, ILogger<FileStorageService> logger)
+        public FileStorageService(IOptions<FileStorageOptions> options, ILogger<FileStorageService> logger, IMalwareScanner? scanner = null)
         {
             _options = options.Value;
             _logger = logger;
+            _scanner = scanner;
         }
 
         public async Task<FileStorageResult> StoreFileAsync(IFormFile file, string directory)
@@ -24,10 +27,14 @@ namespace sigao.api.Services
             {
                 // Comprehensive validation with detailed error messages
                 var validationResult = ValidateFileForStorage(file);
-                if (!validationResult.Success)
+                if (!validationResult.Success || file == null)
                 {
                     _logger.LogWarning("File validation failed for {FileName}: {ErrorMessage}", fileName, validationResult.ErrorMessage);
                     return validationResult;
+                }
+                if (await ValidateContentAsync(file) is { } contentRefusal)
+                {
+                    return contentRefusal;
                 }
 
                 // Generate unique filename
@@ -175,7 +182,7 @@ namespace sigao.api.Services
         /// <summary>
         /// Comprehensive file validation with detailed error reporting
         /// </summary>
-        private FileStorageResult ValidateFileForStorage(IFormFile file)
+        private FileStorageResult ValidateFileForStorage(IFormFile? file)
         {
             if (file == null)
             {
@@ -247,15 +254,15 @@ namespace sigao.api.Services
         /// <summary>
         /// Formats file size in human-readable format
         /// </summary>
-        private string FormatFileSize(long bytes)
+        private static string FormatFileSize(long bytes)
         {
-            string[] sizes = { "B", "KB", "MB", "GB" };
+            string[] sizes = ["B", "KB", "MB", "GB"];
             double len = bytes;
             int order = 0;
             while (len >= 1024 && order < sizes.Length - 1)
             {
                 order++;
-                len = len / 1024;
+                len /= 1024;
             }
             return $"{len:0.##} {sizes[order]}";
         }
@@ -309,7 +316,7 @@ namespace sigao.api.Services
 
             // Convert URL to file system path
             // Remove the "/uploads/documents" prefix and convert to file system path
-            var relativePath = urlOrPath.Substring("/uploads/documents".Length).TrimStart('/');
+            var relativePath = urlOrPath["/uploads/documents".Length..].TrimStart('/');
             var filePath = Path.Combine(_options.StoragePath, relativePath);
 
             return filePath;
@@ -341,7 +348,56 @@ namespace sigao.api.Services
 
         /// <summary>Refusals caused by the file itself (the caller answers 400 / 413, not 500).</summary>
         public static bool IsFileRefusal(string? errorCode) => errorCode is "NULL_FILE" or "EMPTY_FILE" or "MISSING_FILENAME"
-            or "INVALID_FILENAME_CHARACTERS" or "INVALID_FILE_TYPE" or "FILE_TOO_LARGE";
+            or "INVALID_FILENAME_CHARACTERS" or "INVALID_FILE_TYPE" or "FILE_TOO_LARGE" or "INVALID_FILE_CONTENT" or "MALWARE_DETECTED";
+
+        /// <summary>
+        /// The content must be what the extension says (FileSignatures), and, when virus scanning is on, the
+        /// antivirus must find nothing (IMalwareScanner). Null when the file passes, else the refusal. Runs before
+        /// anything is written to disk (security audit 2026-11-14).
+        /// </summary>
+        private async Task<FileStorageResult?> ValidateContentAsync(IFormFile file)
+        {
+            var extension = Path.GetExtension(file.FileName);
+            var scanning = _scanner?.Enabled == true;
+            // the size is already capped (MaxFileSize): the whole file is read only when it is scanned
+            var bytes = new byte[scanning ? file.Length : Math.Min(file.Length, Utilities.FileSignatures.HeadLength)];
+            await using (var stream = file.OpenReadStream())
+            {
+                await stream.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false);
+            }
+
+            if (!Utilities.FileSignatures.Matches(extension, bytes.AsSpan(0, (int)Math.Min(bytes.Length, Utilities.FileSignatures.HeadLength))))
+            {
+                _logger.LogWarning("Upload {FileName} refused: its content is not a {Extension} file", file.FileName, extension);
+                return new FileStorageResult
+                {
+                    Success = false,
+                    ErrorMessage = $"Le contenu du fichier « {file.FileName} » ne correspond pas à son extension ({extension}). Enregistrez-le à nouveau dans ce format, puis réessayez.",
+                    ErrorCode = "INVALID_FILE_CONTENT"
+                };
+            }
+
+            switch (scanning ? _scanner!.Scan(bytes, file.FileName) : MalwareScanResult.NotScanned)
+            {
+                case MalwareScanResult.Detected:
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.MalwareDetected, "Upload {FileName} refused: the antivirus reported a threat", file.FileName);
+                    return new FileStorageResult
+                    {
+                        Success = false,
+                        ErrorMessage = $"L'antivirus a détecté une menace dans « {file.FileName} » : le fichier n'a pas été enregistré.",
+                        ErrorCode = "MALWARE_DETECTED"
+                    };
+                case MalwareScanResult.Unavailable:
+                    return new FileStorageResult
+                    {
+                        Success = false,
+                        ErrorMessage = "L'analyse antivirus est indisponible : le fichier n'a pas été enregistré. Réessayez plus tard.",
+                        ErrorCode = "VIRUS_SCAN_UNAVAILABLE"
+                    };
+                default:
+                    return null;
+            }
+        }
 
         public bool IsValidFileType(string contentType)
         {
@@ -528,10 +584,10 @@ namespace sigao.api.Services
                 // Check for common executable signatures
                 var executableSignatures = new byte[][]
                 {
-                    new byte[] { 0x4D, 0x5A }, // PE executable (MZ)
-                    new byte[] { 0x7F, 0x45, 0x4C, 0x46 }, // ELF executable
-                    new byte[] { 0xCA, 0xFE, 0xBA, 0xBE }, // Mach-O executable
-                    new byte[] { 0xFE, 0xED, 0xFA, 0xCE }, // Mach-O executable (reverse)
+                    [0x4D, 0x5A], // PE executable (MZ)
+                    [0x7F, 0x45, 0x4C, 0x46], // ELF executable
+                    [0xCA, 0xFE, 0xBA, 0xBE], // Mach-O executable
+                    [0xFE, 0xED, 0xFA, 0xCE], // Mach-O executable (reverse)
                 };
 
                 foreach (var signature in executableSignatures)

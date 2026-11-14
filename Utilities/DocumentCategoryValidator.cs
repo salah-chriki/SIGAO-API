@@ -21,7 +21,7 @@ namespace sigao.api.Utilities
             var normalized = categoryString.Trim();
 
             // Handle case where client sends JSON array string instead of plain string
-            if (normalized.StartsWith("[") && normalized.EndsWith("]"))
+            if (normalized.StartsWith('[') && normalized.EndsWith(']'))
             {
                 try
                 {
@@ -47,7 +47,7 @@ namespace sigao.api.Utilities
             if (!int.TryParse(normalized, out _) && Enum.TryParse<DocumentCategory>(normalized, true, out category))
             {
                 // Double-check that the parsed value is actually defined in the enum
-                if (Enum.IsDefined(typeof(DocumentCategory), category))
+                if (Enum.IsDefined(category))
                 {
                     return true;
                 }
@@ -97,7 +97,7 @@ namespace sigao.api.Utilities
         /// <returns>True if all categories are valid</returns>
         public static bool ValidateCategoryArray(string[]? categories, out List<string> validationErrors)
         {
-            validationErrors = new List<string>();
+            validationErrors = [];
 
             if (categories == null || categories.Length == 0)
             {

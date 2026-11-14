@@ -8,7 +8,7 @@ namespace sigao.api.DTOs
         /// <summary>
         /// List of documents matching the search criteria
         /// </summary>
-        public IEnumerable<DocumentDto> Documents { get; set; } = new List<DocumentDto>();
+        public IEnumerable<DocumentDto> Documents { get; set; } = [];
 
         /// <summary>
         /// Pagination information

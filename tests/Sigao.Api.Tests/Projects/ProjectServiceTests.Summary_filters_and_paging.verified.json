@@ -333,7 +333,11 @@
       "projectMaster": {
         "id": "pm-2",
         "title": "Programme eau 2026"
-      }
+      },
+      "waitingOn": [
+        "ST"
+      ],
+      "lastActivityAt": "<now>"
     },
     {
       "id": "id_2",
@@ -363,7 +367,11 @@
       "projectMaster": {
         "id": "pm-1",
         "title": "Programme froid 2026"
-      }
+      },
+      "waitingOn": [
+        "SM"
+      ],
+      "lastActivityAt": "<now>"
     },
     {
       "id": "id_3",
@@ -393,7 +401,11 @@
       "projectMaster": {
         "id": "pm-2",
         "title": "Programme eau 2026"
-      }
+      },
+      "waitingOn": [
+        "ST"
+      ],
+      "lastActivityAt": "<now>"
     }
   ],
   "facets include dir-c, TENDERING, pm-2": [

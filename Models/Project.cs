@@ -16,6 +16,6 @@ namespace sigao.api.Models
 
         public Dao? Dao { get; set; }
 
-        public List<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
+        public List<ProjectHistory> History { get; set; } = [];
     }
 }

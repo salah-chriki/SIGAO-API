@@ -17,8 +17,8 @@ public class ProjectServiceTests(ApiFixture fixture)
     private async Task<string> InDirectionC(string name, string initiator = Seed.St, string master = Seed.ProjectMaster, Action<JsonObject>? change = null,
         string direction = Seed.DirectionC, string division = Seed.DivisionC)
     {
-        var st = fixture.Factory.ClientFor(Seed.St);
-        var id = await ProjectApi.Create(st, name, initiator, direction, division, master);
+        // filed by an Admin for the initiator: the direction and master do not match, which only an Admin may do (A14-09)
+        var id = await ProjectApi.Create(fixture.Factory.ClientFor(Seed.Admin), name, initiator, direction, division, master);
         if (change != null) await ProjectApi.Patch(fixture.Factory.ClientFor(Seed.Admin), id, change);
         return id;
     }
@@ -132,11 +132,12 @@ public class ProjectServiceTests(ApiFixture fixture)
         for (var i = 0; i < stages.Length; i++)
         {
             // initiated by a user of D, in D (the overview groups by the initiator's division)
-            var id = await ProjectApi.Create(st, $"Overview {i}", Seed.StD, Seed.DirectionD, Seed.DivisionD);
+            // filed by an Admin for that user (pm-1 is in direction A: only an Admin may place it in D, A14-09)
+            var id = await ProjectApi.Create(admin, $"Overview {i}", Seed.StD, Seed.DirectionD, Seed.DivisionD);
             await ProjectApi.Patch(admin, id, p => p["dao"]!["stage"] = stages[i]);
         }
         // and one in D initiated from A, which the overview does not count
-        await ProjectApi.Create(st, "Overview initiated elsewhere", Seed.St, Seed.DirectionD, Seed.DivisionD);
+        await ProjectApi.Create(admin, "Overview initiated elsewhere", Seed.St, Seed.DirectionD, Seed.DivisionD);
         var snap = new Snapshot();
         var result = new JsonObject();
         foreach (var query in new[] { "directionId=dir-d&divisionId=div-d", "directionId=dir-d&divisionId=div-a", "directionId=dir-d", "divisionId=div-d", "", "directionId=&divisionId=" })

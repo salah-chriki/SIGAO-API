@@ -48,18 +48,18 @@ namespace sigao.api.Utilities
         /// <summary>Up to this many days late is a warning, beyond it critical (project-timeline.ts SLIGHT_DELAY_DAYS).</summary>
         public const int SlightDelayDays = 7;
 
-        public static readonly string[] OutOfWorkflowStages = { "EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED" };
+        public static readonly string[] OutOfWorkflowStages = ["EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED"];
         private static readonly string[] PreparationStages = DaoFollowUp.PhaseStages[DaoFollowUp.PhasePreparation];
         /// <summary>Stages whose validator must have read the required pieces before moving the DAO on (DossierPolicy).</summary>
-        public static readonly string[] ReadingStages = { "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB" };
+        public static readonly string[] ReadingStages = ["VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB"];
         /// <summary>The roles that see every dossier's alerts without acting on them.</summary>
-        public static readonly string[] SupervisionRoles = { "Admin", "Consultant" };
+        public static readonly string[] SupervisionRoles = ["Admin", "Consultant"];
         /// <summary>The roles that can give a user access to a direction or division.</summary>
-        public static readonly string[] AccessManagers = { "Admin", "FunctionalAdmin" };
+        public static readonly string[] AccessManagers = ["Admin", "FunctionalAdmin"];
 
         /// <summary>The history actions that mark a market's milestones (milestone-utils.ts MARKET_MILESTONE_ACTION_MAP).</summary>
         public static readonly string[] MarketMilestoneActions =
-            { "MARKET_APPROVED_SM", "MARKET_VISA_SM", "APPROVAL_NOTIFIED_PROVIDER", "MARKET_HANDOVER_CONFIRMED", "SERVICE_ORDER_ISSUED" };
+            ["MARKET_APPROVED_SM", "MARKET_VISA_SM", "APPROVAL_NOTIFIED_PROVIDER", "MARKET_HANDOVER_CONFIRMED", "SERVICE_ORDER_ISSUED"];
 
         public sealed record MarketEvent(string MarketId, string Action, DateTime Date);
 
@@ -69,7 +69,7 @@ namespace sigao.api.Utilities
             /// <summary>Categories of the DAO's documents; null when the dossier rules (v2) are off.</summary>
             public IReadOnlySet<DocumentCategory>? Documents { get; init; }
             /// <summary>The project's market milestone events, newest first.</summary>
-            public IReadOnlyList<MarketEvent> MarketEvents { get; init; } = Array.Empty<MarketEvent>();
+            public IReadOnlyList<MarketEvent> MarketEvents { get; init; } = [];
             /// <summary>Per market: its lots' awarded amounts, or estimates where nothing is awarded (milestone-utils getMarketBudget).</summary>
             public IReadOnlyDictionary<string, decimal> MarketBudgets { get; init; } = new Dictionary<string, decimal>();
             /// <summary>Roles that no active user with access to the dossier holds; null when not computed.</summary>
@@ -164,17 +164,17 @@ namespace sigao.api.Utilities
         public static IReadOnlyList<Track> Schedule(Input input, DateTime today)
         {
             var p = input.Project;
-            if (LaunchDate(p) is not { } launch) return Array.Empty<Track>();
+            if (LaunchDate(p) is not { } launch) return [];
 
             // timeline-logic.ts calculateTimelineDates
             var opening = launch.AddDays(p.Dao.EstimatedBudget < 8_700_000m ? 21 : 40);
             var completion = opening.AddDays(20);
             DateTime? Ao(string action) => p.History.FirstOrDefault(h => h.Action.Contains(action)) is { } h ? EventDay(h.ActionDate, h.Timestamp) : null;
-            var (ao, aoDelay) = Process(new (string, DateTime?, DateTime?)[]
-            {
+            var (ao, aoDelay) = Process(
+            [
                 ("Ouverture des plis", opening, Ao("BIDDING_CLOSED_OPENING_PLIS")),
                 ("Achèvement (jugement définitif)", completion, Ao("DEFINITIVE_JUDGEMENT")),
-            }, 0, today);
+            ], 0, today);
 
             var tracks = new List<Track> { new(null, "Appel d’offres", ao) };
             var index = 0;
@@ -188,14 +188,14 @@ namespace sigao.api.Utilities
                 var start = registration.AddDays(10);
                 DateTime? At(string action) =>
                     input.MarketEvents.FirstOrDefault(e => e.MarketId == market.Id && e.Action.Contains(action))?.Date;
-                var (items, _) = Process(new (string, DateTime?, DateTime?)[]
-                {
+                var (items, _) = Process(
+                [
                     ("Approbation", approval, At("MARKET_APPROVED_SM")),
                     ("Visa", visa, At("MARKET_VISA_SM")),
                     ("Notification de l’approbation", notification, At("APPROVAL_NOTIFIED_PROVIDER")),
                     ("Enregistrement du marché", registration, At("MARKET_HANDOVER_CONFIRMED")),
                     ("Commencement des travaux", start, At("SERVICE_ORDER_ISSUED")),
-                }, aoDelay, today);
+                ], aoDelay, today);
                 tracks.Add(new(market.Id, $"Marché {market.Reference ?? $"n° {index} (référence à venir)"}", items));
             }
             return tracks;
@@ -214,21 +214,21 @@ namespace sigao.api.Utilities
             var daoHref = $"/dao/{p.Id}";
             AlertDto New(string type, string category, string severity, string key, string message, IEnumerable<string> roles,
                 string href, string actionLabel) => new()
-            {
-                Id = $"{type}:{p.Id}{key}",
-                Type = type,
-                Category = category,
-                Severity = severity,
-                ProjectId = p.Id,
-                Reference = p.Dao.Reference,
-                Title = string.IsNullOrWhiteSpace(p.Dao.Title) ? (string.IsNullOrWhiteSpace(p.Name) ? "Sans titre" : p.Name) : p.Dao.Title,
-                Stage = p.Stage,
-                DirectionId = p.DirectionId,
-                Message = message,
-                ActorRoles = roles.Distinct().ToList(),
-                Href = href,
-                ActionLabel = actionLabel,
-            };
+                {
+                    Id = $"{type}:{p.Id}{key}",
+                    Type = type,
+                    Category = category,
+                    Severity = severity,
+                    ProjectId = p.Id,
+                    Reference = p.Dao.Reference,
+                    Title = string.IsNullOrWhiteSpace(p.Dao.Title) ? (string.IsNullOrWhiteSpace(p.Name) ? "Sans titre" : p.Name) : p.Dao.Title,
+                    Stage = p.Stage,
+                    DirectionId = p.DirectionId,
+                    Message = message,
+                    ActorRoles = roles.Distinct().ToList(),
+                    Href = href,
+                    ActionLabel = actionLabel,
+                };
 
             var sbReserve = p.Stage == "READY_FOR_PUBLICATION" && SbReserve(p.History);
             var actions = DaoFollowUp.PendingActions(p.Stage, p.Markets, p.Dao.Revisions.Count > 0, sbReserve);
@@ -244,7 +244,7 @@ namespace sigao.api.Utilities
                     : waiting >= LongWaitDays || action.Kind == "correction" || (sbReserve && action.Role == "SM") ? Severities.Warning
                     : Severities.Info;
                 var alert = New(draft ? Types.DraftPending : Types.ActionPending, Categories.Action, severity, $":{action.Role}",
-                    action.Action, new[] { action.Role }, daoHref, action.Kind == "correction" ? "Corriger le DAO" : "Traiter le dossier");
+                    action.Action, [action.Role], daoHref, action.Kind == "correction" ? "Corriger le DAO" : "Traiter le dossier");
                 alert.Detail = action.Note;
                 alert.Days = waiting;
                 alert.Since = since;
@@ -288,8 +288,8 @@ namespace sigao.api.Utilities
                     if (open.Count == 0) continue;
                     var next = open[0];
                     var roles = market == null
-                        ? (waited.Count > 0 ? waited : new List<string> { "SM" })
-                        : DaoFollowUp.PendingActions("CONTRACTING", new[] { market }, false, false).Select(a => a.Role).DefaultIfEmpty("SM").ToList();
+                        ? (waited.Count > 0 ? waited : ["SM"])
+                        : DaoFollowUp.PendingActions("CONTRACTING", [market], false, false).Select(a => a.Role).DefaultIfEmpty("SM").ToList();
                     var href = $"{daoHref}?tab=echeancier";
                     var key = $":{track.MarketId ?? "ao"}";
                     if (next.Status == "overdue")
@@ -347,7 +347,7 @@ namespace sigao.api.Utilities
                 {
                     if (p.Stage != stage || documents.Contains(category)) return;
                     var alert = New(Types.DocumentExpected, Categories.Document, Severities.Info, $":{category}", message,
-                        new[] { "SM" }, dossierHref, actionLabel);
+                        ["SM"], dossierHref, actionLabel);
                     alert.Detail = detail;
                     alerts.Add(alert);
                 }
@@ -361,7 +361,7 @@ namespace sigao.api.Utilities
             if (p.Stage == "CONTRACTING" && p.Markets.Count == 0)
             {
                 var alert = New(Types.ContractingWithoutMarket, Categories.Workflow, Severities.Warning, "",
-                    "Contractualisation sans marché", new[] { "SM" }, daoHref, "Ouvrir le dossier");
+                    "Contractualisation sans marché", ["SM"], daoHref, "Ouvrir le dossier");
                 alert.Detail = "Aucun marché n’est rattaché au dossier : personne ne peut signer ni approuver.";
                 alerts.Add(alert);
             }
@@ -412,7 +412,7 @@ namespace sigao.api.Utilities
             DirectionId = p.DirectionId,
             Message = unread.Count == 1 ? "1 pièce à lire avant de valider" : $"{unread.Count} pièces à lire avant de valider",
             Detail = FewNames(unread),
-            ActorRoles = new List<string> { role },
+            ActorRoles = [role],
             Href = $"/dao/{p.Id}?tab=dossier",
             ActionLabel = "Lire les pièces",
         };
@@ -459,13 +459,12 @@ namespace sigao.api.Utilities
                 if (alert.Type == Types.NoActor && mine) { alert.Href = "/users"; alert.ActionLabel = "Gérer les accès"; }
                 visible.Add(alert);
             }
-            return visible
+            return [.. visible
                 .OrderBy(a => Rank(a.Severity))
                 .ThenByDescending(a => a.ForMe)
                 .ThenBy(a => CategoryRank(a.Category))
                 .ThenByDescending(a => a.Category == Categories.Deadline ? -(a.Days ?? 0) : a.Days ?? 0)
-                .ThenBy(a => a.Reference ?? a.Title, StringComparer.Ordinal)
-                .ToList();
+                .ThenBy(a => a.Reference ?? a.Title, StringComparer.Ordinal)];
         }
     }
 }

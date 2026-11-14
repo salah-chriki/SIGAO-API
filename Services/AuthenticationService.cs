@@ -1,7 +1,9 @@
+using sigao.api.Logging;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using System.Security.Cryptography;
+using sigao.api.Models;
 
 namespace sigao.api.Services
 {
@@ -12,13 +14,12 @@ namespace sigao.api.Services
         private readonly IJwtService _jwtService;
         private readonly ILogger<AuthenticationService> _logger;
         private readonly IConfiguration _configuration;
-        private readonly IEmailService _emailService;
+        private readonly IPasswordResetMailer _resetMail;
 
         // Configuration values for rate limiting and lockout
         private readonly int _maxFailedAttempts;
         private readonly int _lockoutDurationMinutes;
         private readonly int _passwordExpirationDays;
-        private readonly int _passwordExpirationWarningDays;
 
         public AuthenticationService(
             IUserRepository userRepository,
@@ -26,7 +27,7 @@ namespace sigao.api.Services
             IJwtService jwtService,
             ILogger<AuthenticationService> logger,
             IConfiguration configuration,
-            IEmailService emailService
+            IPasswordResetMailer resetMail
         )
         {
             _userRepository = userRepository;
@@ -34,7 +35,7 @@ namespace sigao.api.Services
             _jwtService = jwtService;
             _logger = logger;
             _configuration = configuration;
-            _emailService = emailService;
+            _resetMail = resetMail;
 
             // Load configuration values with defaults
             _maxFailedAttempts = _configuration.GetValue<int>(
@@ -49,15 +50,11 @@ namespace sigao.api.Services
                 "Authentication:PasswordExpirationDays",
                 90
             );
-            _passwordExpirationWarningDays = _configuration.GetValue<int>(
-                "Authentication:PasswordExpirationWarningDays",
-                7
-            );
         }
 
         public async Task<AuthenticationResponse> AuthenticateAsync(AuthenticationRequest request)
         {
-            _logger.LogInformation("Authentication attempt for email: {Email}", request.Email);
+            _logger.LogDebug("Authentication attempt for email: {Email}", request.Email);
 
             try
             {
@@ -65,55 +62,57 @@ namespace sigao.api.Services
                 var user = await _userRepository.GetByEmailWithDetailsAsync(request.Email);
                 if (user == null)
                 {
-                    _logger.LogWarning(
+                    // Same bcrypt work as a real account, so the answer time does not tell which e-mails exist
+                    _passwordService.VerifyPassword(request.Password ?? string.Empty, TimingEqualizerHash);
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.LoginFailed,
                         "Authentication failed: User not found for email {Email}",
                         request.Email
                     );
-                    throw new UnauthorizedAccessException("Invalid email or password");
+                    throw new UnauthorizedAccessException(InvalidCredentials);
                 }
 
-                // Check if user is active
-                if (!user.IsActive)
-                {
-                    _logger.LogWarning(
-                        "Authentication failed: User account is inactive for email {Email}",
-                        request.Email
-                    );
-                    throw new UnauthorizedAccessException("User account is inactive");
-                }
-
-                // Check if account is locked
+                // A locked account answers like a wrong password, without checking the password: a distinct message
+                // told anyone which e-mails have an account, and checking the password here would turn the lockout
+                // into an oracle for it. Its holder learns about the lock from the 15-minute wait or the administrator.
                 if (IsAccountLocked(user))
                 {
-                    _logger.LogWarning(
-                        "Authentication failed: Account is locked for email {Email}",
-                        request.Email
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.LoginFailed,
+                        "Authentication failed: Account is locked for email {Email} (user {UserId})",
+                        request.Email, user.Id
                     );
-                    throw new UnauthorizedAccessException(
-                        "Account is temporarily locked due to multiple failed login attempts"
-                    );
+                    throw new UnauthorizedAccessException(InvalidCredentials);
                 }
 
                 // Verify password
                 if (!_passwordService.VerifyPassword(request.Password, user.PasswordHash))
                 {
-                    _logger.LogWarning(
-                        "Authentication failed: Invalid password for email {Email}",
-                        request.Email
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.LoginFailed,
+                        "Authentication failed: Invalid password for email {Email} (user {UserId})",
+                        request.Email, user.Id
                     );
 
                     // Increment failed login attempts
                     await IncrementFailedLoginAttemptsAsync(user);
 
-                    throw new UnauthorizedAccessException("Invalid email or password");
+                    throw new UnauthorizedAccessException(InvalidCredentials);
+                }
+
+                // Deactivation is only revealed to someone who proved they hold the password
+                if (!user.IsActive)
+                {
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.LoginFailed,
+                        "Authentication failed: User account is inactive for email {Email} (user {UserId})",
+                        request.Email, user.Id
+                    );
+                    throw new UnauthorizedAccessException("User account is inactive");
                 }
 
                 // Check if password has expired
                 if (IsPasswordExpired(user))
                 {
                     _logger.LogWarning(
-                        "Authentication failed: Password expired for user {Email}",
-                        request.Email
+                        "Password expired for user {Email} (user {UserId}): a password change is forced at sign-in",
+                        request.Email, user.Id
                     );
                     // Set force password change flag
                     user.ForcePasswordChange = true;
@@ -141,9 +140,9 @@ namespace sigao.api.Services
                 var ExpirationHours = _configuration.GetValue<int>("Jwt:ExpirationHours", 24);
                 var expiresAt = DateTime.UtcNow.AddHours(ExpirationHours);
 
-                _logger.LogInformation(
-                    "Authentication successful for email: {Email}",
-                    request.Email
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.LoginSucceeded,
+                    "Authentication successful for email: {Email} (user {UserId})",
+                    request.Email, user.Id
                 );
 
                 return new AuthenticationResponse
@@ -222,16 +221,16 @@ namespace sigao.api.Services
                 var user = await _userRepository.GetByIdAsync(userId);
                 if (user != null)
                 {
-                    _logger.LogInformation("User {UserId} logged out successfully", userId);
+                    // Every token issued so far stops working (Program.cs OnTokenValidated): a copied token dies
+                    // with the session. Sign-out ends the user's sessions on every device.
+                    RevokeSessions(user);
+                    await _userRepository.UpdateAsync(user);
+                    _logger.LogDebug("User {UserId} logged out successfully", userId);
                 }
                 else
                 {
                     _logger.LogWarning("Logout attempted for non-existent user: {UserId}", userId);
                 }
-
-                // For now, this is a no-op as JWT tokens are stateless
-                // In a future implementation, we could maintain a token blacklist
-                await Task.CompletedTask;
             }
             catch (Exception ex)
             {
@@ -250,14 +249,14 @@ namespace sigao.api.Services
                 var user = await _userRepository.GetByIdAsync(userId);
                 if (user == null)
                 {
-                    _logger.LogWarning("Password change failed: User not found {UserId}", userId);
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordChangeFailed, "Password change failed: User not found {UserId}", userId);
                     return false;
                 }
 
                 // Verify current password
                 if (!_passwordService.VerifyPassword(request.CurrentPassword, user.PasswordHash))
                 {
-                    _logger.LogWarning(
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordChangeFailed,
                         "Password change failed: Invalid current password for user {UserId}",
                         userId
                     );
@@ -267,7 +266,7 @@ namespace sigao.api.Services
                 // Validate new password complexity
                 if (!_passwordService.ValidatePasswordComplexity(request.NewPassword))
                 {
-                    _logger.LogWarning(
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordChangeFailed,
                         "Password change failed: New password does not meet complexity requirements for user {UserId}",
                         userId
                     );
@@ -279,7 +278,7 @@ namespace sigao.api.Services
                 // Check if new password is the same as current password
                 if (_passwordService.VerifyPassword(request.NewPassword, user.PasswordHash))
                 {
-                    _logger.LogWarning(
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordChangeFailed,
                         "Password change failed: New password is the same as current password for user {UserId}",
                         userId
                     );
@@ -296,10 +295,11 @@ namespace sigao.api.Services
                 user.UpdatedAt = DateTime.UtcNow;
                 user.PasswordLastChangedAt = DateTime.UtcNow;
                 user.ForcePasswordChange = false; // Reset force password change flag
+                RevokeSessions(user); // the client signs in again with the new password
 
                 await _userRepository.UpdateAsync(user);
 
-                _logger.LogInformation("Password changed successfully for user: {UserId}", userId);
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.PasswordChanged, "Password changed successfully for user: {UserId}", userId);
                 return true;
             }
             catch (ArgumentException)
@@ -354,7 +354,7 @@ namespace sigao.api.Services
                     FullName = request.FullName,
                     Email = request.Email,
                     PasswordHash = passwordHash,
-                    Role = request.Role,
+                    Role = UserRoles.Require(request.Role),
                     DivisionId = request.DivisionId,
                     IsActive = true,
                     FailedLoginAttempts = 0,
@@ -402,14 +402,14 @@ namespace sigao.api.Services
                 var user = await _userRepository.GetByIdAsync(userId);
                 if (user == null)
                 {
-                    _logger.LogWarning("Password reset failed: User not found {UserId}", userId);
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetFailed, "Password reset failed: User not found {UserId}", userId);
                     return false;
                 }
 
                 // Validate new password complexity
                 if (!_passwordService.ValidatePasswordComplexity(newPassword))
                 {
-                    _logger.LogWarning(
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetFailed,
                         "Password reset failed: New password does not meet complexity requirements for user {UserId}",
                         userId
                     );
@@ -421,7 +421,7 @@ namespace sigao.api.Services
                 // Check if new password is the same as current password
                 if (_passwordService.VerifyPassword(newPassword, user.PasswordHash))
                 {
-                    _logger.LogWarning(
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetFailed,
                         "Password reset failed: New password is the same as current password for user {UserId}",
                         userId
                     );
@@ -443,10 +443,11 @@ namespace sigao.api.Services
                 // Clear any existing password reset token
                 user.PasswordResetToken = null;
                 user.PasswordResetTokenExpiry = null;
+                RevokeSessions(user); // whoever held the old password is signed out
 
                 await _userRepository.UpdateAsync(user);
 
-                _logger.LogInformation("Password reset successfully for user: {UserId}", userId);
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.PasswordResetCompleted, "Password reset successfully for user: {UserId}", userId);
                 return true;
             }
             catch (ArgumentException)
@@ -475,14 +476,23 @@ namespace sigao.api.Services
                 if (user == null)
                 {
                     // We don't reveal if the email exists or not for security reasons
-                    _logger.LogInformation("Password reset requested for non-existent email: {Email}", email);
+                    _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.PasswordResetRequested, "Password reset requested for non-existent email: {Email}", email);
                     return;
                 }
 
                 // Check if user is active
                 if (!user.IsActive)
                 {
-                    _logger.LogWarning("Password reset requested for inactive user: {Email}", email);
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetRequested, "Password reset requested for inactive user: {Email}", email);
+                    return;
+                }
+
+                // One e-mail a minute per address, whoever asks and from wherever: the per-IP rate limit can be
+                // dodged by changing IP (or the forwarded header), and each request mails the account's owner
+                if (user.PasswordResetTokenExpiry is { } pending && pending - ResetTokenLifetime > DateTime.UtcNow - ResetRequestInterval)
+                {
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetRequested,
+                        "Password reset for {Email} not re-sent: one was sent less than a minute ago", email);
                     return;
                 }
 
@@ -490,7 +500,7 @@ namespace sigao.api.Services
                 var resetToken = GenerateSecureToken();
 
                 // Set token expiration (1 hour from now)
-                var tokenExpiry = DateTime.UtcNow.AddHours(1);
+                var tokenExpiry = DateTime.UtcNow.Add(ResetTokenLifetime);
 
                 // Update user with reset token; only its hash is stored, the e-mail carries the token (audit SEC-01)
                 user.PasswordResetToken = HashResetToken(resetToken);
@@ -499,10 +509,11 @@ namespace sigao.api.Services
 
                 await _userRepository.UpdateAsync(user);
 
-                // Send email with reset token
-                await _emailService.SendPasswordResetEmailAsync(email, resetToken);
+                // Sent by a background worker once this request has answered: waiting for the mail server made an
+                // existing address answer slower than an unknown one (PasswordResetMailer)
+                _resetMail.Enqueue(email, resetToken);
 
-                _logger.LogInformation("Password reset token generated and sent to email: {Email}", email);
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.PasswordResetRequested, "Password reset token generated and queued for email: {Email}", email);
             }
             catch (Exception ex)
             {
@@ -524,7 +535,7 @@ namespace sigao.api.Services
                 // Validate new password complexity
                 if (!_passwordService.ValidatePasswordComplexity(newPassword))
                 {
-                    _logger.LogWarning("Password reset failed: New password does not meet complexity requirements");
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetFailed, "Password reset failed: New password does not meet complexity requirements");
                     throw new ArgumentException("New password does not meet complexity requirements");
                 }
 
@@ -534,21 +545,21 @@ namespace sigao.api.Services
 
                 if (targetUser == null)
                 {
-                    _logger.LogWarning("Password reset failed: Invalid or expired token");
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetFailed, "Password reset failed: Invalid or expired token");
                     return false;
                 }
 
                 // Check if token has expired
                 if (!targetUser.PasswordResetTokenExpiry.HasValue || targetUser.PasswordResetTokenExpiry < DateTime.UtcNow)
                 {
-                    _logger.LogWarning("Password reset failed: Token has expired");
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetFailed, "Password reset failed: Token has expired");
                     return false;
                 }
 
                 // Check if new password is the same as current password
                 if (_passwordService.VerifyPassword(newPassword, targetUser.PasswordHash))
                 {
-                    _logger.LogWarning("Password reset failed: New password is the same as current password for user {UserId}", targetUser.Id);
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordResetFailed, "Password reset failed: New password is the same as current password for user {UserId}", targetUser.Id);
                     throw new ArgumentException("New password must be different from current password");
                 }
 
@@ -565,10 +576,11 @@ namespace sigao.api.Services
                 // Clear the reset token
                 targetUser.PasswordResetToken = null;
                 targetUser.PasswordResetTokenExpiry = null;
+                RevokeSessions(targetUser); // whoever held the old password is signed out
 
                 await _userRepository.UpdateAsync(targetUser);
 
-                _logger.LogInformation("Password reset successfully for user: {UserId}", targetUser.Id);
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.PasswordResetCompleted, "Password reset successfully for user: {UserId}", targetUser.Id);
                 return true;
             }
             catch (ArgumentException)
@@ -584,7 +596,24 @@ namespace sigao.api.Services
 
         #region Private Helper Methods
 
-        private string GenerateSecureToken()
+        private const string InvalidCredentials = "Invalid email or password";
+        private static readonly TimeSpan ResetTokenLifetime = TimeSpan.FromHours(1);
+        private static readonly TimeSpan ResetRequestInterval = TimeSpan.FromMinutes(1);
+
+        // A bcrypt hash of a random string, at the work factor PasswordService uses: verifying against it costs what
+        // verifying a real account costs
+        private static readonly string TimingEqualizerHash =
+            BCrypt.Net.BCrypt.HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(16)), 12);
+
+        /// <summary>Tokens issued before now stop being accepted (see User.SessionsValidFrom).</summary>
+        public static void RevokeSessions(User user)
+        {
+            // whole milliseconds, the precision of the token's issue-time claim
+            var now = DateTime.UtcNow;
+            user.SessionsValidFrom = new DateTime(now.Ticks - (now.Ticks % TimeSpan.TicksPerMillisecond), DateTimeKind.Utc);
+        }
+
+        private static string GenerateSecureToken()
         {
             // Generate a cryptographically secure random token
             var tokenBytes = new byte[32];
@@ -598,7 +627,7 @@ namespace sigao.api.Services
         private static string HashResetToken(string token) =>
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
 
-        private bool IsAccountLocked(User user)
+        private static bool IsAccountLocked(User user)
         {
             // Check if account is locked and if the lockout period has expired
             if (user.LockedUntil.HasValue && user.LockedUntil > DateTime.UtcNow)
@@ -624,7 +653,7 @@ namespace sigao.api.Services
             if (user.FailedLoginAttempts >= _maxFailedAttempts)
             {
                 user.LockedUntil = DateTime.UtcNow.AddMinutes(_lockoutDurationMinutes);
-                _logger.LogWarning(
+                _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.AccountLocked,
                     "Account locked for user {UserId} after {FailedAttempts} failed attempts. Lockout until {LockedUntil}",
                     user.Id,
                     user.FailedLoginAttempts,

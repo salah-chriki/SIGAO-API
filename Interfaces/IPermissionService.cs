@@ -60,7 +60,7 @@ namespace sigao.api.Interfaces
         /// </summary>
         /// <param name="documentId">The document ID to validate</param>
         /// <param name="userId">The user ID requesting access</param>
-        /// <exception cref="DocumentOwnershipException">Thrown when permission is denied</exception>
+        /// <exception cref="sigao.api.Exceptions.DocumentOwnershipException">Thrown when permission is denied</exception>
         Task ValidateModifyPermissionAsync(string documentId, string userId);
 
         /// <summary>
@@ -68,7 +68,7 @@ namespace sigao.api.Interfaces
         /// </summary>
         /// <param name="documentId">The document ID to validate</param>
         /// <param name="userId">The user ID requesting access</param>
-        /// <exception cref="DocumentOwnershipException">Thrown when permission is denied</exception>
+        /// <exception cref="sigao.api.Exceptions.DocumentOwnershipException">Thrown when permission is denied</exception>
         Task ValidateDeletePermissionAsync(string documentId, string userId);
     }
 }

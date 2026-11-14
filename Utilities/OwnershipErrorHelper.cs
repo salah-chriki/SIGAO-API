@@ -1,5 +1,6 @@
 using sigao.api.DTOs;
 using sigao.api.Exceptions;
+using sigao.api.Logging;
 
 namespace sigao.api.Utilities
 {
@@ -64,15 +65,14 @@ namespace sigao.api.Utilities
         /// <param name="httpContext">The HTTP context for request details</param>
         public static void LogOwnershipViolation(Microsoft.Extensions.Logging.ILogger logger, DocumentOwnershipException ex, HttpContext httpContext)
         {
-            logger.LogWarning("SECURITY: Document ownership validation failed. " +
-                "User {UserId} attempted {Operation} on document {DocumentId} " +
-                "from IP {RemoteIpAddress} with User-Agent {UserAgent}. " +
-                "Error: {ErrorCode} - {Message}",
+            logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.OwnershipViolation,
+                "Document ownership validation failed: user {UserId} attempted {Operation} on document {DocumentId} " +
+                "from IP {ClientIp} with User-Agent {UserAgent}. Error: {ErrorCode} - {ErrorMessage}",
                 ex.UserId,
                 ex.Operation,
                 ex.DocumentId,
                 httpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown",
-                httpContext.Request.Headers["User-Agent"].ToString(),
+                httpContext.Request.Headers.UserAgent.ToString(),
                 ex.ErrorCode,
                 ex.Message);
         }

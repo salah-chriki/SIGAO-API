@@ -11,14 +11,14 @@ namespace sigao.api.DTOs
         public string Stage { get; set; } = string.Empty;
         public string DirectionId { get; set; } = string.Empty;
         public PendingActionDaoDto Dao { get; set; } = new();
-        public List<DashboardHistoryDto> History { get; set; } = new();
-        public List<DashboardMarketDto> Markets { get; set; } = new();
+        public List<DashboardHistoryDto> History { get; set; } = [];
+        public List<DashboardMarketDto> Markets { get; set; } = [];
     }
 
     public class PendingActionDaoDto
     {
         public string Title { get; set; } = string.Empty;
         public string? Reference { get; set; }
-        public List<DashboardIdDto> Revisions { get; set; } = new();
+        public List<DashboardIdDto> Revisions { get; set; } = [];
     }
 }

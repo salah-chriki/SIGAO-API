@@ -3,7 +3,7 @@ namespace sigao.api.DTOs
     // One page of a list, and how many rows match in all (GET users/page, GET projectMasters/page)
     public class PagedResultDto<T>
     {
-        public List<T> Items { get; set; } = new();
+        public List<T> Items { get; set; } = [];
         public int Total { get; set; }
     }
 

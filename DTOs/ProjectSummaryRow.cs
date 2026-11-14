@@ -23,7 +23,7 @@ namespace sigao.api.DTOs
         public string? DaoStage { get; set; }
         public string? DaoReference { get; set; }
         public DateTime? DaoExpectedLaunchDate { get; set; }
-        public List<decimal> LotBudgets { get; set; } = new();
+        public List<decimal> LotBudgets { get; set; } = [];
         // Read by the /daos filters only (not sent: ProjectMapper.ToProjectSummaryDto leaves them out)
         public string? DaoNature { get; set; }
         public string? DaoPassationMode { get; set; }

@@ -16,7 +16,8 @@ namespace sigao.api.Interfaces
         Task<ProjectDto?> GetByIdAsync(string id);
         Task<ProjectDto> CreateAsync(Project project);
         Task UpdateAsync(string id, ProjectDto projectDto, string? currentUserId);
-        Task<ReferenceCheckDto> CheckReferenceAsync(string kind, string reference, string? excludeId);
+        // scopeUserId: null for Admin; the title of a DAO outside that user's scope is not given
+        Task<ReferenceCheckDto> CheckReferenceAsync(string kind, string reference, string? excludeId, string? scopeUserId);
         Task DeleteAsync(string id);
         Task<IEnumerable<ProjectDto>> GetByProjectMasterAsync(string projectMasterId);
         Task<IEnumerable<ProjectDto>> GetByInitiatorAsync(string initiatorId);
@@ -27,8 +28,12 @@ namespace sigao.api.Interfaces
         Task<ProjectSummaryFacetsDto> GetProjectsSummaryFacetsAsync(string? userId);
         Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
         Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId);
+        /// <param name="scopeUserId">null = every project (Admin); otherwise only those this user can access</param>
+        Task<List<DelayReportRowDto>> GetDelayReportRowsAsync(string? scopeUserId);
         Task<IEnumerable<DirectionDaoSummaryDto>> GetDirectionDaoSummaryAsync(string directionId);
         Task<DaoDetailSummaryDto?> GetDaoDetailSummaryAsync(string id);
+        /// <param name="directionId">The direction whose divisions are counted</param>
+        /// <param name="divisionId">The division to count, or "all"</param>
         /// <param name="scopeUserId">null = every project (Admin); otherwise only those this user can access</param>
         Task<ProcessOverviewSummaryDto> GetProcessOverviewSummaryAsync(string directionId, string divisionId, string? scopeUserId = null);
         Task<IEnumerable<ProjectHistoryDto>> GetRecentHistory(int limit = 5, string? userId = null, string? directionId = null);
