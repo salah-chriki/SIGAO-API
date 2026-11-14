@@ -46,13 +46,19 @@ namespace sigao.api.DTOs
     }
 
     // Filters of GET projectMasters/page: the search (Utilities/SearchText rules) on the title, the identifier and the
-    // description, and an exact match on direction, division and priority.
+    // description, and an exact match on direction, division, priority, nature, passation mode, PPM (yes / no) and the
+    // year of the planned launch.
     public class ProjectMasterPageQuery
     {
         public string? Search { get; set; }
         public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
         public string? Priority { get; set; }
+        public string? Nature { get; set; }
+        public string? PassationMode { get; set; }
+        // "yes" (in the PPM) or "no"
+        public string? Ppm { get; set; }
+        public string? LaunchYear { get; set; }
         public int? Page { get; set; }
         public int? PageSize { get; set; }
     }

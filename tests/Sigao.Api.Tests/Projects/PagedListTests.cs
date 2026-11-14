@@ -260,4 +260,33 @@ public class PagedListTests(ApiFixture fixture)
         Assert.True((await All(Seed.Admin, "/api/projects/recent-history?limit=100000")).Count <= 200);
         Assert.True((await All(Seed.Admin, "/api/projects/recent-history?limit=-5")).Count <= 1);
     }
+
+    [Fact]
+    public async Task ProjectMasters_nature_mode_ppm_and_launch_year_filters_match_the_row_values()
+    {
+        var all = await All(Seed.Admin, "/api/projectMasters");
+        Assert.NotEmpty(all);
+
+        async Task Check(string query, Func<JsonNode, bool> keep)
+        {
+            var expected = Ids(all.Where(keep));
+            var body = await Page(Seed.Admin, $"/api/projectMasters/page?pageSize=200&{query}");
+            Assert.Equal(expected, Ids(body["items"]!.AsArray()));
+            Assert.Equal(expected.Count, body["total"]!.GetValue<int>());
+        }
+
+        var first = all[0];
+        var nature = first["nature"]!.GetValue<string>();
+        var mode = first["passationMode"]!.GetValue<string>();
+        var year = DateTime.Parse(first["expectedLaunchDate"]!.GetValue<string>()).Year;
+
+        await Check($"nature={nature}", r => r["nature"]!.GetValue<string>() == nature);
+        await Check($"passationMode={mode}", r => r["passationMode"]!.GetValue<string>() == mode);
+        await Check("ppm=yes", r => r["isPpm"]!.GetValue<bool>());
+        await Check("ppm=no", r => !r["isPpm"]!.GetValue<bool>());
+        await Check($"launchYear={year}", r => DateTime.Parse(r["expectedLaunchDate"]!.GetValue<string>()).Year == year);
+        // "all" is no filter, and an unknown value matches nothing rather than everything
+        await Check("nature=all&ppm=all&launchYear=all", _ => true);
+        await Check("nature=Inconnue", _ => false);
+    }
 }
