@@ -790,6 +790,10 @@ namespace sigao.api.Controllers
             {
                 return Conflict(ex.Message);
             }
+            catch (sigao.api.Exceptions.StaleDossierException ex)
+            {
+                return Conflict(new { error = new { code = sigao.api.Exceptions.StaleDossierException.Code, message = ex.Message } });
+            }
             catch (sigao.api.Services.WorkflowPermissionException ex)
             {
                 return StatusCode(403, new { error = new { code = "WORKFLOW_PERMISSION_DENIED", message = ex.Message } });

@@ -111,6 +111,7 @@ namespace sigao.api.Controllers
         /// <returns>Success response</returns>
         [HttpPost("change-password")]
         [Authorize]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
         {
             try

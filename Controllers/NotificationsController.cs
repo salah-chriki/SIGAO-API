@@ -139,6 +139,11 @@ namespace sigao.api.Controllers
             {
                 return BadRequest(ex.Message);
             }
+            catch (UnauthorizedAccessException)
+            {
+                // a named recipient outside the dossier (security audit R3-02)
+                return StatusCode(403, new { error = new { code = "RECIPIENT_OUT_OF_SCOPE", message = "Ce destinataire n'a pas accès à ce dossier." } });
+            }
         }
 
         [HttpPatch("{id}")]

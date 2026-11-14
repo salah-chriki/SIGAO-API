@@ -82,6 +82,7 @@ namespace sigao.api.Mappers
             dto.History = ProjectHistoryMapper.ToDtos(project.History).ToList();
             dto.CreatedAt = project.CreatedAt;
             dto.UpdatedAt = project.UpdatedAt;
+            dto.RowVersion = project.RowVersion is { Length: > 0 } version ? version : null;
             return dto;
         }
 

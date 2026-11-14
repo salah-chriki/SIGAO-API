@@ -37,9 +37,11 @@ namespace sigao.api.Services
                 return [];
             }
 
-            // Get awarded lots (lots with AwardedBidId set)
+            // Awarded lots that have no market yet. Without the second condition a repeated request (double click,
+            // retry after a timeout) created a second market for the same lots and re-linked them to it, leaving the
+            // first market, and whatever its contract already recorded, orphaned.
             var awardedLots = dao.Lots
-                .Where(l => !string.IsNullOrEmpty(l.AwardedBidId))
+                .Where(l => !string.IsNullOrEmpty(l.AwardedBidId) && string.IsNullOrEmpty(l.MarketId))
                 .ToList();
 
             if (awardedLots.Count == 0)

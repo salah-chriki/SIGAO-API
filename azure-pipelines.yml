@@ -136,10 +136,12 @@ stages:
                 "--DocumentManagement:StoragePath=$docs", "--FileStorage:StoragePath=$docs",
                 "--Security:AuthRateLimitPerMinute=100000") -RedirectStandardOutput "$(Agent.TempDirectory)/api.log"
               $web = "$(Pipeline.Workspace)/s/SIGAO-3"
+              # the same API address at build time (the /api rewrite) and at start (SIGAO-3 src/instrumentation.ts checks it)
+              $env:API_URL = "http://localhost:5010/api"
               npm ci --prefix $web
               npm run build --prefix $web
               Start-Process npm -ArgumentList @("--prefix", $web, "run", "start") -RedirectStandardOutput "$(Agent.TempDirectory)/web.log"
-              foreach ($url in "http://localhost:5010/api/directions", "http://localhost:3000/login") {
+              foreach ($url in "http://localhost:5010/health/ready", "http://localhost:3000/api/health") {
                 for ($i = 0; $i -lt 60; $i++) {
                   try { Invoke-WebRequest $url -UseBasicParsing -SkipHttpErrorCheck | Out-Null; break } catch { Start-Sleep 2 }
                 }

@@ -1,13 +1,12 @@
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
-using Serilog;
 
 namespace sigao.api.Services
 {
     public interface IProjectHistoryService
     {
-        Task UpdateProjectHistory(ProjectDto projectDto);
+        Task UpdateProjectHistory(ProjectDto projectDto, IReadOnlySet<string> existingIds);
         void AuthorNewEntries(ProjectDto projectDto, IEnumerable<ProjectHistory> existing, string? currentUserId);
         Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit);
         Task<int> DeleteHistoryForStage(string projectId, string stage);
@@ -60,35 +59,35 @@ namespace sigao.api.Services
                 throw new ArgumentException($"La date de l'action ({actionDate:dd/MM/yyyy}) est antérieure à la dernière action enregistrée sur ce dossier ({latestRecorded.Value:dd/MM/yyyy}).");
         }
 
-        public async Task UpdateProjectHistory(ProjectDto projectDto)
+        /// <summary>
+        /// Records the entries a write adds to the dossier's history. Only new entries are written: a body that
+        /// echoes the history it read (entries whose Id the dossier already has) used to store every one of them a
+        /// second time under a new id. A failure is not swallowed any more: the caller's transaction rolls the whole
+        /// write back, so a stage never changes without its history entry.
+        /// </summary>
+        public async Task UpdateProjectHistory(ProjectDto projectDto, IReadOnlySet<string> existingIds)
         {
-            if (projectDto.History == null || !projectDto.History.Any())
+            var added = (projectDto.History ?? [])
+                .Where(h => string.IsNullOrEmpty(h.Id) || !existingIds.Contains(h.Id))
+                .ToList();
+            if (added.Count == 0)
             {
-                _logger.LogInformation("No history entries to update for project {ProjectId}", projectDto.Id);
+                _logger.LogDebug("No new history entries for project {ProjectId}", projectDto.Id);
                 return;
             }
 
-            foreach (var historyDto in projectDto.History)
+            foreach (var historyDto in added)
             {
-                try
+                // Replace AUTO_GENERATE in Action with the DAO reference
+                if (historyDto.Action.Contains("AUTO_GENERATE", StringComparison.Ordinal))
                 {
-                    // Replace AUTO_GENERATE in Action with the DAO reference
-                    if (historyDto.Action.Contains("AUTO_GENERATE"))
-                    {
-                        historyDto.Action = historyDto.Action.Replace("AUTO_GENERATE", projectDto.Dao?.Reference ?? string.Empty);
-                    }
+                    historyDto.Action = historyDto.Action.Replace("AUTO_GENERATE", projectDto.Dao?.Reference ?? string.Empty, StringComparison.Ordinal);
+                }
 
-                    var model = ProjectHistoryMapper.ToModel(historyDto);
-                    model.ProjectId = projectDto.Id;
-                    await _historyRepository.AddAsync(model);
-                    Log.Information("Successfully added history entry {HistoryId} for project {ProjectId}",
-                        historyDto.Id, projectDto.Id);
-                }
-                catch (Exception ex)
-                {
-                    Log.Error(ex, "Failed to save history ID {HistoryId} for project {ProjectId}",
-                        historyDto.Id, projectDto.Id);
-                }
+                var model = ProjectHistoryMapper.ToModel(historyDto);
+                model.ProjectId = projectDto.Id;
+                await _historyRepository.AddAsync(model);
+                _logger.LogInformation("Added history entry {Action} for project {ProjectId}", model.Action, projectDto.Id);
             }
         }
 

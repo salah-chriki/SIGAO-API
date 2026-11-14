@@ -48,7 +48,8 @@ public sealed partial class Snapshot
         {
             case JsonObject o:
                 return new JsonObject(o.Select(kv => KeyValuePair.Create(kv.Key,
-                    kv.Key == "traceId" ? JsonValue.Create("<trace>") : Canonicalize(kv.Value))));
+                    kv.Key == "traceId" ? JsonValue.Create("<trace>")
+                    : kv.Key == "rowVersion" && kv.Value is not null ? JsonValue.Create("<version>") : Canonicalize(kv.Value))));
             case JsonArray a:
                 var items = a.Select(Canonicalize).ToList();
                 string? key(JsonNode? n, string k) => n is JsonObject o && o[k] is JsonValue v ? v.ToString() : null;

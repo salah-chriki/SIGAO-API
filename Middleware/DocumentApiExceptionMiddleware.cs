@@ -121,6 +121,16 @@ namespace sigao.api.Middleware
                 // Custom document API exceptions
                 DocumentApiException docEx => (docEx.StatusCode, docEx.ErrorCode),
 
+                // A write lost a race with another one (optimistic concurrency): nothing was saved, the client reloads
+                StaleDossierException => (409, StaleDossierException.Code),
+                Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException => (409, DocumentErrorCodes.ConcurrencyConflict),
+                // The database refused a write (constraint) or did not answer (outage, timeout, deadlock victim).
+                // Neither is the caller's input being invalid: before these lines an unreachable SQL Server was
+                // answered as a generic 500, indistinguishable from a bug in the API.
+                Microsoft.EntityFrameworkCore.DbUpdateException => (500, DocumentErrorCodes.DatabaseError),
+                Microsoft.Data.SqlClient.SqlException => (503, DocumentErrorCodes.ServiceUnavailable),
+                InvalidOperationException { InnerException: Microsoft.Data.SqlClient.SqlException } => (503, DocumentErrorCodes.ServiceUnavailable),
+
                 // Standard .NET exceptions
                 ArgumentNullException => (400, DocumentErrorCodes.ValidationError),
                 ArgumentException => (400, DocumentErrorCodes.ValidationError),
@@ -158,6 +168,8 @@ namespace sigao.api.Middleware
                 DocumentErrorCodes.TimeoutError => "The operation timed out. Please try again.",
                 DocumentErrorCodes.ServiceUnavailable => "The service is temporarily unavailable. Please try again later.",
                 DocumentErrorCodes.ServerError => "An internal server error occurred. Please contact support if the problem persists.",
+                DocumentErrorCodes.DatabaseError => "The change could not be saved. Please try again or contact support if the problem persists.",
+                DocumentErrorCodes.ConcurrencyConflict or StaleDossierException.Code => "Cet élément a été modifié entre-temps par un autre utilisateur. Rechargez la page puis réessayez.",
                 _ => "An unexpected error occurred. Please try again or contact support."
             };
         }

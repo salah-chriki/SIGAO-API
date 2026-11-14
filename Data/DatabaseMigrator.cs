@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace sigao.api.Data
+{
+    /// <summary>
+    /// The schema deployment step (`--migrate`): applies the pending EF Core migrations, each in its own transaction,
+    /// under EF's migration lock, and reports what it did. It never creates data and never drops anything the
+    /// migrations themselves do not drop. Take a backup first (scripts/ops/Backup-SigaoDatabase.ps1).
+    /// </summary>
+    public static class DatabaseMigrator
+    {
+        public static async Task<int> RunAsync(IServiceProvider services, bool dryRun)
+        {
+            using var scope = services.CreateScope();
+            var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("sigao.api.Data.DatabaseMigrator");
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            try
+            {
+                // The database must exist already: creating one silently on a mistyped name would leave the real
+                // database untouched and the API running on an empty copy.
+                if (!await db.Database.CanConnectAsync())
+                {
+                    logger.LogError("Migration aborted: the database is unreachable or does not exist. Nothing was changed.");
+                    return 1;
+                }
+
+                var applied = (await db.Database.GetAppliedMigrationsAsync()).ToList();
+                var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+                logger.LogInformation("Database has {AppliedCount} migration(s) applied, {PendingCount} pending: {Pending}",
+                    applied.Count, pending.Count, pending);
+
+                var unknown = applied.Except(db.Database.GetMigrations()).ToList();
+                if (unknown.Count > 0)
+                {
+                    logger.LogError("Migration aborted: the database has migrations this build does not know ({Unknown}). "
+                        + "It was migrated by a newer release; deploy that release or restore the matching backup.", unknown);
+                    return 1;
+                }
+
+                if (dryRun || pending.Count == 0)
+                {
+                    if (pending.Count == 0) logger.LogInformation("Schema is up to date. Nothing to do.");
+                    else logger.LogInformation("Dry run: nothing was applied.");
+                    return 0;
+                }
+
+                db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10)); // index builds on a large table
+                await db.Database.MigrateAsync();
+                logger.LogInformation("Applied {PendingCount} migration(s). Schema is up to date.", pending.Count);
+                return 0;
+            }
+            catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException or DbUpdateException or TimeoutException)
+            {
+                logger.LogError(ex, "Migration failed. Each migration runs in its own transaction: the failed one was rolled back, earlier ones stay applied.");
+                return 1;
+            }
+        }
+    }
+}

@@ -30,6 +30,12 @@ namespace sigao.api.DTOs
         // public Payment? Payment { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+
+        /// <summary>
+        /// The dossier's version (base64 of Projects.RowVersion). A client sends back the one it read with its PATCH;
+        /// when the dossier has changed since, the write is answered with 409 STALE_DOSSIER. Omitted: no check.
+        /// </summary>
+        public byte[]? RowVersion { get; set; }
     }
 
     public class ProjectKpiDto

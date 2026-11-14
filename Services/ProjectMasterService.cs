@@ -40,7 +40,7 @@ namespace sigao.api.Services
                 .Where(pm => PageRequest.Accepts(query.Nature, pm.Nature))
                 .Where(pm => PageRequest.Accepts(query.PassationMode, pm.PassationMode))
                 .Where(pm => PageRequest.IsAny(query.Ppm) || pm.IsPpm == (query.Ppm!.Trim() == "yes"))
-                .Where(pm => PageRequest.IsAny(query.LaunchYear) || pm.ExpectedLaunchDate.Year.ToString() == query.LaunchYear!.Trim())
+                .Where(pm => PageRequest.IsAny(query.LaunchYear) || pm.ExpectedLaunchDate.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) == query.LaunchYear!.Trim())
                 .ToList();
 
             var (page, pageSize) = PageRequest.Normalize(query.Page, query.PageSize);

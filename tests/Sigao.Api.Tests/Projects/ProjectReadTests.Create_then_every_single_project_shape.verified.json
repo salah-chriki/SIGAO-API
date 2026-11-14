@@ -73,7 +73,8 @@
       ],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "Location": "/api/Projects/id_1",
@@ -151,7 +152,8 @@
       ],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "GET {id}/full": {
@@ -228,7 +230,8 @@
       ],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "GET {id}/details": {
@@ -305,7 +308,8 @@
       ],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "GET {id}/dao-detail": {
@@ -636,6 +640,7 @@
               "updatedAt": "<now>"
             }
           ],
+          "rowVersion": "<version>",
           "id": "id_1",
           "createdAt": "<now>",
           "updatedAt": "<now>"
@@ -960,6 +965,7 @@
               "updatedAt": "<now>"
             },
             "history": null,
+            "rowVersion": "<version>",
             "id": "id_1",
             "createdAt": "<now>",
             "updatedAt": "<now>"

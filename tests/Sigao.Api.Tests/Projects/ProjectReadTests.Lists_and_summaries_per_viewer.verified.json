@@ -75,7 +75,8 @@
           ],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         },
         {
           "id": "id_2",
@@ -149,7 +150,8 @@
           ],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -477,7 +479,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         },
         {
           "id": "id_2",
@@ -512,7 +515,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -552,7 +556,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -592,7 +597,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         },
         {
           "id": "id_2",
@@ -627,7 +633,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -737,7 +744,8 @@
           ],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -955,7 +963,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -995,7 +1004,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1035,7 +1045,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1075,7 +1086,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1185,7 +1197,8 @@
           ],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1407,7 +1420,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1447,7 +1461,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1487,7 +1502,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1597,7 +1613,8 @@
           ],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1780,7 +1797,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1820,7 +1838,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },
@@ -1864,7 +1883,8 @@
           "history": [],
           "markets": [],
           "createdAt": "<now>",
-          "updatedAt": "<now>"
+          "updatedAt": "<now>",
+          "rowVersion": "<version>"
         }
       ]
     },

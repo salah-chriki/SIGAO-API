@@ -10,6 +10,9 @@ namespace sigao.api.Services
         private readonly IProjectRepository _projectRepository;
         private readonly IUserRepository _userRepository;
 
+        /// <summary>The longest message the views send is a few hundred characters</summary>
+        public const int MaxMessageLength = 2000;
+
         public NotificationService(
             INotificationRepository repository,
             IProjectRepository projectRepository,
@@ -39,6 +42,8 @@ namespace sigao.api.Services
 
             if (string.IsNullOrWhiteSpace(notificationDto.Message))
                 throw new ArgumentException("Message is required");
+            if (notificationDto.Message.Length > MaxMessageLength)
+                throw new ArgumentException($"Message must not exceed {MaxMessageLength} characters");
 
             // Set default values
             notificationDto.IsRead = false;
@@ -47,6 +52,11 @@ namespace sigao.api.Services
 
             if (!string.IsNullOrWhiteSpace(notificationDto.UserId))
             {
+                // A named recipient must be able to open the dossier, as the role path below already requires: the
+                // endpoint used to deliver any text, under the caller's name, to any account (security audit R3-02)
+                var usersWithAccess = await _userRepository.GetUsersWithAccessToProjectAsync(notificationDto.ProjectId);
+                if (!usersWithAccess.Any(u => u.Id == notificationDto.UserId))
+                    throw new UnauthorizedAccessException("The recipient cannot access this project");
                 targetUserIds.Add(notificationDto.UserId);
             }
             else if (!string.IsNullOrWhiteSpace(notificationDto.UserRole))

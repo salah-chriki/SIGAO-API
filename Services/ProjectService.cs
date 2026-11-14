@@ -240,6 +240,14 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Project with id {id} not found");
                 }
 
+                // The caller edited a copy of the dossier: refuse the write when the dossier has changed since that
+                // copy was read (another user's decision, or this user's own first click on the same button)
+                if (projectDto.RowVersion is { Length: > 0 } seen && !seen.AsSpan().SequenceEqual(existing.RowVersion))
+                {
+                    _logger.LogWarning("Stale write refused for {UserId} on project {ProjectId}", currentUserId, id);
+                    throw new Exceptions.StaleDossierException();
+                }
+
                 // Role rules, before anything is applied (audit SEC-10)
                 if (existing.Dao != null)
                 {
@@ -285,14 +293,30 @@ namespace sigao.api.Services
 
                 // what was pending before the change, to tell only those who now have a new step
                 var before = _notifier == null ? null : await _notifier.CaptureAsync(id);
+                var existingHistoryIds = existing.History.Select(h => h.Id).ToHashSet();
 
-                _propertiesService.UpdateProjectProperties(existing, projectDto);
-                await _historyService.UpdateProjectHistory(projectDto);
-                await _repository.UpdateAsync(existing);
+                // The dossier, its lots, bids, markets, remarks and history entries are written by several
+                // SaveChanges calls: one transaction, so a failure half-way leaves nothing behind (a stage without
+                // its history entry, a history entry for a change that was refused).
+                try
+                {
+                    await using var transaction = await _context.Database.BeginTransactionAsync();
+                    _propertiesService.UpdateProjectProperties(existing, projectDto);
+                    existing.UpdatedAt = DateTime.UtcNow;
+                    await _historyService.UpdateProjectHistory(projectDto, existingHistoryIds);
+                    await _repository.UpdateAsync(existing);
+                    await transaction.CommitAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // another request saved this dossier between this one's read and its write
+                    throw new Exceptions.StaleDossierException();
+                }
 
+                // after the commit: a notification never announces a change that was rolled back
                 if (_notifier != null) await _notifier.NotifyAsync(id, before, currentUserId);
             }
-            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException and not WorkflowPermissionException and not DossierGateException)
+            catch (Exception ex) when (ex is not KeyNotFoundException and not ArgumentException and not Exceptions.ReferenceConflictException and not WorkflowPermissionException and not DossierGateException and not Exceptions.StaleDossierException)
             {
                 _logger.LogError(ex, "Failed to update project {ProjectId}", id);
                 throw;

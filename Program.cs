@@ -8,6 +8,7 @@ using Serilog;
 using sigao.api.Data;
 using sigao.api.Data.SeedData;
 using sigao.api.Extensions;
+using sigao.api.Health;
 using sigao.api.Interfaces;
 using sigao.api.Logging;
 using sigao.api.Services;
@@ -16,7 +17,11 @@ using sigao.api.Services;
 // exists: the bootstrap logger records them instead of letting the process die silently.
 Log.Logger = LoggingSetup.CreateBootstrapLogger();
 
-var builder = WebApplication.CreateBuilder(args);
+// The command switches are not configuration: left in, the command-line configuration provider reads the argument
+// that follows a bare switch as its value, so `--migrate --ConnectionStrings:DefaultConnection=...` lost the
+// connection string.
+string[] commandSwitches = ["--migrate", "--dry-run", "--generate-seed-sql"];
+var builder = WebApplication.CreateBuilder(args.Where(a => !commandSwitches.Contains(a)).ToArray());
 
 // Check for command-line arguments
 if (args.Contains("--generate-seed-sql"))
@@ -31,6 +36,31 @@ if (args.Contains("--generate-seed-sql"))
 
 // Serilog for ASP.NET Core: levels and sinks from the "Serilog" section, masking and enrichers in LoggingSetup
 builder.Host.UseSerilog(LoggingSetup.Configure);
+
+// Mandatory configuration, checked once and before anything is built on it: a missing connection string or signing
+// key stops the start-up here, with every missing setting named, rather than failing a user's first request.
+var configurationErrors = StartupConfiguration.Errors(builder.Configuration, builder.Environment);
+if (configurationErrors.Count > 0)
+{
+    var message = "SIGAO API cannot start, the configuration is incomplete: " + string.Join(" | ", configurationErrors);
+    Log.Fatal("{StartupFailure}", message);
+    Log.CloseAndFlush();
+    throw new InvalidOperationException(message);
+}
+
+// Kestrel: bound what one client can hold. Uploads go up to DocumentManagement:MaxFileSize per file and several
+// files per request (dossier creation); 100 MB per request covers them and refuses anything larger before reading it.
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.AddServerHeader = false;
+    kestrel.Limits.MaxRequestBodySize = builder.Configuration.GetValue("Server:MaxRequestBodyBytes", 100L * 1024 * 1024);
+    kestrel.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(30);
+    kestrel.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(2);
+});
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(form =>
+    form.MultipartBodyLengthLimit = builder.Configuration.GetValue("Server:MaxRequestBodyBytes", 100L * 1024 * 1024));
+// In-flight requests get this long to finish when the service is stopped (deployment, restart)
+builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
 // Add services to the container.
 builder
@@ -58,9 +88,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"),
         sqlServerOptions =>
-            sqlServerOptions.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+            sqlServerOptions
+                .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                // a query that has not answered in this time fails (and is logged) instead of holding a connection
+                .CommandTimeout(builder.Configuration.GetValue("Database:CommandTimeoutSeconds", 30))
     )
 );
+builder.Services.AddSigaoHealthChecks();
 
 // Configure Authentication Options
 builder.Services.Configure<sigao.api.Services.AuthenticationOptions>(
@@ -72,16 +106,8 @@ builder.Services.AddDocumentManagement(builder.Configuration);
 
 // Authentication & Authorization
 var jwtSettings = builder.Configuration.GetSection("Jwt");
-var secretKey =
-    jwtSettings["SecretKey"]
-    ?? throw new InvalidOperationException("JWT SecretKey is not configured");
-// The key in appsettings.json is public (it is in the repository): anyone holding it can mint an Admin token.
-// Outside Development and the test host, the real key must come from the environment (Jwt__SecretKey) (audit SEC-02).
-if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing")
-    && (secretKey == "your-256-bit-secret-key-here-change-in-production-environment-for-security" || secretKey.Length < 32))
-{
-    throw new InvalidOperationException("Jwt:SecretKey is the committed placeholder or shorter than 32 characters; set Jwt__SecretKey for this environment.");
-}
+// present and, outside Development and the test host, not the committed placeholder: StartupConfiguration.Errors (audit SEC-02)
+var secretKey = jwtSettings["SecretKey"]!;
 
 builder
     .Services.AddAuthentication(options =>
@@ -100,6 +126,10 @@ builder
             ValidIssuer = jwtSettings["Issuer"],
             ValidAudience = jwtSettings["Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
+            // Only the algorithm JwtService signs with: no algorithm confusion, whatever the token header claims
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            RequireSignedTokens = true,
+            RequireExpirationTime = true,
             ClockSkew = TimeSpan.Zero,
         };
 
@@ -246,7 +276,7 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<PasswordResetMaile
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new() { Title = "My API", Version = "v1" });
+    c.SwaggerDoc("v1", new() { Title = "SIGAO API", Version = "v1" });
 
     c.AddSecurityDefinition(
         "Bearer",
@@ -282,13 +312,39 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
+foreach (var warning in StartupConfiguration.Warnings(app.Configuration, app.Environment))
+    app.Logger.LogWarning("Configuration: {ConfigurationWarning}", warning);
+
+// Controlled schema deployment: `sigao.api --migrate` applies the pending EF Core migrations and exits (0 = done,
+// 1 = failed); `--migrate --dry-run` only lists them. The API never migrates on an ordinary start: a release that
+// needs a schema change is deployed as backup, --migrate, then start (Docs/DEPLOYMENT.md).
+if (args.Contains("--migrate"))
+{
+    Environment.ExitCode = await DatabaseMigrator.RunAsync(app.Services, dryRun: args.Contains("--dry-run"));
+    Log.CloseAndFlush();
+    return;
+}
+
 // Configure the HTTP request pipeline. Order matters for logging:
 // 1. forwarded headers first, so the client IP logged everywhere is the real one behind the Next.js proxy;
 // 2. the correlation id, so every event below carries it;
 // 3. one summary event per request;
 // 4. the exception handler, so an exception anywhere below (authentication included) is logged once, with
 //    the correlation id, and answered as JSON.
-app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor });
+// X-Forwarded-For / -Proto are taken from loopback (the Next.js server on the same machine) and from the proxies
+// listed in Security:KnownProxies only; from anyone else they are ignored, so a client cannot choose its own IP.
+var forwardedHeaders = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+        | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+    ForwardLimit = app.Configuration.GetValue("Security:ForwardLimit", 1),
+};
+foreach (var proxy in app.Configuration.GetSection("Security:KnownProxies").Get<string[]>() ?? [])
+{
+    if (System.Net.IPAddress.TryParse(proxy, out var address)) forwardedHeaders.KnownProxies.Add(address);
+    else app.Logger.LogWarning("Configuration: Security:KnownProxies entry {Proxy} is not an IP address and is ignored", proxy);
+}
+app.UseForwardedHeaders(forwardedHeaders);
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseSigaoRequestLogging();
 app.UseMiddleware<sigao.api.Middleware.DocumentApiExceptionMiddleware>();
@@ -335,11 +391,12 @@ app.UseMiddleware<UserLogContextMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapSigaoHealthChecks();
 
 app.Logger.LogInformation("SIGAO API {Version} starting in {Environment}",
     LoggingSetup.Version, app.Environment.EnvironmentName);
 
-app.MapGet("/", () => "Hello from SIGQO test API");
+app.MapGet("/", () => Results.Json(new { service = "sigao-api", version = LoggingSetup.Version }));
 
 try
 {

@@ -46,7 +46,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "no documents": {
@@ -96,7 +97,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "documents without categories": {
@@ -146,7 +148,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "fewer categories than documents": {
@@ -208,7 +211,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "category spelled Note de présentation": {
@@ -270,7 +274,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "category spelled Accord du DG": {
@@ -320,7 +325,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "category spelled Autre": {
@@ -370,7 +376,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "category spelled NoteDePresentation": {
@@ -420,7 +427,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "an empty file": {
@@ -478,7 +486,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "project data that is not JSON": {
@@ -544,7 +553,8 @@
       "history": [],
       "markets": [],
       "createdAt": "<now>",
-      "updatedAt": "<now>"
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
     }
   },
   "anonymous": {

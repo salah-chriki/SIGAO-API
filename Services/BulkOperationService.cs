@@ -63,15 +63,12 @@ namespace sigao.api.Services
                 // Process documents in batches
                 var batches = documentIdsList.Chunk(BATCH_PROCESSING_SIZE);
 
+                // One after the other: the documents share this request's DbContext, which allows one operation
+                // at a time (parallel tasks failed with "a second operation was started on this context")
                 foreach (var batch in batches)
                 {
-                    var batchTasks = batch.Select(async documentId =>
-                    {
-                        return await ProcessSingleDeleteAsync(documentId, userId, force, documentsDict, referencedDocuments);
-                    });
-
-                    var batchResults = await Task.WhenAll(batchTasks);
-                    details.AddRange(batchResults);
+                    foreach (var documentId in batch)
+                        details.Add(await ProcessSingleDeleteAsync(documentId, userId, force, documentsDict, referencedDocuments));
                 }
 
                 // Calculate statistics
@@ -133,13 +130,8 @@ namespace sigao.api.Services
 
                 foreach (var batch in batches)
                 {
-                    var batchTasks = batch.Select(async documentId =>
-                    {
-                        return await ProcessSingleUpdateAsync(documentId, updateRequest, userId, documentsDict);
-                    });
-
-                    var batchResults = await Task.WhenAll(batchTasks);
-                    details.AddRange(batchResults);
+                    foreach (var documentId in batch)
+                        details.Add(await ProcessSingleUpdateAsync(documentId, updateRequest, userId, documentsDict));
                 }
 
                 // Calculate statistics
@@ -329,7 +321,7 @@ namespace sigao.api.Services
                     Error = new ErrorDetail
                     {
                         Code = "DELETE_ERROR",
-                        Message = ex.Message
+                        Message = "See the server log for this request (correlation id)"
                     }
                 };
             }
@@ -428,7 +420,7 @@ namespace sigao.api.Services
                     Error = new ErrorDetail
                     {
                         Code = "UPDATE_ERROR",
-                        Message = ex.Message
+                        Message = "See the server log for this request (correlation id)"
                     }
                 };
             }

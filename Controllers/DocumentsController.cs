@@ -596,6 +596,24 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "BATCH_SIZE_EXCEEDED", message = $"Maximum batch size is {maxBatchSize} documents" } });
                 }
 
+                // The single-document endpoints' gates apply to each document here too (security audit R3-01): the
+                // dossier's stage must let the caller change documents, and a fix of an inactive uploader's file needs
+                // the reason only the single DELETE takes. One refusal refuses the whole request, before any change.
+                var targets = (await _documentRepository.GetDocumentsByIdsAsync(request.DocumentIds.ToList())).ToList();
+                foreach (var target in targets)
+                {
+                    if (await _dossier.EditRefusalAsync(target.DocumentableId) is { } refusal)
+                    {
+                        _logger.LogWarning("Bulk {Operation} refused for user {UserId}: document {DocumentId} is stage-locked",
+                            request.Operation, currentUserId, target.Id);
+                        return StageLocked(refusal);
+                    }
+                    if (target.UploadedBy != currentUserId && await _permissions.SmMayFixInactiveOwnerAsync(target, currentUserId))
+                    {
+                        return BadRequest(new { error = new { code = "REASON_REQUIRED", message = "Supprimez ou modifiez ce document seul, en indiquant le motif." } });
+                    }
+                }
+
                 _logger.LogInformation("User {UserId} performing bulk {Operation} on {Count} documents",
                     currentUserId, request.Operation, request.DocumentIds.Count());
 
@@ -621,6 +639,23 @@ namespace sigao.api.Controllers
                 }
 
                 result.Duration = DateTime.UtcNow - startTime;
+
+                // the same audit rows the single endpoints write, one per document changed
+                var byId = targets.ToDictionary(t => t.Id);
+                foreach (var done in result.Details.Where(d => d.Status == "success" && byId.ContainsKey(d.DocumentId)))
+                {
+                    var doc = byId[done.DocumentId];
+                    if (request.Operation.Equals("delete", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await _dossier.AuditAsync(AuditOperations.DocumentDelete, doc.Id, doc.Name,
+                            new { projectId = doc.DocumentableId, category = doc.Category.ToString(), uploadedBy = doc.UploadedBy, fileVersion = doc.FileVersion, bulk = true });
+                    }
+                    else
+                    {
+                        await _dossier.AuditAsync(AuditOperations.DocumentUpdate, doc.Id, doc.Name,
+                            new { after = new { category = request.Updates?.Category?.ToString(), request.Updates?.Description }, bulk = true });
+                    }
+                }
 
                 _logger.LogInformation("Bulk {Operation} completed for user {UserId}. Processed: {Processed}, Successful: {Successful}, Failed: {Failed}",
                     request.Operation, currentUserId, result.Results.Processed, result.Results.Successful, result.Results.Failed);

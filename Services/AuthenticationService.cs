@@ -253,6 +253,16 @@ namespace sigao.api.Services
                     return false;
                 }
 
+                // The current password is checked under the sign-in lockout: without it, anyone holding a session
+                // (an unlocked workstation, a stolen token) could guess the password without limit (security audit
+                // R3-03). A locked account is refused without checking, as at sign-in.
+                if (IsAccountLocked(user))
+                {
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.PasswordChangeFailed,
+                        "Password change refused: account locked for user {UserId}", userId);
+                    return false;
+                }
+
                 // Verify current password
                 if (!_passwordService.VerifyPassword(request.CurrentPassword, user.PasswordHash))
                 {
@@ -260,6 +270,7 @@ namespace sigao.api.Services
                         "Password change failed: Invalid current password for user {UserId}",
                         userId
                     );
+                    await IncrementFailedLoginAttemptsAsync(user);
                     return false;
                 }
 
@@ -295,6 +306,8 @@ namespace sigao.api.Services
                 user.UpdatedAt = DateTime.UtcNow;
                 user.PasswordLastChangedAt = DateTime.UtcNow;
                 user.ForcePasswordChange = false; // Reset force password change flag
+                user.FailedLoginAttempts = 0;
+                user.LockedUntil = null;
                 RevokeSessions(user); // the client signs in again with the new password
 
                 await _userRepository.UpdateAsync(user);
