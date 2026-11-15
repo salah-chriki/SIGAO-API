@@ -292,7 +292,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -365,7 +367,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -446,7 +450,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -527,7 +533,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -600,7 +608,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -1053,7 +1063,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -1134,7 +1146,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -1215,7 +1229,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -1625,7 +1641,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -1706,7 +1724,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -1787,7 +1807,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -2160,7 +2182,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",
@@ -2248,7 +2272,9 @@
               "totalWorkingDays": 0,
               "totalCalendarDays": 0,
               "level": "normal",
-              "finished": false
+              "finished": false,
+              "contracted": false,
+              "contractedAt": null
             },
             "lastAction": {
               "action": "DAO_CREATED",

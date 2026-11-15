@@ -1,3 +1,4 @@
+using sigao.api.Utilities;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
@@ -137,7 +138,7 @@ namespace sigao.api.Services
         {
             var accessible = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
             var (visible, _, _) = await _repository.GetVisibleAsync(userId, accessible, limit: null);
-            await AddProjectContextAsync(visible);
+            await AddProjectContextAsync(visible, await RoleOfAsync(userId));
             return visible;
         }
 
@@ -147,11 +148,23 @@ namespace sigao.api.Services
         {
             var accessible = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
             var (items, total, unread) = await _repository.GetVisibleAsync(userId, accessible, limit);
-            await AddProjectContextAsync(items);
-            return new NotificationFeedDto { Items = items, Total = total, UnreadCount = unread };
+            var role = await RoleOfAsync(userId);
+            await AddProjectContextAsync(items, role);
+            // « À vous » notifications whose turn is over are no longer something to read: out of the badge's count
+            var unreadTurns = (await _repository.GetUnreadTurnsAsync(userId)).Where(t => accessible.Contains(t.ProjectId)).ToList();
+            var passed = 0;
+            if (role != null && unreadTurns.Count > 0)
+            {
+                var context = await _projectRepository.GetNotificationContextAsync(unreadTurns.Select(t => t.ProjectId));
+                passed = unreadTurns.Count(t => context.TryGetValue(t.ProjectId, out var project)
+                    && NotificationTurns.IsPassed(t.Message, role, project.Pending));
+            }
+            return new NotificationFeedDto { Items = items, Total = total, UnreadCount = Math.Max(0, unread - passed) };
         }
 
-        private async Task AddProjectContextAsync(List<NotificationDto> visible)
+        private async Task<string?> RoleOfAsync(string userId) => (await _userRepository.GetByIdAsync(userId))?.Role;
+
+        private async Task AddProjectContextAsync(List<NotificationDto> visible, string? role)
         {
             // The dossier as it is now: its stage, its title (the DTOs were mapped before any DAO was loaded, so
             // ProjectName came back empty), and whether an action was recorded after the notification, in which case
@@ -169,6 +182,7 @@ namespace sigao.api.Services
                 notification.ProjectStage = project.Stage;
                 if (string.IsNullOrEmpty(notification.ProjectName)) notification.ProjectName = project.Title;
                 notification.ProjectChangedSince = project.LastRecordedAt is DateTime last && last > notification.CreatedAt;
+                notification.TurnPassed = NotificationTurns.IsPassed(notification.Message, role, project.Pending);
             }
         }
 

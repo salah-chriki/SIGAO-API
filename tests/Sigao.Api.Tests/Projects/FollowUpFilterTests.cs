@@ -56,9 +56,17 @@ public class FollowUpFilterTests(ApiFixture fixture)
         Assert.True(DaoFollowUp.AcceptsStage("all", "TENDERING"));
         Assert.True(DaoFollowUp.AcceptsStage(" TENDERING ", "TENDERING"));
         Assert.True(DaoFollowUp.AcceptsStage("PHASE_PREPARATION", "VALIDATION_ESTIMATION_SB"));
-        Assert.False(DaoFollowUp.AcceptsStage("PHASE_PREPARATION", "READY_FOR_PUBLICATION"));
+        // the tracker's phases (SIGAO-3 lib/lifecycle-phases.ts): « Prêt pour publication » is still preparation,
+        // contractualisation is part of the passation
+        Assert.True(DaoFollowUp.AcceptsStage("PHASE_PREPARATION", "READY_FOR_PUBLICATION"));
+        Assert.False(DaoFollowUp.AcceptsStage("PHASE_PREPARATION", "TENDERING"));
         Assert.True(DaoFollowUp.AcceptsStage("PHASE_PASSATION", "AWARDING"));
-        Assert.False(DaoFollowUp.AcceptsStage("PHASE_PASSATION", "CONTRACTING"));
+        Assert.True(DaoFollowUp.AcceptsStage("PHASE_PASSATION", "CONTRACTING"));
+        Assert.False(DaoFollowUp.AcceptsStage("PHASE_PASSATION", "READY_FOR_PUBLICATION"));
+        Assert.Equal(
+            ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"],
+            DaoFollowUp.PhaseStages[DaoFollowUp.PhasePreparation]);
+        Assert.Equal(["TENDERING", "AWARDING", "CONTRACTING"], DaoFollowUp.PhaseStages[DaoFollowUp.PhasePassation]);
         Assert.False(DaoFollowUp.AcceptsStage("PHASE_UNKNOWN", "ELABORATION"));
     }
 
@@ -169,8 +177,8 @@ public class FollowUpFilterTests(ApiFixture fixture)
                 .OrderBy(n => n, StringComparer.Ordinal));
         }
 
-        Assert.Equal("late draft | returned | with CE", await Matching("stage=PHASE_PREPARATION"));
-        Assert.Equal("late publication | tendering", await Matching("stage=PHASE_PASSATION"));
+        Assert.Equal("late draft | late publication | returned | with CE", await Matching("stage=PHASE_PREPARATION"));
+        Assert.Equal("contracting | tendering", await Matching("stage=PHASE_PASSATION"));
         Assert.Equal("contracting | late draft | returned", await Matching("waitingFor=ST"));
         Assert.Equal("late publication | tendering", await Matching("waitingFor=SM"));
         Assert.Equal("with CE", await Matching("waitingFor=CE"));

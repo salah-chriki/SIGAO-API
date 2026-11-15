@@ -10,6 +10,7 @@
         "dao": {
           "title": "Pending CONTRACTING",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -64,6 +65,7 @@
         "dao": {
           "title": "Pending LIQUIDATION",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -85,6 +87,7 @@
         "dao": {
           "title": "Pending RECEPTION",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -106,6 +109,7 @@
         "dao": {
           "title": "Pending TENDERING",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -127,6 +131,7 @@
         "dao": {
           "title": "Pending VALIDATION_CE",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -148,6 +153,7 @@
         "dao": {
           "title": "Pending VALIDATION_ESTIMATION_SB",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -169,6 +175,7 @@
         "dao": {
           "title": "Pending VALIDATION_SM",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -199,6 +206,7 @@
         "dao": {
           "title": "Pending CONTRACTING",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -253,6 +261,7 @@
         "dao": {
           "title": "Pending LIQUIDATION",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -274,6 +283,7 @@
         "dao": {
           "title": "Pending RECEPTION",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -295,6 +305,7 @@
         "dao": {
           "title": "Pending TENDERING",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -316,6 +327,7 @@
         "dao": {
           "title": "Pending VALIDATION_CE",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -337,6 +349,7 @@
         "dao": {
           "title": "Pending VALIDATION_ESTIMATION_SB",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [
@@ -358,6 +371,7 @@
         "dao": {
           "title": "Pending VALIDATION_SM",
           "reference": null,
+          "estimatedBudget": 300000.0000,
           "revisions": []
         },
         "history": [

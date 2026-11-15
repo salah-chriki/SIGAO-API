@@ -160,7 +160,7 @@ public class DashboardProjectsTests(ApiFixture fixture)
 
             // nothing beyond those fields
             foreach (var p in slim)
-                Assert.Equal(new[] { "dao", "directionId", "divisionId", "history", "id", "initiatorName", "markets", "name", "stage" },
+                Assert.Equal(new[] { "dao", "directionId", "divisionId", "followUp", "history", "id", "initiatorName", "markets", "name", "stage" },
                     p!.AsObject().Select(kv => kv.Key).Order(StringComparer.Ordinal));
 
             var ids = slim.Select(p => p!["id"]!.GetValue<string>()).ToHashSet();

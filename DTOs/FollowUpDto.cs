@@ -49,8 +49,15 @@ namespace sigao.api.DTOs
         public int? TotalCalendarDays { get; set; }
         /// <summary>The worst level of its holders.</summary>
         public string Level { get; set; } = "normal";
-        /// <summary>The dossier has left the workflow (past contractualisation): nobody holds it.</summary>
+        /// <summary>The dossier has left the workflow (past contractualisation, or contractualised): nobody holds it.</summary>
         public bool Finished { get; set; }
+        /// <summary>
+        /// « Contractualisé »: still at CONTRACTING, but every market has had its ordre de service, the last step SIGAO
+        /// follows. The end of the circuit, not a stage of its own (DossierHold.IsContracted).
+        /// </summary>
+        public bool Contracted { get; set; }
+        /// <summary>The day the last market's ordre de service was notified.</summary>
+        public DateTime? ContractedAt { get; set; }
     }
 
     /// <summary>One stage move of the dossier's journey (« Parcours »), with how long the dossier then stayed.</summary>

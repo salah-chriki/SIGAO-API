@@ -406,7 +406,8 @@ namespace sigao.api.Repositories
             var projects = (await query.AsNoTracking()
                 .Where(p => p.Dao != null && (PendingActionStages.Contains(p.Dao.Stage)
                     || (p.Dao.Stage == "ELABORATION" && daoRevisions.Any(r => r.ReviewableId == p.Dao.Id))))
-                .Select(p => new { p.Id, p.CreatedAt, p.DirectionId, DaoId = p.Dao!.Id, p.Dao.Title, p.Dao.Stage, p.Dao.Reference })
+                .Select(p => new { p.Id, p.CreatedAt, p.DirectionId, DaoId = p.Dao!.Id, p.Dao.Title, p.Dao.Stage, p.Dao.Reference,
+                    EstimatedBudget = p.Dao.Lots.Sum(l => l.EstimatedBudget) })
                 .ToListAsync())
                 .OrderByDescending(p => p.CreatedAt)
                 .ToList();
@@ -464,6 +465,7 @@ namespace sigao.api.Repositories
                 {
                     Title = p.Title ?? string.Empty,
                     Reference = p.Reference,
+                    EstimatedBudget = p.EstimatedBudget,
                     Revisions = revisionsByDao.TryGetValue(p.DaoId, out var revisions) ? revisions : [],
                 },
                 History = historyByProject.TryGetValue(p.Id, out var events) ? events : [],
@@ -858,8 +860,19 @@ namespace sigao.api.Repositories
 
             var daos = await _context.Daos.AsNoTracking()
                 .Where(d => ids.Contains(d.ProjectId))
-                .Select(d => new { d.ProjectId, d.Stage, d.Title })
+                .Select(d => new { d.ProjectId, d.Id, d.Stage, d.Title })
                 .ToListAsync();
+            // what is pending now (the inbox's rules): each market's steps at contracting, and whether a DAO in
+            // elaboration came back with remarks (« Corriger » rather than « Compléter »)
+            var contracting = daos.Where(d => d.Stage == "CONTRACTING").Select(d => d.Id).ToList();
+            var markets = contracting.Count > 0 ? await GetMarketsByDaoAsync(contracting) : [];
+            var elaboration = daos.Where(d => d.Stage == "ELABORATION").Select(d => d.Id).ToList();
+            var revised = elaboration.Count == 0 ? [] : (await _context.Revisions.AsNoTracking()
+                    .Where(r => r.ReviewableType == ReviewableTypes.Dao && elaboration.Contains(r.ReviewableId))
+                    .Select(r => r.ReviewableId)
+                    .Distinct()
+                    .ToListAsync())
+                .ToHashSet();
             // Timestamp is set by the server when the entry is saved (ProjectsController), so it compares with the
             // notification's CreatedAt; ActionDate is the day the user typed and does not
             var last = await _context.ProjectHistories.AsNoTracking()
@@ -875,7 +888,8 @@ namespace sigao.api.Repositories
                     g => new ProjectNotificationContext(
                         g.First().Stage,
                         g.First().Title,
-                        last.TryGetValue(g.Key, out var at) ? at : null));
+                        last.TryGetValue(g.Key, out var at) ? at : null,
+                        NotificationTurns.Steps(g.First().Stage, markets.GetValueOrDefault(g.First().Id), revised.Contains(g.First().Id))));
         }
 
         public async Task LoadDaosAsync(IEnumerable<string> projectIds)

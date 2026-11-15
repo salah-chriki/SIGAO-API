@@ -14,6 +14,9 @@ namespace sigao.api.DTOs
         public DashboardDaoDto Dao { get; set; } = new();
         public List<DashboardHistoryDto> History { get; set; } = [];
         public List<DashboardMarketDto> Markets { get; set; } = [];
+        // Who holds the dossier, since how many working days and how late against the stage's thresholds
+        // (DossierHoldService): the inbox's « Attente longue » is this level, the same as the list's and the dossier page's
+        public FollowUpDto? FollowUp { get; set; }
     }
 
     public class DashboardDaoDto

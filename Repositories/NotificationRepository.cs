@@ -1,3 +1,4 @@
+using sigao.api.Utilities;
 using Microsoft.EntityFrameworkCore;
 using sigao.api.Interfaces;
 using sigao.api.Data;
@@ -95,6 +96,14 @@ namespace sigao.api.Repositories
             var order = pageIds.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
             return (page.OrderBy(n => order[n.Id]).ToList(), heads.Count, heads.Count(n => !n.IsRead));
         }
+
+        public async Task<List<(string ProjectId, string Message)>> GetUnreadTurnsAsync(string userId) =>
+            [.. (await _dbSet.AsNoTracking()
+                    .Where(n => n.UserId == userId && !n.IsRead && n.ProjectId != null
+                        && n.Message.StartsWith(NotificationTurns.Prefix))
+                    .Select(n => new { n.ProjectId, n.Message })
+                    .ToListAsync())
+                .Select(n => (n.ProjectId!, n.Message))];
 
         private static IQueryable<NotificationDto> Dtos(IQueryable<Notification> notifications) =>
             notifications.AsNoTracking().Select(n => new NotificationDto

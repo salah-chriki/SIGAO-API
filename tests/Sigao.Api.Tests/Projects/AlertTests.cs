@@ -103,15 +103,18 @@ public class AlertTests(ApiFixture fixture)
         var stalled = Single(Alerts(Project("VALIDATION_CE", history: new[] { ("DAO_VALIDATED_SM", Today.AddDays(-14)) })), AlertRules.Types.ActionPending);
         Assert.Equal("critical", stalled.Severity);
 
-        // a correction is never routine; a draft is the author's own business, never critical
+        // a returned DAO is a turn like any other (the inbox lists it first, marked « Retourné »): an alert only once
+        // its wait is long; a draft is the author's own business, never critical
         var returned = Single(Alerts(Project("ELABORATION", revisions: 1)), AlertRules.Types.ActionPending);
-        Assert.Equal(("warning", "Corriger le DAO retourné", "ST"), (returned.Severity, returned.Message, returned.ActorRoles.Single()));
+        Assert.Equal(("info", "Corriger le DAO retourné", "ST"), (returned.Severity, returned.Message, returned.ActorRoles.Single()));
         var oldDraft = Single(Alerts(Project("ELABORATION", history: new[] { ("DAO_CREATED", Today.AddDays(-60)), ("DAO_DRAFT_SAVED", Today) })), AlertRules.Types.DraftPending);
         Assert.Equal(("warning", 60), (oldDraft.Severity, oldDraft.Days!.Value)); // saving the draft doesn't restart the clock
 
-        // the SB's reserve on the estimation is the SM's to settle
+        // the SB's reserve on the estimation is the SM's to settle: said on the turn, routine until the wait is long
         var reserve = Single(Alerts(Project("READY_FOR_PUBLICATION", history: new[] { ("DAO_ESTIMATION_REJECTED_SB", Today) })), AlertRules.Types.ActionPending);
-        Assert.Equal(("warning", "Réserve du SB sur l’estimation"), (reserve.Severity, reserve.Detail));
+        Assert.Equal(("info", "Réserve du SB sur l’estimation"), (reserve.Severity, reserve.Detail));
+        var oldReserve = Single(Alerts(Project("READY_FOR_PUBLICATION", history: new[] { ("DAO_ESTIMATION_REJECTED_SB", Today.AddDays(-7)) })), AlertRules.Types.ActionPending);
+        Assert.Equal("warning", oldReserve.Severity);
     }
 
     [Fact]
@@ -180,7 +183,18 @@ public class AlertTests(ApiFixture fixture)
         Assert.Equal("warning", Single(Alerts(Project("ELABORATION", launch: Today.AddDays(5)), some), AlertRules.Types.DocumentsMissing).Severity);
         Assert.Equal("warning", Single(Alerts(Project("VALIDATION_CE"), some), AlertRules.Types.DocumentsMissing).Severity);
         Assert.Equal("À joindre avant de soumettre au SM : Avis de l’appel d’offres, Note de présentation.", draft.Detail);
-        Assert.Equal("CE", Single(Alerts(Project("VALIDATION_CE"), some), AlertRules.Types.DocumentsMissing).ActorRoles.Single());
+        // the CE can't add pieces: the alert goes to supervision only, saying where the dossier is
+        var atCe = Single(Alerts(Project("VALIDATION_CE"), some), AlertRules.Types.DocumentsMissing);
+        Assert.Empty(atCe.ActorRoles);
+        Assert.Equal("Ouvrir le dossier", atCe.ActionLabel);
+        Assert.EndsWith("Le dossier est chez : CE.", atCe.Detail);
+        Assert.Empty(AlertRules.ForViewer([atCe], "CE"));
+        Assert.Single(AlertRules.ForViewer([atCe], "Admin"));
+        // the SM, holding it in validation, can send it back: still addressed
+        Assert.Equal("SM", Single(Alerts(Project("VALIDATION_SM"), some), AlertRules.Types.DocumentsMissing).ActorRoles.Single());
+        // « Prêt pour publication » is still preparation: the SM is told before publishing it without its pieces
+        var beforePublication = Single(Alerts(Project("READY_FOR_PUBLICATION"), some), AlertRules.Types.DocumentsMissing);
+        Assert.Equal(("warning", "SM"), (beforePublication.Severity, beforePublication.ActorRoles.Single()));
 
         var all = new HashSet<DocumentCategory>(DossierPolicyRequired());
         Assert.DoesNotContain(Alerts(Project("ELABORATION"), all), a => a.Category == "document");
@@ -230,9 +244,15 @@ public class AlertTests(ApiFixture fixture)
             .. Alerts(Project("VALIDATION_CE", launch: Today.AddDays(-10)), noActor: new[] { "CE" }),
             .. Alerts(Project("ELABORATION")),
         ];
-        Assert.Equal(new[] { "LAUNCH_LATE", "ACTION_PENDING" }, AlertRules.ForViewer(Fresh(), "CE").Select(a => a.Type));
-        Assert.All(AlertRules.ForViewer(Fresh(), "CE"), a => Assert.True(a.ForMe));
-        Assert.Equal(new[] { "DRAFT_PENDING" }, AlertRules.ForViewer(Fresh(), "ST").Select(a => a.Type));
+        // the CE's fresh turn is routine (its inbox lists it), and the late launch is not the CE's to fix (it can't
+        // publish): nothing for the CE; supervision sees the late launch, with where the dossier is
+        Assert.Empty(AlertRules.ForViewer(Fresh(), "CE"));
+        var lateAtCe = Single(Fresh(), AlertRules.Types.LaunchLate);
+        Assert.Empty(lateAtCe.ActorRoles);
+        Assert.EndsWith("Le dossier est chez : CE.", lateAtCe.Detail);
+        // with the ST or the SM holding it, they are told
+        Assert.Equal(new[] { "SM" }, Single(Alerts(Project("VALIDATION_SM", launch: Today.AddDays(-10))), AlertRules.Types.LaunchLate).ActorRoles);
+        Assert.Empty(AlertRules.ForViewer(Fresh(), "ST"));
         Assert.Empty(AlertRules.ForViewer(Fresh(), "SM"));
         Assert.Empty(AlertRules.ForViewer(Fresh(), "SOR"));
 
@@ -245,10 +265,18 @@ public class AlertTests(ApiFixture fixture)
         Assert.Equal((false, "/dao/p1?tab=acteurs"), (consultant.ForMe, consultant.Href));
         Assert.Equal(new[] { "NO_ACTOR" }, AlertRules.ForViewer(Fresh(), "FunctionalAdmin").Select(a => a.Type));
 
-        // a draft's missing pieces are its author's business until they matter
+        // a draft's missing pieces are its author's business until they matter (the dossier page lists them)
         var incompleteDraft = Alerts(Project("ELABORATION"), new HashSet<DocumentCategory>());
-        Assert.Contains(AlertRules.ForViewer(incompleteDraft, "ST"), a => a.Type == AlertRules.Types.DocumentsMissing);
+        Assert.Contains(incompleteDraft, a => a.Type == AlertRules.Types.DocumentsMissing && a.Severity == "info");
+        Assert.Empty(AlertRules.ForViewer(incompleteDraft, "ST"));
         Assert.Empty(AlertRules.ForViewer(Alerts(Project("ELABORATION"), new HashSet<DocumentCategory>()), "Admin"));
+        // once the launch is close, they matter: shown
+        var closeLaunch = Alerts(Project("ELABORATION", launch: Today.AddDays(3)), new HashSet<DocumentCategory>());
+        Assert.Contains(AlertRules.ForViewer(closeLaunch, "ST"), a => a.Type == AlertRules.Types.DocumentsMissing);
+
+        // no viewer is ever shown an info-level alert
+        foreach (var role in new[] { "ST", "SM", "CE", "SB", "Admin", "Consultant", "FunctionalAdmin" })
+            Assert.DoesNotContain(AlertRules.ForViewer([.. Fresh(), .. incompleteDraft], role), a => a.Severity == "info");
     }
 
     // ---- GET /api/alerts
@@ -270,9 +298,9 @@ public class AlertTests(ApiFixture fixture)
         var admin = fixture.Factory.ClientFor(Seed.Admin);
         var id = await ProjectApi.Create(admin, "Alertes B", initiator: Seed.OtherSt, direction: Seed.DirectionB, division: Seed.DivisionB);
 
-        // a draft planned for April 2026: late
+        // a draft planned for April 2026: late (the draft itself is a routine turn, in the inbox, not an alert)
         var mine = await Get(otherSt, id);
-        Assert.Equal(new[] { "LAUNCH_LATE", "DRAFT_PENDING" }, Types(mine));
+        Assert.Equal(new[] { "LAUNCH_LATE" }, Types(mine));
         Assert.Equal("critical", mine[0]!["severity"]!.GetValue<string>());
         Assert.True(mine[0]!["forMe"]!.GetValue<bool>());
 

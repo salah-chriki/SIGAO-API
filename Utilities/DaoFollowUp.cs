@@ -11,10 +11,13 @@ namespace sigao.api.Utilities
         public const string PhasePreparation = "PHASE_PREPARATION";
         public const string PhasePassation = "PHASE_PASSATION";
 
+        // The phases every dossier page shows (SIGAO-3 lib/lifecycle-phases.ts PHASES): one definition for the stage
+        // tracker, the /daos phase filter and the alerts. Préparation runs until the DAO is published (« Prêt pour
+        // publication » included: it is not out yet); Passation from the call for bids to contractualisation.
         public static readonly IReadOnlyDictionary<string, string[]> PhaseStages = new Dictionary<string, string[]>
         {
-            [PhasePreparation] = ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB"],
-            [PhasePassation] = ["READY_FOR_PUBLICATION", "TENDERING", "AWARDING"],
+            [PhasePreparation] = ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"],
+            [PhasePassation] = ["TENDERING", "AWARDING", "CONTRACTING"],
         };
 
         // Before these stages are left behind, the AO is not launched yet: a planned launch date in the past is late

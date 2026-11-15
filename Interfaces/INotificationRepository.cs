@@ -11,5 +11,7 @@ namespace sigao.api.Interfaces
         /// <summary>…all of them (limit null) or the `limit` latest, with the total and unread counts of all of them</summary>
         Task<(List<sigao.api.DTOs.NotificationDto> Items, int Total, int Unread)> GetVisibleAsync(
             string userId, IReadOnlySet<string> accessibleProjectIds, int? limit);
+        /// <summary>The project and message of each unread « À vous : … » notification of the user</summary>
+        Task<List<(string ProjectId, string Message)>> GetUnreadTurnsAsync(string userId);
     }
 }

@@ -14,6 +14,15 @@ namespace Sigao.Api.Tests.Projects;
 [Collection(ApiCollection.Name)]
 public class ProjectServiceTests(ApiFixture fixture)
 {
+    // The follow-up holds dates counted from today (warningAt, criticalAt): InboxFollowUpTests checks it against the
+    // dossier page's, the snapshot keeps the task rules' inputs
+    private static JsonNode WithoutFollowUp(JsonNode row)
+    {
+        var copy = row.DeepClone();
+        copy.AsObject().Remove("followUp");
+        return copy;
+    }
+
     private async Task<string> InDirectionC(string name, string initiator = Seed.St, string master = Seed.ProjectMaster, Action<JsonObject>? change = null,
         string direction = Seed.DirectionC, string division = Seed.DivisionC)
     {
@@ -117,7 +126,7 @@ public class ProjectServiceTests(ApiFixture fixture)
             {
                 ["status"] = (int)response.StatusCode,
                 ["rows"] = new JsonArray(rows.OrderBy(r => forStage[r!["id"]!.GetValue<string>()], StringComparer.Ordinal)
-                    .Select(r => snap.Normalize(Snapshot.Canonicalize(r))).ToArray()),
+                    .Select(r => snap.Normalize(Snapshot.Canonicalize(WithoutFollowUp(r!)))).ToArray()),
             };
         }
         await Verify(result.ToJsonString(Json.Web), "json");

@@ -689,16 +689,34 @@ namespace sigao.api.Services
         }
 
         // Input of the Admin dashboard's pending-actions widget (perf/adr/0002 step 2)
-        public Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId) =>
-            _repository.GetPendingActionProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+        public async Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId)
+        {
+            var projects = await _repository.GetPendingActionProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+            var followUps = await FollowUpOfAsync(projects.Select(p =>
+                new HoldSubject(p.Id, p.Stage, p.Dao.EstimatedBudget, p.Dao.Revisions.Count > 0, p.Markets)));
+            foreach (var project in projects)
+                project.FollowUp = followUps.GetValueOrDefault(project.Id);
+            return projects;
+        }
+
+        // The same follow-up as the /daos list and the dossier page (DossierHoldService), so the inbox's « Attente
+        // longue » and « Bloqué » are the levels shown everywhere else, in working days against the stage's thresholds
+        private async Task<Dictionary<string, FollowUpDto>> FollowUpOfAsync(IEnumerable<HoldSubject> subjects) =>
+            _holds == null ? [] : await _holds.ComputeAsync([.. subjects]);
 
         // Input of the role dashboards and the "Mes tâches" inbox (perf/adr/0002 step 4), with only the history events
         // those views read (Utilities/DashboardHistory.cs). The alert centre reads the repository's full history.
         public async Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId)
         {
             var projects = await _repository.GetDashboardProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+            // computed before the history is trimmed: DossierHold reads the stored moves, not this history
+            var followUps = await FollowUpOfAsync(projects.Select(p =>
+                new HoldSubject(p.Id, p.Dao.Stage, p.Dao.EstimatedBudget, p.Dao.Revisions.Count > 0, p.Markets)));
             foreach (var project in projects)
+            {
                 project.History = DashboardHistory.Keep(project.History);
+                project.FollowUp = followUps.GetValueOrDefault(project.Id);
+            }
             return projects;
         }
 

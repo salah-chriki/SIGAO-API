@@ -46,6 +46,16 @@ namespace sigao.api.Utilities
         };
 
         /// <summary>The market actions that close a contracting step: the next step's wait starts from the latest one.</summary>
+        /// <summary>The market's last step SIGAO follows: its ordre de service (the market then moves to EXECUTION).</summary>
+        public const string ServiceOrderAction = "SERVICE_ORDER_ISSUED";
+
+        /// <summary>
+        /// A contracting dossier whose markets have all had their ordre de service: « Contractualisé », the end of the
+        /// circuit. A dossier with no market yet is not (it waits for one: an anomaly the alerts report).
+        /// </summary>
+        public static bool IsContracted(string stage, IReadOnlyList<DashboardMarketDto> markets) =>
+            stage == "CONTRACTING" && markets.Count > 0 && markets.All(m => m.Stage != "CONTRACTING");
+
         public static readonly string[] ContractStepActions =
         [
             "MARKET_ESTABLISHMENT", "CONTRACT_SIGNED_ST", "MARKET_SIGNED_HOLDER", "MARKET_APPROVED_SM", "BUDGET_APPROVED",

@@ -64,7 +64,8 @@ namespace sigao.api.Services
                     .ToDictionary(g => g.Key, g => g.Max(h => StageTransitionRules.EventAt(h.ActionDate, h.Timestamp)));
 
                 var contracting = chunk.Where(s => s.Stage == "CONTRACTING").Select(s => s.ProjectId).ToList();
-                var steps = DossierHold.ContractStepActions;
+                // the contracting steps, and the ordre de service that ends a market's contracting (« Contractualisé »)
+                string[] steps = [.. DossierHold.ContractStepActions, DossierHold.ServiceOrderAction];
                 var marketEvents = (contracting.Count == 0
                         ? []
                         : (await context.ProjectHistories.AsNoTracking()
@@ -108,6 +109,22 @@ namespace sigao.api.Services
             dto.StageEnteredAt = entered?.At ?? lastActivity;
             dto.StageEnteredReconstructed = entered?.Reconstructed == true;
             dto.StageEnteredInferred = entered == null || entered.Remark == StageTransitionRules.InferredRemark;
+
+            if (DossierHold.IsContracted(s.Stage, s.Markets))
+            {
+                // every market has its ordre de service: the circuit ends with the last one
+                dto.Finished = true;
+                dto.Contracted = true;
+                var orders = marketEvents.Where(e => e.Action == DossierHold.ServiceOrderAction).Select(e => e.Date).ToList();
+                dto.ContractedAt = orders.Count > 0 ? orders.Max() : null;
+                var end = dto.ContractedAt ?? entered?.At;
+                if (started != null && end != null)
+                {
+                    dto.TotalWorkingDays = workingDays.Between(started.At, end.Value);
+                    dto.TotalCalendarDays = WorkingDays.CalendarDays(started.At, end.Value);
+                }
+                return dto;
+            }
 
             if (AlertRules.OutOfWorkflowStages.Contains(s.Stage))
             {

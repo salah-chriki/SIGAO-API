@@ -60,9 +60,9 @@ namespace sigao.api.Services
                     var note = string.IsNullOrEmpty(action.Note) ? "" : $" ({action.Note})";
                     // the CE sent it back: the SM's step is the same as on a first submission, say why it is back
                     var what = before?.Stage == "VALIDATION_CE" && after.Stage == "VALIDATION_SM"
-                        ? "Examiner les remarques du CE et valider ou retourner le DAO"
+                        ? NotificationTurns.CeRemarksStep
                         : action.Action;
-                    messages.Add((action.Role, $"À vous : {what}{note} — « {title} »."));
+                    messages.Add((action.Role, $"{NotificationTurns.Prefix} : {what}{note} — « {title} »."));
                 }
 
                 var recipients = new List<Notification>();

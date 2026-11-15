@@ -246,7 +246,9 @@ namespace sigao.api.Utilities
             foreach (var action in actions)
             {
                 var draft = action.Kind == "draft";
-                var minimum = action.Kind == "correction" || (sbReserve && action.Role == "SM") ? Severities.Warning : Severities.Info;
+                // A turn is routine (Info, not shown: the inbox lists it, returned DAOs and SB reserves included) until
+                // its wait passes the stage's thresholds: then it is « Attente longue » (Warning) or « Bloqué » (Critical)
+                var minimum = Severities.Info;
                 string severity;
                 string? detail = action.Note;
                 HoldDto? hold = null;
@@ -294,6 +296,18 @@ namespace sigao.api.Utilities
                 alerts.Add(alert);
             }
 
+            // Who can act on the launch date and on missing pieces: the ST (completes and submits) and the SM (validates,
+            // returns, publishes), when they hold the dossier. The CE and the SB can do neither: their own delay is the
+            // « Attente longue » of their turn. While they hold it, these alerts go to supervision only, saying where it is.
+            var fixers = waited.Where(r => r is "ST" or "SM").ToList();
+            var heldBy = HeldByText(input.FollowUp, waited);
+            void AddressTo(AlertDto alert)
+            {
+                if (fixers.Count == 0 && heldBy != null)
+                    alert.Detail = alert.Detail == null ? heldBy : $"{alert.Detail} {heldBy}";
+                alerts.Add(alert);
+            }
+
             // Launch: the planned date, as the /daos "En retard" filter reads it
             var expected = Day(p.Dao.ExpectedLaunchDate);
             if (expected != null && waited.Count > 0 && DaoFollowUp.NotLaunchedStages.Contains(p.Stage))
@@ -302,20 +316,20 @@ namespace sigao.api.Utilities
                 if (DaoFollowUp.IsLaunchLate(p.Stage, expected, today))
                 {
                     var alert = New(Types.LaunchLate, Categories.Overdue, -left > SlightDelayDays ? Severities.Critical : Severities.Warning,
-                        "", $"Lancement prévu dépassé de {DaysText(-left)}", waited, daoHref, "Ouvrir le dossier");
+                        "", $"Lancement prévu dépassé de {DaysText(-left)}", fixers, daoHref, "Ouvrir le dossier");
                     alert.Detail = "L’appel d’offres n’est pas encore publié.";
                     alert.DueDate = expected;
                     alert.Days = -left;
-                    alerts.Add(alert);
+                    AddressTo(alert);
                 }
                 else if (left <= SoonDays)
                 {
                     var alert = New(Types.LaunchSoon, Categories.Deadline, Severities.Warning, "",
-                        left == 0 ? "Lancement prévu aujourd’hui" : $"Lancement prévu dans {DaysText(left)}", waited, daoHref, "Ouvrir le dossier");
+                        left == 0 ? "Lancement prévu aujourd’hui" : $"Lancement prévu dans {DaysText(left)}", fixers, daoHref, "Ouvrir le dossier");
                     alert.Detail = "L’appel d’offres doit être publié d’ici là.";
                     alert.DueDate = expected;
                     alert.Days = left;
-                    alerts.Add(alert);
+                    AddressTo(alert);
                 }
             }
 
@@ -379,11 +393,11 @@ namespace sigao.api.Utilities
                             ? Severities.Warning : Severities.Info;
                         var alert = New(Types.DocumentsMissing, Categories.Document, severity, "",
                             missing.Count == 1 ? "1 pièce obligatoire manquante" : $"{missing.Count} pièces obligatoires manquantes",
-                            waited, dossierHref, "Compléter le dossier");
+                            fixers, dossierHref, fixers.Contains("ST") ? "Compléter le dossier" : "Ouvrir le dossier");
                         alert.Detail = p.Stage == "ELABORATION"
                             ? $"À joindre avant de soumettre au SM : {string.Join(", ", missing)}."
                             : $"Le dossier a été transmis sans : {string.Join(", ", missing)}.";
-                        alerts.Add(alert);
+                        AddressTo(alert);
                     }
                 }
                 void Expected(string stage, DocumentCategory category, string message, string detail, string actionLabel)
@@ -462,6 +476,14 @@ namespace sigao.api.Utilities
 
         private static string Worst(string a, string b) => Rank(a) <= Rank(b) ? a : b;
 
+        /// <summary>« Le dossier est chez : Contrôleur d’État. », from the follow-up's holders (role codes without it).</summary>
+        private static string? HeldByText(FollowUpDto? followUp, IReadOnlyList<string> waited)
+        {
+            var names = followUp?.Holders.Where(h => h.Kind != DossierHold.Kinds.Legal).Select(h => h.Label).Distinct().ToList();
+            if (names == null || names.Count == 0) names = [.. waited];
+            return names.Count == 0 ? null : $"Le dossier est chez : {string.Join(", ", names)}.";
+        }
+
         // ---- per viewer
 
         private static int Rank(string severity) => severity switch { Severities.Critical => 0, Severities.Warning => 1, _ => 2 };
@@ -476,10 +498,12 @@ namespace sigao.api.Utilities
         };
 
         /// <summary>
-        /// The alerts this role sees:
+        /// The alerts this role sees. An alert is what the inbox and the dossier page cannot say on their own: late
+        /// (launch, milestone), blocked or waiting too long, due soon, or a workflow anomaly. Info-level alerts (routine
+        /// turns, a draft's missing pieces, pieces to read, an expected piece) are never shown: the inbox and the dossier
+        /// page already list them, and an alert centre made of them hid the few that matter.
         /// - ST, SM, CE, SB: those they must act on, in their scope;
-        /// - Admin, Consultant: every dossier's, except what only concerns its author (drafts, a draft's missing pieces) and routine turns (an
-        ///   action waiting less than LongWaitDays): the supervision inbox already lists those;
+        /// - Admin, Consultant: every dossier's, except drafts (they only concern their author);
         /// - FunctionalAdmin: the dossiers nobody can act on (they give the accesses);
         /// - SOR, TP: nothing, their steps are outside the app's workflow.
         /// Most urgent first: severity, the viewer's own, then late, blocked, coming up, to do, documents; longest first.
@@ -489,12 +513,11 @@ namespace sigao.api.Utilities
             var visible = new List<AlertDto>();
             foreach (var alert in alerts)
             {
+                if (alert.Severity == Severities.Info) continue;
                 var mine = role != null && alert.ActorRoles.Contains(role);
                 var show = role switch
                 {
-                    "Admin" or "Consultant" => alert.Type != Types.DraftPending
-                        && !(alert.Type == Types.ActionPending && alert.Severity == Severities.Info)
-                        && !(alert.Stage == "ELABORATION" && alert.Severity == Severities.Info),
+                    "Admin" or "Consultant" => alert.Type != Types.DraftPending,
                     "FunctionalAdmin" => alert.Type == Types.NoActor,
                     "ST" or "SM" or "CE" or "SB" => mine,
                     _ => false,
