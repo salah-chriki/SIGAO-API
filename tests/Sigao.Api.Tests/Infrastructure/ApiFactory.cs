@@ -47,6 +47,7 @@ public sealed class ApiFactory(string databaseSuffix = "", IReadOnlyDictionary<s
             ["Serilog:MinimumLevel:Default"] = "Warning",
             ["Security:AuthRateLimitPerMinute"] = "100000", // the rate-limit test builds its own host
             ["Security:AuthRateLimitGlobalPerMinute"] = "100000",
+            ["Consultation:SubmissionsPerHour"] = "100000", // the consultation tests submit often; one test sets its own limit
         }.Concat(settings ?? new Dictionary<string, string>()))
             builder.UseSetting(key, value);
     }

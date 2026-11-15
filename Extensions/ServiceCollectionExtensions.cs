@@ -40,6 +40,7 @@ namespace sigao.api.Extensions
             services.AddScoped<IWorkCalendarService, WorkCalendarService>(); // holidays + per-stage wait thresholds
             services.AddScoped<IDossierHoldService, DossierHoldService>(); // who holds a dossier, since when
             services.AddScoped<IBottleneckService, BottleneckService>(); // « Délais et goulets »
+            services.AddScoped<IConsultationService, ConsultationService>(); // user consultation before production
             services.AddScoped<IHolidayImpactService, HolidayImpactService>(); // which dossiers a holiday change moves
             services.AddScoped<IExternalHolidaySource, ExternalHolidaySource>(); // optional outside holiday list (off by default)
             services.AddHttpClient(ExternalHolidaySource.ClientName, c => c.Timeout = TimeSpan.FromSeconds(6));

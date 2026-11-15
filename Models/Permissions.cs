@@ -7,6 +7,8 @@ namespace sigao.api.Models
     {
         public const string ManageUsers = "ManageUsers";
         public const string AccessAOHistory = "AccessAOHistory";
+        /// <summary>Review the user consultation's submissions (/admin/consultation).</summary>
+        public const string ReviewFeedback = "ReviewFeedback";
 
         /// <summary>
         /// Returns all defined permissions.
@@ -14,7 +16,8 @@ namespace sigao.api.Models
         public static IReadOnlyList<string> All =>
         [
             ManageUsers,
-            AccessAOHistory
+            AccessAOHistory,
+            ReviewFeedback
         ];
 
         /// <summary>
@@ -27,7 +30,7 @@ namespace sigao.api.Models
             {
                 "Admin" => All,
                 // user managers (the web's default grants: user-permissions.ts roleHasDefaultPermission)
-                "FunctionalAdmin" => [ManageUsers],
+                "FunctionalAdmin" => [ManageUsers, ReviewFeedback],
                 "Consultant" => [AccessAOHistory],
                 "ST" => [AccessAOHistory],
                 "SM" => [AccessAOHistory],

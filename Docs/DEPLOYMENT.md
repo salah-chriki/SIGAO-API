@@ -40,6 +40,15 @@ Configuration comes from environment variables of the account that runs each pro
 | `Security__KnownProxies__0`, `__1`… | IP of a reverse proxy that is not on this machine (loopback is trusted already) |
 | `SIGAO_VERSION` | release identifier, shown by `/health/*` and stamped on every log line |
 
+### API (optional: the user consultation, « Consultation SIGAO »)
+
+| Variable | Value |
+|---|---|
+| `Consultation__ClosesAt` | last day contributions are accepted, e.g. `2026-12-31` (a date alone closes at the end of that day, UTC). Unset: open |
+| `Consultation__SubmissionsPerHour` | contributions one person may send in an hour (default `5`) |
+
+The questionnaire is at `https://<site>/consultation` (any signed-in user; a signed-out visitor signs in and comes back to it). Contributions are reviewed at `https://<site>/admin/consultation` by Admin and by users holding the `ReviewFeedback` permission (FunctionalAdmin by default, grantable in Utilisateurs). Its tables (`FeedbackSubmissions`, `FeedbackAnswers`, `FeedbackItems`, `FeedbackAttachments`) come with migration `20261115202924_ConsultationFeedback`: run `--migrate` as for any release. Attachments are stored under `FileStorage__StoragePath\consultation` and are included in the documents folder backup.
+
 ### Web
 
 | Variable | Value |

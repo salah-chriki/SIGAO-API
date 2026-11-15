@@ -38,8 +38,10 @@ namespace sigao.api.Utilities
         {
             var actions = DaoFollowUp.PendingActions(stage, markets, hasRevisions, sbReserve: false).ToList();
             if (stage == "CONTRACTING")
+            {
                 actions.AddRange((markets ?? []).Where(m => m.Stage == "CONTRACTING").Select(DaoFollowUp.SmContractingStep)
                     .OfType<string>().Distinct().Select(step => new DaoFollowUp.PendingAction("SM", step)));
+            }
             return actions;
         }
     }

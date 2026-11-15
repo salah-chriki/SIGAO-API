@@ -27,6 +27,10 @@ namespace sigao.api.Data
         public DbSet<StageTransition> StageTransitions { get; set; }
         public DbSet<Holiday> Holidays { get; set; }
         public DbSet<StageThreshold> StageThresholds { get; set; }
+        public DbSet<FeedbackSubmission> FeedbackSubmissions { get; set; }
+        public DbSet<FeedbackAnswer> FeedbackAnswers { get; set; }
+        public DbSet<FeedbackItem> FeedbackItems { get; set; }
+        public DbSet<FeedbackAttachment> FeedbackAttachments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -301,6 +305,69 @@ namespace sigao.api.Data
             {
                 entity.Property(s => s.Stage).IsRequired().HasMaxLength(40);
                 entity.HasIndex(s => s.Stage).IsUnique().HasDatabaseName("IX_StageThresholds_Stage");
+            });
+
+            // The user consultation (« Consultation SIGAO »): feedback only, read by nothing in the workflow
+            modelBuilder.Entity<FeedbackSubmission>(entity =>
+            {
+                entity.Property(s => s.Number).UseIdentityColumn();
+                entity.Property(s => s.Number).Metadata.SetAfterSaveBehavior(Microsoft.EntityFrameworkCore.Metadata.PropertySaveBehavior.Ignore);
+                entity.Property(s => s.SubmissionKey).IsRequired().HasMaxLength(36);
+                entity.Property(s => s.UserId).IsRequired().HasMaxLength(450);
+                entity.Property(s => s.UserName).IsRequired().HasMaxLength(200);
+                entity.Property(s => s.UserEmail).HasMaxLength(256);
+                entity.Property(s => s.UserRole).HasMaxLength(40);
+                entity.Property(s => s.DirectionName).HasMaxLength(200);
+                entity.Property(s => s.Service).IsRequired().HasMaxLength(20);
+                entity.Property(s => s.ServiceOther).HasMaxLength(120);
+                entity.Property(s => s.Function).IsRequired().HasMaxLength(120);
+                entity.Property(s => s.FinalComment).HasMaxLength(4000);
+                entity.Ignore(s => s.Reference);
+                entity.HasIndex(s => s.SubmissionKey).IsUnique().HasDatabaseName("IX_FeedbackSubmissions_SubmissionKey");
+                entity.HasIndex(s => s.Number).IsUnique().HasDatabaseName("IX_FeedbackSubmissions_Number");
+                entity.HasIndex(s => new { s.UserId, s.SubmittedAt }).HasDatabaseName("IX_FeedbackSubmissions_User_SubmittedAt");
+                entity.HasIndex(s => new { s.Service, s.SubmittedAt }).HasDatabaseName("IX_FeedbackSubmissions_Service_SubmittedAt");
+            });
+            modelBuilder.Entity<FeedbackAnswer>(entity =>
+            {
+                entity.Property(a => a.QuestionKey).IsRequired().HasMaxLength(80);
+                entity.Property(a => a.Value).IsRequired().HasMaxLength(4000);
+                entity.HasOne(a => a.Submission).WithMany(s => s.Answers).HasForeignKey(a => a.SubmissionId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasIndex(a => new { a.QuestionKey, a.SubmissionId }).HasDatabaseName("IX_FeedbackAnswers_Question_Submission");
+            });
+            modelBuilder.Entity<FeedbackItem>(entity =>
+            {
+                entity.Property(i => i.Step).IsRequired().HasMaxLength(40);
+                entity.Property(i => i.Theme).IsRequired().HasMaxLength(40);
+                entity.Property(i => i.Title).IsRequired().HasMaxLength(150);
+                entity.Property(i => i.CurrentSituation).IsRequired().HasMaxLength(2000);
+                entity.Property(i => i.ExpectedBehaviour).IsRequired().HasMaxLength(2000);
+                entity.Property(i => i.Stage).IsRequired().HasMaxLength(40);
+                entity.Property(i => i.Impact).IsRequired().HasMaxLength(40);
+                entity.Property(i => i.ImpactDetail).HasMaxLength(1000);
+                entity.Property(i => i.Example).HasMaxLength(1000);
+                entity.Property(i => i.Priority).IsRequired().HasMaxLength(20);
+                entity.Property(i => i.Status).IsRequired().HasMaxLength(20);
+                entity.Property(i => i.ReviewPriority).HasMaxLength(20);
+                entity.Property(i => i.ReviewTheme).HasMaxLength(40);
+                entity.Property(i => i.ReviewStage).HasMaxLength(40);
+                entity.Property(i => i.DuplicateOfId).HasMaxLength(450);
+                entity.Property(i => i.ReviewNote).HasMaxLength(2000);
+                entity.Property(i => i.PublicNote).HasMaxLength(1000);
+                entity.Property(i => i.RequirementRef).HasMaxLength(40);
+                entity.Property(i => i.ReviewedById).HasMaxLength(450);
+                entity.Property(i => i.ReviewedByName).HasMaxLength(200);
+                entity.HasOne(i => i.Submission).WithMany(s => s.Items).HasForeignKey(i => i.SubmissionId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasIndex(i => new { i.SubmissionId, i.Position }).IsUnique().HasDatabaseName("IX_FeedbackItems_Submission_Position");
+                entity.HasIndex(i => i.Status).HasDatabaseName("IX_FeedbackItems_Status");
+                entity.HasIndex(i => i.Theme).HasDatabaseName("IX_FeedbackItems_Theme");
+            });
+            modelBuilder.Entity<FeedbackAttachment>(entity =>
+            {
+                entity.Property(a => a.FileName).IsRequired().HasMaxLength(260);
+                entity.Property(a => a.StoredPath).IsRequired().HasMaxLength(500);
+                entity.Property(a => a.ContentType).IsRequired().HasMaxLength(100);
+                entity.HasOne(a => a.Item).WithMany(i => i.Attachments).HasForeignKey(a => a.ItemId).OnDelete(DeleteBehavior.Cascade);
             });
 
             // Who read which version of a document, at which stage (ux-audit phase 3, decision 5)
