@@ -40,6 +40,12 @@ namespace sigao.api.DTOs
         public int? Days { get; set; }
         // When the dossier last moved (action alerts)
         public DateTime? Since { get; set; }
+        /// <summary>« ouvrés » when Days counts working days (waits), « calendaires » for dates and legal periods.</summary>
+        public string? DayUnit { get; set; }
+        /// <summary>Who really holds the dossier for this alert when it is not the role that records it (Titulaire, Commission…).</summary>
+        public string? HolderLabel { get; set; }
+        /// <summary>service, outside or legal (Utilities/DossierHold).</summary>
+        public string? HolderKind { get; set; }
     }
 
     public class AlertsResponse

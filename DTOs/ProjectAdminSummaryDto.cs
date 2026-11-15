@@ -35,6 +35,12 @@ namespace sigao.api.DTOs
         public List<string>? WaitingOn { get; set; }
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public DateTime? LastActivityAt { get; set; }
+
+        /// <summary>Who holds the dossier now, since when, and its total duration (DossierHoldService).</summary>
+        public FollowUpDto? FollowUp { get; set; }
+
+        /// <summary>The latest recorded action, with who did it (draft saves excluded).</summary>
+        public LastActionDto? LastAction { get; set; }
     }
 
     public class DaoSummaryDto

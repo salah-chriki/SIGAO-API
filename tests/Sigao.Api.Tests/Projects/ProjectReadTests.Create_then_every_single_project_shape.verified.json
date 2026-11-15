@@ -628,6 +628,7 @@
                 "createdAt": "2026-01-01T00:00:00",
                 "updatedAt": "2026-01-01T00:00:00"
               },
+              "actorRole": "ST",
               "marketId": null,
               "market": null,
               "action": "DAO_CREATED",
@@ -1033,6 +1034,7 @@
             "createdAt": "2026-01-01T00:00:00",
             "updatedAt": "2026-01-01T00:00:00"
           },
+          "actorRole": "ST",
           "marketId": null,
           "market": null,
           "action": "DAO_CREATED",

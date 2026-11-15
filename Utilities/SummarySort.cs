@@ -17,7 +17,8 @@ namespace sigao.api.Utilities
             "TENDERING", "AWARDING", "CONTRACTING", "EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED",
         ];
 
-        public static readonly string[] Keys = ["reference", "titre", "etape", "attente", "lancement", "budget", "creation"];
+        // "arrivee": the day the dossier reached its current stage; "age": the start of its treatment (oldest first = longest)
+        public static readonly string[] Keys = ["reference", "titre", "etape", "attente", "arrivee", "age", "lancement", "budget", "creation"];
 
         /// <summary>The key and direction, or null for the default order</summary>
         public static (string Key, bool Descending)? Parse(string? sort)
@@ -46,7 +47,7 @@ namespace sigao.api.Utilities
                 "reference" => string.IsNullOrWhiteSpace(r.DaoReference) ? null : ReferenceKey(r.DaoReference),
                 "titre" => SearchText.Normalize(r.DaoTitle ?? string.Empty) is { Length: > 0 } t ? t : null,
                 "etape" => Array.IndexOf(StageOrder, r.DaoStage) is >= 0 and var i ? i : null,
-                "attente" => lastActivity != null && lastActivity.TryGetValue(r.Id, out var at) ? at : null,
+                "attente" or "arrivee" or "age" => lastActivity != null && lastActivity.TryGetValue(r.Id, out var at) ? at : null,
                 "lancement" => r.DaoExpectedLaunchDate is { } d && d != default ? d : null,
                 "budget" => r.DaoId != null ? r.LotBudgets.Sum() : null,
                 "creation" => r.CreatedAt,

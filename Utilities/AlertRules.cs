@@ -74,6 +74,12 @@ namespace sigao.api.Utilities
             public IReadOnlyDictionary<string, decimal> MarketBudgets { get; init; } = new Dictionary<string, decimal>();
             /// <summary>Roles that no active user with access to the dossier holds; null when not computed.</summary>
             public IReadOnlyCollection<string>? RolesWithoutActor { get; init; }
+            /// <summary>
+            /// Who holds the dossier and since when (DossierHoldService): the wait alerts follow it (working days, the
+            /// stage's thresholds, nothing during the legal bid window). Null: the older rule (calendar days since the
+            /// latest activity, LongWaitDays / StalledDays).
+            /// </summary>
+            public FollowUpDto? FollowUp { get; init; }
         }
 
         // ---- dates: the stored values are read as the web reads them (wall clock, calendar day)
@@ -240,14 +246,51 @@ namespace sigao.api.Utilities
             foreach (var action in actions)
             {
                 var draft = action.Kind == "draft";
-                var severity = waiting >= StalledDays && !draft ? Severities.Critical
-                    : waiting >= LongWaitDays || action.Kind == "correction" || (sbReserve && action.Role == "SM") ? Severities.Warning
-                    : Severities.Info;
+                var minimum = action.Kind == "correction" || (sbReserve && action.Role == "SM") ? Severities.Warning : Severities.Info;
+                string severity;
+                string? detail = action.Note;
+                HoldDto? hold = null;
+                if (input.FollowUp is { } followUp)
+                {
+                    // the holders this role acts for: its own wait, or an outside party's step it records
+                    var held = followUp.Holders.Where(h => h.Party == action.Role || h.RecordedBy == action.Role).ToList();
+                    // the legal bid window: nobody can act before the opening date, no alert
+                    if (held.Count > 0 && held.All(h => h.Kind == DossierHold.Kinds.Legal)) continue;
+                    hold = held.Where(h => h.Kind != DossierHold.Kinds.Legal).OrderByDescending(h => h.WorkingDays).FirstOrDefault();
+                    severity = Worst(minimum, hold?.Level switch
+                    {
+                        DossierHold.Levels.Critical => Severities.Critical,
+                        DossierHold.Levels.Warning => Severities.Warning,
+                        _ => Severities.Info,
+                    });
+                    if (hold != null && hold.Party != action.Role)
+                    {
+                        var waitingOn = $"En attente : {hold.Label} ({hold.Step.ToLowerInvariant()})";
+                        detail = detail == null ? waitingOn : $"{detail} · {waitingOn}";
+                    }
+                }
+                else
+                {
+                    severity = waiting >= StalledDays && !draft ? Severities.Critical
+                        : waiting >= LongWaitDays ? Severities.Warning
+                        : minimum;
+                }
                 var alert = New(draft ? Types.DraftPending : Types.ActionPending, Categories.Action, severity, $":{action.Role}",
                     action.Action, [action.Role], daoHref, action.Kind == "correction" ? "Corriger le DAO" : "Traiter le dossier");
-                alert.Detail = action.Note;
-                alert.Days = waiting;
-                alert.Since = since;
+                alert.Detail = detail;
+                if (input.FollowUp != null)
+                {
+                    alert.Days = hold?.WorkingDays;
+                    alert.Since = hold?.Since;
+                    alert.DayUnit = "ouvrés";
+                    alert.HolderLabel = hold != null && hold.Party != action.Role ? hold.Label : null;
+                    alert.HolderKind = hold?.Kind;
+                }
+                else
+                {
+                    alert.Days = waiting;
+                    alert.Since = since;
+                }
                 alerts.Add(alert);
             }
 
@@ -416,6 +459,8 @@ namespace sigao.api.Utilities
             Href = $"/dao/{p.Id}?tab=dossier",
             ActionLabel = "Lire les pièces",
         };
+
+        private static string Worst(string a, string b) => Rank(a) <= Rank(b) ? a : b;
 
         // ---- per viewer
 

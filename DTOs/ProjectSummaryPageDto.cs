@@ -20,6 +20,16 @@ namespace sigao.api.DTOs
         public string? Nature { get; set; }
         public string? PassationMode { get; set; }
         public string? Priority { get; set; }
+        // Who holds the dossier now (Utilities/DossierHold): a role (ST, SM, CE, SB) or an outside party (COMMISSION,
+        // TITULAIRE, CONTROLE, DELAI_LEGAL)
+        public string? Holder { get; set; }
+        // The wait against the stage's thresholds: "warning" (attente longue or worse), "critical" (bloqué)
+        public string? Wait { get; set; }
+        // At least this many working days with the current holder
+        public int? MinDays { get; set; }
+        // Arrived at the current stage on or after / on or before this day
+        public DateTime? ArrivedFrom { get; set; }
+        public DateTime? ArrivedTo { get; set; }
         // Order of the list (Utilities/SummarySort): a key, "-" first for descending ("-lancement"). Null: newest first.
         public string? Sort { get; set; }
         public int? Page { get; set; }
@@ -29,7 +39,8 @@ namespace sigao.api.DTOs
         public bool IsEmpty =>
             Search == null && DirectionId == null && DivisionId == null && Stage == null && ProjectMaster == null
             && WaitingFor == null && Situation == null && LaunchYear == null && Nature == null && PassationMode == null
-            && Priority == null && Sort == null && Page == null && PageSize == null;
+            && Priority == null && Holder == null && Wait == null && MinDays == null && ArrivedFrom == null && ArrivedTo == null
+            && Sort == null && Page == null && PageSize == null;
     }
 
     public class ProjectSummaryPageDto

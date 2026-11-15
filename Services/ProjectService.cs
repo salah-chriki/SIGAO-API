@@ -22,6 +22,7 @@ namespace sigao.api.Services
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IDossierService? _dossier;
         private readonly IWorkflowNotifier? _notifier;
+        private readonly IDossierHoldService? _holds;
 
         public ProjectService(
             IProjectRepository repository,
@@ -33,7 +34,8 @@ namespace sigao.api.Services
             ILogger<ProjectService> logger,
             IHttpContextAccessor httpContextAccessor,
             IDossierService? dossier = null,
-            IWorkflowNotifier? notifier = null
+            IWorkflowNotifier? notifier = null,
+            IDossierHoldService? holds = null
         )
         {
             _repository = repository;
@@ -46,6 +48,7 @@ namespace sigao.api.Services
             _httpContextAccessor = httpContextAccessor;
             _dossier = dossier;
             _notifier = notifier;
+            _holds = holds;
         }
 
         public async Task<IEnumerable<ProjectDto>> GetAllAsync(string? userId = null)
@@ -195,6 +198,7 @@ namespace sigao.api.Services
 
                 await EnsureReferencedRowsExistAsync(project);
 
+                TrackCreation(project);
                 var created = await _repository.AddAsync(project);
                 return ProjectMapper.ToDto(created);
             }
@@ -204,6 +208,80 @@ namespace sigao.api.Services
                 throw;
             }
         }
+
+        /// <summary>
+        /// The dossier's first stage moves, saved with it: the creation (in elaboration) and, for « Créer et soumettre »,
+        /// the move to the SM's validation. Dated by the creation entries, actor = the initiator (the caller).
+        /// </summary>
+        private void TrackCreation(Project project)
+        {
+            var role = _httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.Role)?.Value;
+            var now = DateTime.UtcNow;
+            var created = project.History.FirstOrDefault(h => h.Action.StartsWith("DAO_CREATED", StringComparison.Ordinal));
+            var createdAt = created != null && created.ActionDate != default ? created.ActionDate : now;
+            StageTransition Move(string? from, string to, DateTime at, ProjectHistory? entry) => new()
+            {
+                Project = project,
+                ProjectId = project.Id,
+                FromStage = from,
+                ToStage = to,
+                At = at,
+                RecordedAt = now,
+                ActorId = string.IsNullOrEmpty(project.InitiatorId) ? null : project.InitiatorId,
+                ActorRole = role,
+                Kind = StageTransitionRules.KindOf(from, to),
+                HistoryEntryId = entry?.Id,
+            };
+            _context.StageTransitions.Add(Move(null, "ELABORATION", createdAt, created));
+            var stage = project.Dao?.Stage ?? "ELABORATION";
+            if (stage != "ELABORATION")
+            {
+                var submitted = project.History.FirstOrDefault(h => StageTransitionRules.StageOf(h.Action, h.Details) == stage);
+                var at = submitted != null && submitted.ActionDate != default ? submitted.ActionDate : createdAt;
+                _context.StageTransitions.Add(Move("ELABORATION", stage, at < createdAt ? createdAt : at, submitted));
+            }
+        }
+
+        /// <summary>
+        /// The row of a stage change: dated by the action date entered with the entry that makes the move (else the latest
+        /// entry of the write, else now), with the reason given on a return (the entry's text, else the new remark).
+        /// </summary>
+        internal static StageTransition StageTransitionFor(Project existing, string from, string to, IReadOnlyList<ProjectHistory> added,
+            ProjectDto incoming, string? actorId, string? actorRole, DateTime? previousAt = null)
+        {
+            var now = DateTime.UtcNow;
+            var entry = added.LastOrDefault(h => StageTransitionRules.StageOf(h.Action, h.Details) == to)
+                ?? added.Where(h => !h.Action.StartsWith("STAGE_CHANGED", StringComparison.Ordinal)).OrderBy(h => h.ActionDate).LastOrDefault()
+                ?? (added.Count > 0 ? added[^1] : null);
+            var kind = StageTransitionRules.KindOf(from, to);
+            if (kind == StageTransitionKinds.Admin && actorRole != "Admin") kind = StageTransitionKinds.Forward;
+            string? remark = null;
+            if (kind == StageTransitionKinds.Return)
+            {
+                // a remark sent with the return is new: it has no id yet (RevisionDto.Id)
+                var revision = (incoming.Dao?.Revisions ?? []).Where(r => string.IsNullOrEmpty(r.Id))
+                    .Select(r => r.Comment).LastOrDefault(c => !string.IsNullOrWhiteSpace(c));
+                var text = !string.IsNullOrWhiteSpace(entry?.Details) && !entry.Action.StartsWith("STAGE_CHANGED", StringComparison.Ordinal)
+                    ? entry.Details : revision;
+                remark = string.IsNullOrWhiteSpace(text) ? null : text.Trim()[..Math.Min(text.Trim().Length, 1000)];
+            }
+            return new StageTransition
+            {
+                ProjectId = existing.Id,
+                FromStage = from,
+                ToStage = to,
+                // never before the previous move: an action date has no time, the previous move may have one
+                At = Latest(entry != null && entry.ActionDate != default ? entry.ActionDate : now, previousAt),
+                RecordedAt = now,
+                ActorId = actorId,
+                ActorRole = actorRole,
+                Kind = kind,
+                Remark = remark,
+                HistoryEntryId = entry?.Id,
+            };
+        }
+
+        private static DateTime Latest(DateTime at, DateTime? previous) => previous is { } p && p > at ? p : at;
 
         public const int OverrideJustificationMinLength = 20;
 
@@ -288,7 +366,17 @@ namespace sigao.api.Services
                 if (projectDto.Dao != null) sigao.api.Utilities.DaoInputRules.ValidateUpdate(projectDto.Dao);
 
                 // Before anything is applied: author and validate the new history entries (audit R16)
-                _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId);
+                var actorRole = _httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.Role)?.Value;
+                _historyService.AuthorNewEntries(projectDto, existing.History, currentUserId, actorRole);
+                // a one-time milestone is recorded once (Admin corrects data and may)
+                if (actorRole != "Admin" && WorkflowWriteGuard.DuplicateMilestone(
+                        existing.History.Select(h => (h.Action, h.MarketId)),
+                        (projectDto.History ?? []).Where(h => string.IsNullOrEmpty(h.Id) || !existing.History.Any(e => e.Id == h.Id))
+                            .Select(h => (h.Action, h.MarketId))) is { } duplicate)
+                {
+                    throw new DossierGateException("WORKFLOW_PRECONDITION", duplicate, []);
+                }
+                var fromStage = existing.Dao?.Stage;
                 EnsureSbReserveOverrideIsJustified(existing, projectDto);
 
                 // what was pending before the change, to tell only those who now have a new step
@@ -303,7 +391,14 @@ namespace sigao.api.Services
                     await using var transaction = await _context.Database.BeginTransactionAsync();
                     _propertiesService.UpdateProjectProperties(existing, projectDto);
                     existing.UpdatedAt = DateTime.UtcNow;
-                    await _historyService.UpdateProjectHistory(projectDto, existingHistoryIds);
+                    var added = await _historyService.UpdateProjectHistory(projectDto, existingHistoryIds);
+                    // every stage change is recorded by the server as its own row, whatever entries the client sent
+                    if (fromStage != null && existing.Dao != null && existing.Dao.Stage != fromStage)
+                    {
+                        var previous = await _context.StageTransitions.Where(t => t.ProjectId == id).MaxAsync(t => (DateTime?)t.At);
+                        _context.StageTransitions.Add(StageTransitionFor(existing, fromStage, existing.Dao.Stage, added, projectDto,
+                            currentUserId, actorRole, previous));
+                    }
                     await _repository.UpdateAsync(existing);
                     await transaction.CommitAsync();
                 }
@@ -481,11 +576,29 @@ namespace sigao.api.Services
             matching = await MatchingFollowUpAsync(matching, query);
             if (SummarySort.Parse(query.Sort) is { } sort)
             {
-                // "attente" needs every matching row's last activity, not just the page's
-                var activity = sort.Key == "attente"
-                    ? await _repository.GetLastActivityAsync(matching.Select(r => r.Id).ToList())
-                    : null;
-                matching = SummarySort.Apply(matching, query.Sort, activity);
+                // "attente" needs every matching row's wait, not just the page's: the start of its longest current
+                // wait (DossierHold), else its latest activity
+                Dictionary<string, DateTime>? waitStart = null;
+                if (sort.Key == "attente")
+                {
+                    waitStart = await _repository.GetLastActivityAsync(matching.Select(r => r.Id).ToList());
+                    foreach (var (id, followUp) in await FollowUpOfRowsAsync(matching))
+                    {
+                        if (followUp.Holders.Count > 0) waitStart[id] = followUp.Holders.Min(h => h.Since);
+                        else if (followUp.Finished) waitStart.Remove(id);
+                    }
+                }
+                else if (sort.Key is "arrivee" or "age")
+                {
+                    // the recorded moves: arrival at the current stage, or the start of the treatment
+                    waitStart = [];
+                    foreach (var (id, followUp) in await FollowUpOfRowsAsync(matching))
+                    {
+                        var at = sort.Key == "arrivee" ? followUp.StageEnteredAt : followUp.StartedAt;
+                        if (at is { } value && (sort.Key == "arrivee" || !followUp.Finished)) waitStart[id] = value;
+                    }
+                }
+                matching = SummarySort.Apply(matching, query.Sort, waitStart);
             }
 
             IEnumerable<ProjectSummaryRow> pageRows = matching;
@@ -509,14 +622,51 @@ namespace sigao.api.Services
                 ? await _repository.GetMarketsByDaoAsync(contractingDaoIds)
                 : [];
             var lastActivity = await _repository.GetLastActivityAsync(rows.Select(r => r.Id).ToList());
+            var followUps = await FollowUpOfRowsAsync(rows, markets);
             for (var i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
                 items[i].WaitingOn = [.. DaoFollowUp.RolesWaitedOn(r.DaoStage,
                     r.DaoId != null && markets.TryGetValue(r.DaoId, out var m) ? m : null)];
                 items[i].LastActivityAt = lastActivity.TryGetValue(r.Id, out var at) ? at : null;
+                items[i].FollowUp = followUps.GetValueOrDefault(r.Id);
             }
+            var lastActions = await LastActionsAsync(rows.Select(r => r.Id).ToList());
+            for (var i = 0; i < rows.Count; i++) items[i].LastAction = lastActions.GetValueOrDefault(rows[i].Id);
         }
+
+        // The latest recorded action of each dossier (draft saves excluded), with who did it: for one page (≤ 100 ids)
+        private async Task<Dictionary<string, LastActionDto>> LastActionsAsync(List<string> ids)
+        {
+            if (ids.Count == 0) return [];
+            var rows = await _context.ProjectHistories.AsNoTracking()
+                .Where(h => h.ProjectId != null && ids.Contains(h.ProjectId) && h.Action != "DAO_DRAFT_SAVED")
+                .Select(h => new
+                {
+                    h.ProjectId, h.Action, h.ActionDate, h.Timestamp, h.ActorRole,
+                    UserName = h.User != null ? h.User.FullName : null, UserRole = h.User != null ? h.User.Role : null,
+                })
+                .ToListAsync();
+            return rows.GroupBy(h => h.ProjectId!).ToDictionary(g => g.Key, g =>
+            {
+                // by day, then by record time: an action date often has no time, the creation entry has one
+                var last = g.OrderByDescending(h => StageTransitionRules.EventAt(h.ActionDate, h.Timestamp).Date).ThenByDescending(h => h.Timestamp).First();
+                return new LastActionDto
+                {
+                    Action = last.Action,
+                    At = StageTransitionRules.EventAt(last.ActionDate, last.Timestamp),
+                    UserName = last.UserName,
+                    Role = last.ActorRole ?? last.UserRole,
+                };
+            });
+        }
+
+        // Who holds each row's dossier and since when (DossierHoldService.ComputeForRowsAsync)
+        private async Task<Dictionary<string, FollowUpDto>> FollowUpOfRowsAsync(List<ProjectSummaryRow> rows,
+            Dictionary<string, List<DashboardMarketDto>>? markets = null) =>
+            _holds == null ? [] : await _holds.ComputeForRowsAsync(rows, markets);
+
+        public async Task<JourneyDto?> GetJourneyAsync(string id) => _holds == null ? null : await _holds.GetJourneyAsync(id);
 
         public async Task<ProjectSummaryFacetsDto> GetProjectsSummaryFacetsAsync(string? userId)
         {
@@ -616,9 +766,42 @@ namespace sigao.api.Services
                     : [];
                 rows = rows.Where(r => DaoFollowUp.IsReturnedForCorrection(r.DaoStage, r.DaoId != null && returned.Contains(r.DaoId))).ToList();
             }
+            else if (situation == DaoFollowUp.SituationRework)
+            {
+                var reworked = (await _context.StageTransitions.AsNoTracking()
+                        .Where(t => t.Kind == StageTransitionKinds.Return)
+                        .GroupBy(t => t.ProjectId)
+                        .Where(g => g.Count() >= DaoFollowUp.ReworkReturns)
+                        .Select(g => g.Key)
+                        .ToListAsync())
+                    .ToHashSet();
+                rows = rows.Where(r => reworked.Contains(r.Id)).ToList();
+            }
             else if (situation is not null and not DaoFollowUp.SituationLate)
             {
                 return []; // an unknown situation matches nothing, like an unknown stage
+            }
+
+            // who holds it now, how long, since when (DossierHold): every remaining row's follow-up
+            var holder = IsSet(q.Holder) ? q.Holder!.Trim() : null;
+            var wait = IsSet(q.Wait) ? q.Wait!.Trim() : null;
+            if (holder != null || wait != null || q.MinDays is > 0 || q.ArrivedFrom != null || q.ArrivedTo != null)
+            {
+                if (wait is not (null or DossierHold.Levels.Warning or DossierHold.Levels.Critical)) return [];
+                var followUps = await FollowUpOfRowsAsync(rows);
+                bool Matches(ProjectSummaryRow r)
+                {
+                    if (!followUps.TryGetValue(r.Id, out var f) || f.Finished) return false;
+                    var held = holder == null ? f.Holders : f.Holders.Where(h => h.Party == holder).ToList();
+                    if (held.Count == 0) return false;
+                    if (wait == DossierHold.Levels.Critical && !held.Any(h => h.Level == DossierHold.Levels.Critical)) return false;
+                    if (wait == DossierHold.Levels.Warning && !held.Any(h => h.Level != DossierHold.Levels.Normal)) return false;
+                    if (q.MinDays is > 0 && !held.Any(h => h.Kind != DossierHold.Kinds.Legal && h.WorkingDays >= q.MinDays)) return false;
+                    if (q.ArrivedFrom is { } from && (f.StageEnteredAt is not { } a1 || a1.Date < from.Date)) return false;
+                    if (q.ArrivedTo is { } to && (f.StageEnteredAt is not { } a2 || a2.Date > to.Date)) return false;
+                    return true;
+                }
+                rows = rows.Where(Matches).ToList();
             }
 
             if (IsSet(q.WaitingFor))
@@ -989,6 +1172,7 @@ namespace sigao.api.Services
                 await EnsureReferencedRowsExistAsync(project);
 
                 // Create the project first
+                TrackCreation(project);
                 var createdProject = await _repository.AddAsync(project);
                 _logger.LogInformation("Created project {ProjectId} with DAO in transaction {TransactionId}",
                     createdProject.Id, transactionId);

@@ -6,8 +6,8 @@ namespace sigao.api.Services
 {
     public interface IProjectHistoryService
     {
-        Task UpdateProjectHistory(ProjectDto projectDto, IReadOnlySet<string> existingIds);
-        void AuthorNewEntries(ProjectDto projectDto, IEnumerable<ProjectHistory> existing, string? currentUserId);
+        Task<List<ProjectHistory>> UpdateProjectHistory(ProjectDto projectDto, IReadOnlySet<string> existingIds);
+        void AuthorNewEntries(ProjectDto projectDto, IEnumerable<ProjectHistory> existing, string? currentUserId, string? currentRole = null);
         Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit);
         Task<int> DeleteHistoryForStage(string projectId, string stage);
     }
@@ -34,7 +34,7 @@ namespace sigao.api.Services
         /// chosen by the user but not in the future, nor before the dossier's latest recorded action.
         /// Entries echoing rows that already exist (same Id) are left alone. Throws ArgumentException (→ 400).
         /// </summary>
-        public void AuthorNewEntries(ProjectDto projectDto, IEnumerable<ProjectHistory> existing, string? currentUserId)
+        public void AuthorNewEntries(ProjectDto projectDto, IEnumerable<ProjectHistory> existing, string? currentUserId, string? currentRole = null)
         {
             if (projectDto.History == null) return;
             var existingRows = existing.ToList();
@@ -45,6 +45,8 @@ namespace sigao.api.Services
             foreach (var entry in projectDto.History.Where(h => string.IsNullOrEmpty(h.Id) || !existingIds.Contains(h.Id)))
             {
                 entry.UserId = currentUserId ?? string.Empty;
+                // the author's role at the time, never the client's word (a later role change does not rewrite it)
+                entry.Role = currentRole ?? string.Empty;
                 entry.Timestamp = now;
                 if (entry.ActionDate == default) entry.ActionDate = now;
                 ValidateActionDate(entry.ActionDate, latest);
@@ -65,7 +67,7 @@ namespace sigao.api.Services
         /// second time under a new id. A failure is not swallowed any more: the caller's transaction rolls the whole
         /// write back, so a stage never changes without its history entry.
         /// </summary>
-        public async Task UpdateProjectHistory(ProjectDto projectDto, IReadOnlySet<string> existingIds)
+        public async Task<List<ProjectHistory>> UpdateProjectHistory(ProjectDto projectDto, IReadOnlySet<string> existingIds)
         {
             var added = (projectDto.History ?? [])
                 .Where(h => string.IsNullOrEmpty(h.Id) || !existingIds.Contains(h.Id))
@@ -73,9 +75,10 @@ namespace sigao.api.Services
             if (added.Count == 0)
             {
                 _logger.LogDebug("No new history entries for project {ProjectId}", projectDto.Id);
-                return;
+                return [];
             }
 
+            var models = new List<ProjectHistory>();
             foreach (var historyDto in added)
             {
                 // Replace AUTO_GENERATE in Action with the DAO reference
@@ -87,8 +90,10 @@ namespace sigao.api.Services
                 var model = ProjectHistoryMapper.ToModel(historyDto);
                 model.ProjectId = projectDto.Id;
                 await _historyRepository.AddAsync(model);
+                models.Add(model);
                 _logger.LogInformation("Added history entry {Action} for project {ProjectId}", model.Action, projectDto.Id);
             }
+            return models;
         }
 
         public async Task<IEnumerable<ProjectHistory>> GetRecentHistory(int limit)

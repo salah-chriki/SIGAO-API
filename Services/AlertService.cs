@@ -22,7 +22,7 @@ namespace sigao.api.Services
     /// the viewer's readings and, for supervision, who can act where.
     /// </summary>
     public class AlertService(AppDbContext context, IProjectRepository projects, IOptions<DocumentManagementOptions> documentOptions,
-        AlertCache cache) : IAlertService
+        AlertCache cache, IDossierHoldService? holds = null) : IAlertService
     {
         // Past this many projects every row is read rather than sending a huge IN list (SQL Server caps a query at
         // 2,100 parameters), as ProjectRepository.GetMarketsByDaoAsync does
@@ -148,6 +148,10 @@ namespace sigao.api.Services
             var directionActors = access?.Where(a => a.DivisionId == null).Select(a => (a.Role, a.DirectionId)).ToHashSet();
             var divisionActors = access?.Where(a => a.DivisionId != null).Select(a => (a.Role, (string?)a.DivisionId)).ToHashSet();
 
+            // who holds each dossier and since when: the wait alerts follow it (working days, stage thresholds)
+            var followUps = holds == null ? null : await holds.ComputeAsync([.. list.Select(p =>
+                new HoldSubject(p.Id, p.Stage, p.Dao.EstimatedBudget, p.Dao.Revisions.Count > 0, p.Markets))]);
+
             var today = AlertRules.Today(now);
             var alerts = new List<AlertDto>();
             foreach (var project in list)
@@ -160,6 +164,7 @@ namespace sigao.api.Services
                     Documents = dossierRules ? (documents ?? []).Select(d => d.Category).ToHashSet() : null,
                     MarketEvents = eventsByProject.GetValueOrDefault(project.Id) ?? [],
                     MarketBudgets = budgets,
+                    FollowUp = followUps?.GetValueOrDefault(project.Id),
                     RolesWithoutActor = access == null ? null : ActorRoles.Where(r => !directionActors!.Contains((r, project.DirectionId))
                             && !divisionActors!.Contains((r, project.DivisionId)))
                         .ToList(),

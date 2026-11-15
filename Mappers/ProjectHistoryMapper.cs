@@ -14,7 +14,8 @@ namespace sigao.api.Mappers
                 ProjectName = projectHistory.Project?.Dao?.Title ?? string.Empty,
                 UserId = projectHistory.User?.Id ?? string.Empty,
                 UserName = projectHistory.User?.FullName ?? string.Empty,
-                Role = projectHistory.User?.Role ?? string.Empty,
+                // the role at the time of the entry; older entries only have the author's current role
+                Role = projectHistory.ActorRole ?? projectHistory.User?.Role ?? string.Empty,
                 Action = projectHistory.Action,
                 Stage = projectHistory.Stage,
                 Details = projectHistory.Details,
@@ -37,6 +38,7 @@ namespace sigao.api.Mappers
             {
                 Timestamp = dto.Timestamp,
                 UserId = dto.UserId ?? string.Empty,
+                ActorRole = string.IsNullOrEmpty(dto.Role) ? null : dto.Role,
                 ProjectId = projectId ?? string.Empty,
                 Action = dto.Action,
                 Stage = dto.Stage,

@@ -283,6 +283,17 @@ namespace sigao.api.Controllers
 
         // Without query parameters: the full list, unchanged. With any of them: { items, total }, filtered and
         // paged on the server the way the /daos page filters (perf/adr/0002, perf/contract/README.md).
+        // « Délais et goulets »: where the dossiers wait now and where time went over a period (Services/BottleneckService),
+        // A steering report for the administration roles only, not for the services that work the dossiers. Admin and
+        // FunctionalAdmin (who sets the stage thresholds it measures against) see every dossier, as in the alert centre;
+        // a Consultant sees the dossiers their access rows cover, as in the DAO list.
+        [HttpGet("bottlenecks")]
+        [RequireRole("Admin", "Consultant", "FunctionalAdmin")]
+        public async Task<IActionResult> GetBottlenecks([FromServices] IBottleneckService bottlenecks,
+            [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? directionId) =>
+            Ok(await bottlenecks.GetAsync(
+                User.FindFirst(ClaimTypes.Role)?.Value == "FunctionalAdmin" ? null : ScopeUserId(), from, to, directionId));
+
         [HttpGet("summary")]
         public async Task<IActionResult> GetProjectsSummary([FromQuery] ProjectSummaryQuery query)
         {
@@ -419,6 +430,16 @@ namespace sigao.api.Controllers
             }
         }
 
+        // Where the dossier stands and its journey: holders, waits in working days, every stage move with its duration,
+        // returns and their reasons (business-alignment plan, phases 1-4). Same scope as the dossier itself.
+        [HttpGet("{id}/journey")]
+        public async Task<IActionResult> GetJourney(string id)
+        {
+            if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
+            var journey = await _projectService.GetJourneyAsync(id);
+            return journey == null ? NotFound() : Ok(journey);
+        }
+
         [HttpGet("{id}/dao-detail")]
         public async Task<IActionResult> GetDaoDetailSummary(string id)
         {
@@ -512,7 +533,7 @@ namespace sigao.api.Controllers
                 var project = ProjectMapper.FromCreateDto(createDto);
                 if (PrepareNewDraft(project, currentUserId) is { } refused) return refused;
                 if (await PlaceInCallerScopeAsync(project) is { } outOfScope) return outOfScope;
-                AuthorCreationHistory(project, currentUserId);
+                AuthorCreationHistory(project, currentUserId, User.FindFirst(ClaimTypes.Role)?.Value);
                 var created = await _projectService.CreateAsync(project);
                 await NotifyCreatedAsync(created.Id, currentUserId);
 
@@ -611,7 +632,7 @@ namespace sigao.api.Controllers
                 // Create project with documents using file storage integration
                 if (PrepareNewDraft(project, currentUserId, request.DocumentCategories) is { } refused) return refused;
                 if (await PlaceInCallerScopeAsync(project) is { } outOfScope) return outOfScope;
-                AuthorCreationHistory(project, currentUserId);
+                AuthorCreationHistory(project, currentUserId, User.FindFirst(ClaimTypes.Role)?.Value);
                 var createdProject = await _projectService.CreateWithDocumentsAsync(project, request.Documents ?? new FormFileCollection(), request.DocumentCategories);
                 await NotifyCreatedAsync(createdProject.Id, currentUserId);
 
@@ -747,12 +768,14 @@ namespace sigao.api.Controllers
                 ? notifier.NotifyAsync(projectId, null, currentUserId)
                 : Task.CompletedTask;
 
-        private static void AuthorCreationHistory(Project project, string currentUserId)
+        private static void AuthorCreationHistory(Project project, string currentUserId, string? role)
         {
             var now = DateTime.UtcNow;
             foreach (var entry in project.History)
             {
                 entry.UserId = currentUserId;
+                // the author's role at the time, never the client's word
+                entry.ActorRole = role;
                 entry.Timestamp = now;
                 if (entry.ActionDate == default) entry.ActionDate = now;
                 sigao.api.Services.ProjectHistoryService.ValidateActionDate(entry.ActionDate, null);

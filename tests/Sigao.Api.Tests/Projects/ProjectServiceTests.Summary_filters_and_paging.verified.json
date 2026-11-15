@@ -337,7 +337,46 @@
       "waitingOn": [
         "ST"
       ],
-      "lastActivityAt": "<now>"
+      "lastActivityAt": "<now>",
+      "followUp": {
+        "holders": [
+          {
+            "party": "ST",
+            "kind": "service",
+            "label": "Service technique",
+            "step": "Compléter et soumettre le brouillon",
+            "recordedBy": null,
+            "since": "<now>",
+            "until": null,
+            "workingDays": 0,
+            "calendarDays": 0,
+            "level": "normal",
+            "warningDays": 7,
+            "criticalDays": 14,
+            "defaultThresholds": true,
+            "warningAt": "2026-11-24T00:00:00",
+            "criticalAt": "2026-12-03T00:00:00",
+            "provisionalHolidays": false,
+            "draft": true,
+            "marketIds": []
+          }
+        ],
+        "stageEnteredAt": "<now>",
+        "stageWorkingDays": 0,
+        "stageEnteredReconstructed": false,
+        "stageEnteredInferred": false,
+        "startedAt": "<now>",
+        "totalWorkingDays": 0,
+        "totalCalendarDays": 0,
+        "level": "normal",
+        "finished": false
+      },
+      "lastAction": {
+        "action": "DAO_CREATED",
+        "at": "<now>",
+        "userName": "Admin user-admin",
+        "role": "Admin"
+      }
     },
     {
       "id": "id_2",
@@ -371,7 +410,46 @@
       "waitingOn": [
         "SM"
       ],
-      "lastActivityAt": "<now>"
+      "lastActivityAt": "<now>",
+      "followUp": {
+        "holders": [
+          {
+            "party": "DELAI_LEGAL",
+            "kind": "legal",
+            "label": "Délai légal de remise des offres",
+            "step": "Ouverture des plis possible à partir du 06/12/2026",
+            "recordedBy": "SM",
+            "since": "<now>",
+            "until": "2026-12-06T00:00:00",
+            "workingDays": 0,
+            "calendarDays": 0,
+            "level": "normal",
+            "warningDays": 7,
+            "criticalDays": 14,
+            "defaultThresholds": true,
+            "warningAt": null,
+            "criticalAt": null,
+            "provisionalHolidays": false,
+            "draft": false,
+            "marketIds": []
+          }
+        ],
+        "stageEnteredAt": "<now>",
+        "stageWorkingDays": 0,
+        "stageEnteredReconstructed": false,
+        "stageEnteredInferred": false,
+        "startedAt": "<now>",
+        "totalWorkingDays": 0,
+        "totalCalendarDays": 0,
+        "level": "normal",
+        "finished": false
+      },
+      "lastAction": {
+        "action": "STAGE_CHANGED",
+        "at": "<now>",
+        "userName": "Admin user-admin",
+        "role": "Admin"
+      }
     },
     {
       "id": "id_3",
@@ -405,7 +483,46 @@
       "waitingOn": [
         "ST"
       ],
-      "lastActivityAt": "<now>"
+      "lastActivityAt": "<now>",
+      "followUp": {
+        "holders": [
+          {
+            "party": "ST",
+            "kind": "service",
+            "label": "Service technique",
+            "step": "Compléter et soumettre le brouillon",
+            "recordedBy": null,
+            "since": "<now>",
+            "until": null,
+            "workingDays": 0,
+            "calendarDays": 0,
+            "level": "normal",
+            "warningDays": 7,
+            "criticalDays": 14,
+            "defaultThresholds": true,
+            "warningAt": "2026-11-24T00:00:00",
+            "criticalAt": "2026-12-03T00:00:00",
+            "provisionalHolidays": false,
+            "draft": true,
+            "marketIds": []
+          }
+        ],
+        "stageEnteredAt": "<now>",
+        "stageWorkingDays": 0,
+        "stageEnteredReconstructed": false,
+        "stageEnteredInferred": false,
+        "startedAt": "<now>",
+        "totalWorkingDays": 0,
+        "totalCalendarDays": 0,
+        "level": "normal",
+        "finished": false
+      },
+      "lastAction": {
+        "action": "DAO_CREATED",
+        "at": "<now>",
+        "userName": "Admin user-admin",
+        "role": "Admin"
+      }
     }
   ],
   "facets include dir-c, TENDERING, pm-2": [

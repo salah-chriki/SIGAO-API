@@ -115,6 +115,41 @@ namespace sigao.api.Services
             ("SM", "LIQUIDATION", "CLOSED"),
         ];
 
+        /// <summary>Milestones a dossier reaches once: a second entry would count the step twice in every duration.</summary>
+        public static readonly string[] OncePerDossier =
+            ["DAO_SIGNED_SM", "TENDER_PUBLISHED", "DAO_TRANSMITTED_COMMISSION", "BIDDING_CLOSED_OPENING_PLIS", "DEFINITIVE_JUDGEMENT", "PASS_TO_CONTRACTING"];
+
+        /// <summary>Milestones each market reaches once.</summary>
+        public static readonly string[] OncePerMarket =
+        [
+            "CONTRACT_SIGNED_ST", "MARKET_SIGNED_HOLDER", "MARKET_APPROVED_SM", "BUDGET_APPROVED", "MARKET_VISA_SM",
+            "APPROVAL_NOTIFIED_PROVIDER", "MARKET_HANDOVER_CONFIRMED", "FINAL_GUARANTEE_CONFIRMED", "SERVICE_ORDER_ISSUED",
+        ];
+
+        /// <summary>
+        /// A one-time milestone recorded a second time (already in the history, or twice in the same write), else null.
+        /// Answered with 409 WORKFLOW_PRECONDITION; not checked for Admin, who corrects data (business-alignment phase 7).
+        /// </summary>
+        public static string? DuplicateMilestone(IEnumerable<(string Action, string? MarketId)> existing, IEnumerable<(string Action, string? MarketId)> added)
+        {
+            var seen = existing.Select(Key).Where(k => k != null).ToHashSet();
+            foreach (var entry in added)
+            {
+                if (Key(entry) is not { } key) continue;
+                if (!seen.Add(key))
+                {
+                    var name = entry.MarketId != null && OncePerMarket.Contains(entry.Action) ? $"{entry.Action} (marché)" : entry.Action;
+                    return $"L'étape {name} est déjà enregistrée sur ce dossier : elle ne peut l'être qu'une fois.";
+                }
+            }
+            return null;
+
+            static string? Key((string Action, string? MarketId) e) =>
+                OncePerDossier.Contains(e.Action) ? e.Action
+                : OncePerMarket.Contains(e.Action) && !string.IsNullOrEmpty(e.MarketId) ? $"{e.Action}|{e.MarketId}"
+                : null;
+        }
+
         /// <summary>Whether a role may move a dossier from one stage to the other (Admin: always).</summary>
         public static bool IsAllowedTransition(string? role, string from, string to) =>
             from == to || role == "Admin" || Transitions.Contains((role ?? "", from, to));

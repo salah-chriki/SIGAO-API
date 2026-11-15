@@ -4,8 +4,9 @@ namespace sigao.api.Data
 {
     /// <summary>
     /// The schema deployment step (`--migrate`): applies the pending EF Core migrations, each in its own transaction,
-    /// under EF's migration lock, and reports what it did. It never creates data and never drops anything the
-    /// migrations themselves do not drop. Take a backup first (scripts/ops/Backup-SigaoDatabase.ps1).
+    /// under EF's migration lock, and reports what it did. It never drops anything the migrations themselves do not
+    /// drop. The only data it writes: the stage moves of dossiers that have none, rebuilt from their history and marked
+    /// « reconstitué » (StageTransitionBackfill, idempotent). Take a backup first (scripts/ops/Backup-SigaoDatabase.ps1).
     /// </summary>
     public static class DatabaseMigrator
     {
@@ -39,14 +40,17 @@ namespace sigao.api.Data
 
                 if (dryRun || pending.Count == 0)
                 {
-                    if (pending.Count == 0) logger.LogInformation("Schema is up to date. Nothing to do.");
+                    if (pending.Count == 0) logger.LogInformation("Schema is up to date.");
                     else logger.LogInformation("Dry run: nothing was applied.");
+                    // the rebuild needs the StageTransitions table: on a dry run with it still pending, only say so
+                    if (pending.Count == 0) await StageTransitionBackfill.RunAsync(db, logger, dryRun);
                     return 0;
                 }
 
                 db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10)); // index builds on a large table
                 await db.Database.MigrateAsync();
                 logger.LogInformation("Applied {PendingCount} migration(s). Schema is up to date.", pending.Count);
+                await StageTransitionBackfill.RunAsync(db, logger, dryRun: false);
                 return 0;
             }
             catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException or DbUpdateException or TimeoutException)

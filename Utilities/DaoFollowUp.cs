@@ -24,6 +24,9 @@ namespace sigao.api.Utilities
         // Situation filter values
         public const string SituationLate = "late";
         public const string SituationCorrection = "correction";
+        // Returned for corrections at least twice over its life (StageTransitions, kind return)
+        public const string SituationRework = "rework";
+        public const int ReworkReturns = 2;
 
         // The stage filter: no filter, a stage, or a phase (one of its stages)
         public static bool AcceptsStage(string? filter, string? stage)

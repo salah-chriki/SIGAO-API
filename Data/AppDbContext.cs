@@ -24,6 +24,9 @@ namespace sigao.api.Data
         public DbSet<DocumentConsultation> DocumentConsultations { get; set; }
         public DbSet<UserProjectAccess> UserProjectAccess { get; set; }
         public DbSet<UserPermission> UserPermissions { get; set; }
+        public DbSet<StageTransition> StageTransitions { get; set; }
+        public DbSet<Holiday> Holidays { get; set; }
+        public DbSet<StageThreshold> StageThresholds { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -267,6 +270,38 @@ namespace sigao.api.Data
                 .HasIndex(h => h.CreatedAt)
                 .IsDescending()
                 .HasDatabaseName("IX_ProjectHistories_CreatedAt");
+
+            // The dossier's journey (business-alignment plan, phase 1): read per dossier in order, and per dossier for the
+            // latest move into its current stage (the lists' "arrivé le")
+            modelBuilder.Entity<StageTransition>(entity =>
+            {
+                entity.Property(t => t.FromStage).HasMaxLength(40);
+                entity.Property(t => t.ToStage).IsRequired().HasMaxLength(40);
+                entity.Property(t => t.ActorRole).HasMaxLength(40);
+                entity.Property(t => t.Kind).IsRequired().HasMaxLength(20);
+                entity.Property(t => t.HistoryEntryId).HasMaxLength(450);
+                entity.HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(t => t.Actor).WithMany().HasForeignKey(t => t.ActorId).OnDelete(DeleteBehavior.SetNull);
+                entity.HasIndex(t => new { t.ProjectId, t.At }).HasDatabaseName("IX_StageTransitions_Project_At");
+            });
+
+            // The working-day calendar and the per-stage wait thresholds (phase 3)
+            modelBuilder.Entity<Holiday>(entity =>
+            {
+                entity.Property(h => h.Label).IsRequired().HasMaxLength(120);
+                entity.Property(h => h.Kind).IsRequired().HasMaxLength(20).HasDefaultValue(HolidayKinds.Other);
+                entity.Property(h => h.Status).IsRequired().HasMaxLength(20).HasDefaultValue(HolidayStatuses.Confirmed);
+                entity.Property(h => h.Source).HasMaxLength(300);
+                entity.Property(h => h.GroupKey).HasMaxLength(60);
+                entity.Property(h => h.DayIndex).HasDefaultValue(1);
+                entity.HasIndex(h => h.GroupKey).HasDatabaseName("IX_Holidays_GroupKey");
+                entity.HasIndex(h => h.Date).IsUnique().HasDatabaseName("IX_Holidays_Date");
+            });
+            modelBuilder.Entity<StageThreshold>(entity =>
+            {
+                entity.Property(s => s.Stage).IsRequired().HasMaxLength(40);
+                entity.HasIndex(s => s.Stage).IsUnique().HasDatabaseName("IX_StageThresholds_Stage");
+            });
 
             // Who read which version of a document, at which stage (ux-audit phase 3, decision 5)
             modelBuilder.Entity<DocumentConsultation>(entity =>

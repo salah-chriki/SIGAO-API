@@ -25,6 +25,8 @@ namespace sigao.api.Interfaces
         Task<ProjectDto?> GetWithDetailsAsync(string id);
         Task<IEnumerable<ProjectSummaryDto>> GetProjectsSummaryAsync(string? userId = null);
         Task<ProjectSummaryPageDto> GetProjectsSummaryPageAsync(string? userId, ProjectSummaryQuery query);
+        /// <summary>The dossier's journey and where it stands now (DossierHoldService).</summary>
+        Task<JourneyDto?> GetJourneyAsync(string id);
         Task<ProjectSummaryFacetsDto> GetProjectsSummaryFacetsAsync(string? userId);
         Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId);
         Task<List<DashboardProjectDto>> GetDashboardProjectsAsync(string? userId);
