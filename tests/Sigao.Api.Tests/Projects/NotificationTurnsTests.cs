@@ -24,7 +24,7 @@ public class NotificationTurnsTests
     [Fact]
     public void The_role_no_longer_waited_on_ends_its_turn()
     {
-        const string validate = "À vous : Valider le DAO — « Nettoyage ».";
+        const string validate = "À vous : Examiner le DAO — « Nettoyage ».";
         Assert.False(NotificationTurns.IsPassed(validate, "SM", At("VALIDATION_SM")));
         Assert.True(NotificationTurns.IsPassed(validate, "SM", At("VALIDATION_CE")));
     }
@@ -32,7 +32,7 @@ public class NotificationTurnsTests
     [Fact]
     public void Wording_variants_still_match_their_step()
     {
-        // the CE sent it back: the SM's step is « Valider le DAO », said differently
+        // the CE sent it back: the SM's step is « Examiner le DAO », said differently
         Assert.False(NotificationTurns.IsPassed($"À vous : {NotificationTurns.CeRemarksStep} — « X ».", "SM", At("VALIDATION_SM")));
         // a note after the step (« (Réserve du SB sur l’estimation) ») does not change it
         Assert.False(NotificationTurns.IsPassed("À vous : Signer, publier et transmettre l’appel d’offres (Réserve du SB sur l’estimation) — « X ».",
@@ -58,6 +58,6 @@ public class NotificationTurnsTests
     public void Other_notifications_are_never_a_passed_turn()
     {
         Assert.False(NotificationTurns.IsPassed("Le DAO a été validé par le CE.", "SM", At("TENDERING")));
-        Assert.False(NotificationTurns.IsPassed("À vous : Valider le DAO", null, At("VALIDATION_CE")));
+        Assert.False(NotificationTurns.IsPassed("À vous : Examiner le DAO", null, At("VALIDATION_CE")));
     }
 }

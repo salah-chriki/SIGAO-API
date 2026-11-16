@@ -9,12 +9,18 @@ namespace sigao.api.Utilities
     {
         public const string Prefix = "À vous";
 
-        /// <summary>The SM's step when the CE sent the DAO back: same pending action as a first submission (« Valider le DAO »)</summary>
+        /// <summary>The SM's step at VALIDATION_SM (DaoFollowUp)</summary>
+        public const string SmReviewStep = "Examiner le DAO";
+
+        /// <summary>The same step under its former name, still in the notifications sent before the rename</summary>
+        private const string FormerSmReviewStep = "Valider le DAO";
+
+        /// <summary>The SM's step when the CE sent the DAO back: same pending action as a first submission (« Examiner le DAO »)</summary>
         public const string CeRemarksStep = "Examiner les remarques du CE et valider ou retourner le DAO";
 
         public static bool IsTurn(string? message) => message != null && message.TrimStart(':', ' ').StartsWith(Prefix, StringComparison.Ordinal);
 
-        /// <summary>The step a turn notification announces: « À vous : Valider le DAO — « … ». » → « Valider le DAO — « … ». »</summary>
+        /// <summary>The step a turn notification announces: « À vous : Examiner le DAO — « … ». » → « Examiner le DAO — « … ». »</summary>
         private static string Step(string message)
         {
             var text = message.TrimStart(':', ' ')[Prefix.Length..].TrimStart();
@@ -27,7 +33,8 @@ namespace sigao.api.Utilities
             if (role == null || !IsTurn(message)) return false;
             var step = Step(message!);
             return !pending.Any(a => a.Role == role && (step.StartsWith(a.Action, StringComparison.Ordinal)
-                || (step.StartsWith(CeRemarksStep, StringComparison.Ordinal) && a.Action == "Valider le DAO")));
+                || ((step.StartsWith(CeRemarksStep, StringComparison.Ordinal) || step.StartsWith(FormerSmReviewStep, StringComparison.Ordinal))
+                    && a.Action == SmReviewStep)));
         }
 
         /// <summary>

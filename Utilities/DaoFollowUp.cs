@@ -113,7 +113,7 @@ namespace sigao.api.Utilities
                     return hasRevisions
                         ? new[] { new PendingAction("ST", "Corriger le DAO retourné", "correction") }
                         : [new PendingAction("ST", "Compléter et soumettre le brouillon", "draft")];
-                case "VALIDATION_SM": return [new PendingAction("SM", "Valider le DAO")];
+                case "VALIDATION_SM": return [new PendingAction("SM", "Examiner le DAO")];
                 case "VALIDATION_CE": return [new PendingAction("CE", "Examiner et valider le DAO")];
                 case "VALIDATION_ESTIMATION_SB": return [new PendingAction("SB", "Valider l’estimation")];
                 case "READY_FOR_PUBLICATION":

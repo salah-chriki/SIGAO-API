@@ -94,7 +94,7 @@ namespace sigao.api.Consultation
         public static readonly IReadOnlyList<QuestionOption> StageOptions =
         [
             new("ELABORATION", "Élaboration"),
-            new("VALIDATION_SM", "Validation SM"),
+            new("VALIDATION_SM", "Examen SM"),
             new("VALIDATION_CE", "Validation CE"),
             new("VALIDATION_ESTIMATION_SB", "Validation estimation SB"),
             new("READY_FOR_PUBLICATION", "Prêt pour publication"),

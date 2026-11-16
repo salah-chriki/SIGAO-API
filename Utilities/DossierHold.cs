@@ -98,7 +98,7 @@ namespace sigao.api.Utilities
                 case "ELABORATION":
                     return [new("ST", Kinds.Service, input.HasRevisions ? "Corriger le DAO retourné" : "Compléter et soumettre le brouillon",
                         null, since, null, [], Draft: !input.HasRevisions)];
-                case "VALIDATION_SM": return [new("SM", Kinds.Service, "Valider le DAO", null, since, null, [])];
+                case "VALIDATION_SM": return [new("SM", Kinds.Service, "Examiner le DAO", null, since, null, [])];
                 case "VALIDATION_CE": return [new("CE", Kinds.Outside, "Examiner et valider le DAO", null, since, null, [])];
                 case "VALIDATION_ESTIMATION_SB": return [new("SB", Kinds.Service, "Valider l’estimation", null, since, null, [])];
                 case "READY_FOR_PUBLICATION": return [new("SM", Kinds.Service, "Signer, publier et transmettre l’appel d’offres", null, since, null, [])];

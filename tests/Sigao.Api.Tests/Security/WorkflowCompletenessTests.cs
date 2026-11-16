@@ -139,7 +139,7 @@ public class WorkflowCompletenessTests(ApiFixture fixture)
 
         var notified = Api.WithDb(db => db.Notifications.Where(n => n.ProjectId == id).Select(n => new { n.UserId, n.Message, n.ActorId }).ToList());
         var toSm = Assert.Single(notified, n => n.UserId == Seed.Sm);
-        Assert.StartsWith("À vous : Valider le DAO", toSm.Message);
+        Assert.StartsWith("À vous : Examiner le DAO", toSm.Message);
         Assert.Equal(Seed.St, toSm.ActorId);
         Assert.DoesNotContain(notified, n => n.UserId == Seed.St);
 
