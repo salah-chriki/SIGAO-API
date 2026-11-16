@@ -1,7 +1,13 @@
+using sigao.api.Models;
 namespace sigao.api.Interfaces
 {
     public interface IDocumentRepository : IRepository<Document>
     {
+        /// <summary>Every file the document has had, oldest first (DocumentVersions).</summary>
+        Task<IReadOnlyList<DocumentVersion>> GetVersionsAsync(string documentId);
+        /// <summary>Display names of the given users (accounts that no longer exist are left out).</summary>
+        Task<Dictionary<string, string>> GetUserNamesAsync(IEnumerable<string> userIds);
+
         // Core polymorphic query methods
         Task<IEnumerable<Document>> GetDocumentsByDocumentableIdAsync(string documentableId);
         Task<IEnumerable<Document>> GetDocumentsByDocumentableTypeAsync(string documentableType);

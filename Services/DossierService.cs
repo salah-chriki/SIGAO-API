@@ -73,9 +73,11 @@ namespace sigao.api.Services
 
         public async Task<string?> EditRefusalAsync(string projectOrDaoId)
         {
-            if (!Enabled) return null;
             var dao = await DaoOfAsync(projectOrDaoId);
             if (dao == null) return null; // scope checks already answer unknown ids
+            // archived: frozen for everyone, whatever the v2 flag (step 4)
+            if (DossierPolicy.IsFrozenStage(dao.Stage)) return DossierPolicy.FrozenRefusal;
+            if (!Enabled) return null;
             return DossierPolicy.CanEdit(Role, dao.Stage) ? null : DossierPolicy.EditRefusal(Role, dao.Stage);
         }
 
@@ -221,7 +223,12 @@ namespace sigao.api.Services
                         $"Lisez d'abord tous les documents requis : {string.Join(", ", unread)}.", unread);
                 }
             }
+
+            await EnsureReviewGatesAsync(projectId, fromStage, toStage, userId);
         }
+
+        private async Task EnsureReviewGatesAsync(string projectId, string fromStage, string toStage, string? userId) =>
+            await ReviewGates.EnsureAsync(context, projectId, fromStage, toStage, userId, options.Value.VersionReviewsRequired);
 
         public async Task AuditAsync(string operation, string resourceId, string? resourceName, object? metadata = null, string result = AuditResults.Success)
         {

@@ -9,13 +9,15 @@ namespace Sigao.Api.Tests.Infrastructure;
 
 /// <summary>
 /// Turns API responses into stable, readable snapshots. Generated GUIDs become id_1, id_2… in order of first
-/// appearance (so references between objects stay visible); server timestamps within a day of the test run
-/// become &lt;now&gt;. Seed ids and dates the test sent are kept as they are.
+/// appearance (so references between objects stay visible); server timestamps within a day of the API's pinned
+/// clock (ApiFactory.Clock), or real timestamps written during the run (entity defaults still read the machine
+/// clock), become &lt;now&gt;. Seed ids and dates the test sent are kept as they are.
 /// </summary>
 public sealed partial class Snapshot
 {
     private readonly Dictionary<string, string> _ids = new();
     private readonly DateTime _runStart = DateTime.UtcNow;
+    private readonly DateTime _clockStart = ApiFactory.Clock.GetUtcNow().UtcDateTime;
 
     [GeneratedRegex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")]
     private static partial Regex Guid();
@@ -78,7 +80,9 @@ public sealed partial class Snapshot
     {
         if (Guid().IsMatch(s)) return Id(s.ToLowerInvariant());
         if (Timestamp().IsMatch(s) && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t)
-            && Math.Abs((t - _runStart).TotalHours) < 24)
+            && (Math.Abs((t - _clockStart).TotalHours) < 24
+                // a machine-clock stamp has a time of day; a computed date (a threshold, an opening) is a bare day
+                || (Math.Abs((t - _runStart).TotalHours) < 24 && t.TimeOfDay != TimeSpan.Zero)))
             return "<now>";
         s = RunFolder().Replace(s, "<run>");
         s = FileSuffix().Replace(s, "_<ts>_<rand>.");

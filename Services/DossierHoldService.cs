@@ -28,10 +28,13 @@ namespace sigao.api.Services
     /// a few queries, and applies DossierHold with the working-day calendar and the stage thresholds. Shared by the
     /// /daos list, the alert centre and the dossier page so they never disagree.
     /// </summary>
-    public class DossierHoldService(AppDbContext context, IWorkCalendarService calendar, sigao.api.Interfaces.IProjectRepository projects) : IDossierHoldService
+    public class DossierHoldService(AppDbContext context, IWorkCalendarService calendar, sigao.api.Interfaces.IProjectRepository projects,
+        TimeProvider? clock = null) : IDossierHoldService
     {
         // SQL Server caps a query at 2,100 parameters
         private const int Chunk = 500;
+
+        private DateTime Today() => AlertRules.Today((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime);
 
         // Moves are read in the order the server recorded them (RecordedAt), then by date: an action date is often a
         // day without a time, so it can sort before a move recorded earlier the same day. Rebuilt moves share one
@@ -44,7 +47,7 @@ namespace sigao.api.Services
             if (subjects.Count == 0) return result;
             var workingDays = await calendar.GetWorkingDaysAsync();
             var thresholds = await calendar.GetThresholdsAsync();
-            var today = AlertRules.Today(DateTime.UtcNow);
+            var today = Today();
 
             foreach (var chunk in subjects.Chunk(Chunk))
             {
@@ -221,7 +224,7 @@ namespace sigao.api.Services
 
             var followUp = (await ComputeAsync([new HoldSubject(project.Id, project.Stage, project.EstimatedBudget, hasRevisions, markets)]))[project.Id];
             var workingDays = await calendar.GetWorkingDaysAsync();
-            var today = AlertRules.Today(DateTime.UtcNow);
+            var today = Today();
 
             var moves = await context.StageTransitions.AsNoTracking()
                 .Where(t => t.ProjectId == projectId)

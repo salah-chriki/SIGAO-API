@@ -25,7 +25,7 @@ namespace sigao.api.Services
     }
 
     public class BottleneckService(AppDbContext context, IProjectRepository projects, IDossierHoldService holds,
-        IWorkCalendarService calendar) : IBottleneckService
+        IWorkCalendarService calendar, TimeProvider? clock = null) : IBottleneckService
     {
         public const int MinSample = 5;
         private const int Chunk = 500;
@@ -52,7 +52,8 @@ namespace sigao.api.Services
 
         public async Task<BottleneckReportDto> GetAsync(string? scopeUserId, DateTime? periodStart, DateTime? periodEnd, string? directionId)
         {
-            var today = AlertRules.Today(DateTime.UtcNow);
+            var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+            var today = AlertRules.Today(now);
             var end = (periodEnd ?? today).Date;
             var start = (periodStart ?? end.AddMonths(-12)).Date;
             if (start > end) (start, end) = (end, start);
@@ -60,7 +61,7 @@ namespace sigao.api.Services
             var rows = (await projects.GetSummaryRowsAsync(string.IsNullOrWhiteSpace(scopeUserId) ? null : scopeUserId))
                 .Where(r => r.DaoId != null && (string.IsNullOrWhiteSpace(directionId) || r.DirectionId == directionId))
                 .ToList();
-            var report = new BottleneckReportDto { From = start, To = end, GeneratedAt = DateTime.UtcNow };
+            var report = new BottleneckReportDto { From = start, To = end, GeneratedAt = now };
             var workingDays = await calendar.GetWorkingDaysAsync();
             var byId = rows.ToDictionary(r => r.Id);
 

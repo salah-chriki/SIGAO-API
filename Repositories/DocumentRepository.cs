@@ -16,6 +16,17 @@ namespace sigao.api.Repositories
             _context = context;
         }
 
+        public async Task<IReadOnlyList<DocumentVersion>> GetVersionsAsync(string documentId) =>
+            await _context.DocumentVersions.AsNoTracking()
+                .Where(v => v.DocumentId == documentId).OrderBy(v => v.Number).ToListAsync();
+
+        public async Task<Dictionary<string, string>> GetUserNamesAsync(IEnumerable<string> userIds)
+        {
+            var ids = userIds.Distinct().ToList();
+            return await _context.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.FullName);
+        }
+
         /// <summary>
         /// Gets all documents associated with a specific documentable entity ID
         /// </summary>

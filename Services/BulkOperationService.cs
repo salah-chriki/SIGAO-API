@@ -29,7 +29,7 @@ namespace sigao.api.Services
             _logger = logger;
         }
 
-        public async Task<BulkOperationResult> ExecuteBulkDeleteAsync(IEnumerable<string> documentIds, string userId, bool force = false)
+        public async Task<BulkOperationResult> ExecuteBulkDeleteAsync(IEnumerable<string> documentIds, string userId, bool force = false, string? reason = null)
         {
             var stopwatch = Stopwatch.StartNew();
             var documentIdsList = documentIds.ToList();
@@ -68,7 +68,7 @@ namespace sigao.api.Services
                 foreach (var batch in batches)
                 {
                     foreach (var documentId in batch)
-                        details.Add(await ProcessSingleDeleteAsync(documentId, userId, force, documentsDict, referencedDocuments));
+                        details.Add(await ProcessSingleDeleteAsync(documentId, userId, force, documentsDict, referencedDocuments, reason));
                 }
 
                 // Calculate statistics
@@ -247,7 +247,8 @@ namespace sigao.api.Services
             string userId,
             bool force,
             Dictionary<string, Document> documentsDict,
-            HashSet<string> referencedDocuments)
+            HashSet<string> referencedDocuments,
+            string? reason = null)
         {
             try
             {
@@ -298,7 +299,7 @@ namespace sigao.api.Services
                 }
 
                 // Perform deletion
-                await _documentService.DeleteAsync(documentId);
+                await _documentService.DeleteAsync(documentId, userId, reason);
 
                 return new BulkOperationDetail
                 {

@@ -22,7 +22,7 @@ namespace sigao.api.Services
     /// the viewer's readings and, for supervision, who can act where.
     /// </summary>
     public class AlertService(AppDbContext context, IProjectRepository projects, IOptions<DocumentManagementOptions> documentOptions,
-        AlertCache cache, IDossierHoldService? holds = null) : IAlertService
+        AlertCache cache, IDossierHoldService? holds = null, TimeProvider? clock = null) : IAlertService
     {
         // Past this many projects every row is read rather than sending a huge IN list (SQL Server caps a query at
         // 2,100 parameters), as ProjectRepository.GetMarketsByDaoAsync does
@@ -51,7 +51,7 @@ namespace sigao.api.Services
 
         private async Task<AlertsResponse> ComputeAsync(string userId, string? role, string? projectId)
         {
-            var now = DateTime.UtcNow;
+            var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
             var response = new AlertsResponse { GeneratedAt = now };
             if (role is null or "SOR" or "TP") return response;
 

@@ -47,6 +47,15 @@ namespace sigao.api.Models
         /// </summary>
         public bool DossierV2Enabled { get; set; } = true;
 
+        /// <summary>
+        /// Per-version reviews, the rules that need the review screens (document versions, step 3): a validator moves the
+        /// DAO on only once every piece they review has a decision at their stage, and a return for correction names at
+        /// least one « non conforme » version or missing piece. On by default since the web app shows reviews (step 5);
+        /// switch off with the documents v2 flag. The rules that only apply once reviews exist (no move past a « non
+        /// conforme » version, resubmission answers every motif) are on whenever DossierV2Enabled is.
+        /// </summary>
+        public bool VersionReviewsRequired { get; set; } = true;
+
         public DocumentSecurityOptions Security { get; set; } = new();
 
         public DocumentPerformanceOptions Performance { get; set; } = new();

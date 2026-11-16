@@ -25,7 +25,8 @@ namespace sigao.api.Services
 
     public sealed record WorkflowSnapshot(string Stage, IReadOnlyList<DaoFollowUp.PendingAction> Actions);
 
-    public class WorkflowNotifier(AppDbContext context, IProjectRepository projects, ILogger<WorkflowNotifier> logger) : IWorkflowNotifier
+    public class WorkflowNotifier(AppDbContext context, IProjectRepository projects, ILogger<WorkflowNotifier> logger,
+        TimeProvider? clock = null) : IWorkflowNotifier
     {
         public async Task<WorkflowSnapshot?> CaptureAsync(string projectId)
         {
@@ -91,14 +92,21 @@ namespace sigao.api.Services
             }
         }
 
-        private static Notification New(string userId, string? actorId, string projectId, string message) => new()
+        // stamped by the same clock as the history it is compared with (NotificationDto.ProjectChangedSince)
+        private Notification New(string userId, string? actorId, string projectId, string message)
         {
-            UserId = userId,
-            ActorId = string.IsNullOrEmpty(actorId) ? null : actorId,
-            ProjectId = projectId,
-            Message = message,
-            IsRead = false,
-        };
+            var now = (clock ?? TimeProvider.System).GetUtcNow().UtcDateTime;
+            return new()
+            {
+                CreatedAt = now,
+                UpdatedAt = now,
+                UserId = userId,
+                ActorId = string.IsNullOrEmpty(actorId) ? null : actorId,
+                ProjectId = projectId,
+                Message = message,
+                IsRead = false,
+            };
+        }
 
         // Same scope rule as UserRepository.GetUsersWithAccessToProjectAsync, active accounts only
         private async Task<List<(string Id, string Role)>> UsersWithAccessAsync(string projectId)

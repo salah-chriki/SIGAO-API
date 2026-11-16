@@ -273,7 +273,7 @@ public class FollowUpMeasureTests(ApiFixture fixture)
 
         await Move(st, Seed.St, "VALIDATION_SM", ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St));
         await Move(sm, Seed.Sm, "ELABORATION", ProjectApi.History("DAO_RETURNED_TO_ST", "ELABORATION", Seed.Sm, details: "Compléter le CPS"),
-            p => p["dao"]!["revisions"]!.AsArray().Add(new JsonObject { ["userId"] = Seed.Sm, ["from"] = "SM", ["comment"] = "Compléter le CPS", ["date"] = DateTime.UtcNow.ToString("o"), ["treated"] = false }));
+            p => p["dao"]!["revisions"]!.AsArray().Add(new JsonObject { ["userId"] = Seed.Sm, ["from"] = "SM", ["comment"] = "Compléter le CPS", ["date"] = ApiFactory.Clock.GetUtcNow().UtcDateTime.ToString("o"), ["treated"] = false }));
         // a view that sends no history entry: the move is still recorded
         await Move(st, Seed.St, "VALIDATION_SM", new JsonArray());
 

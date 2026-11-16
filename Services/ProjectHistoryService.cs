@@ -16,13 +16,16 @@ namespace sigao.api.Services
     {
         private readonly IProjectHistoryRepository _historyRepository;
         private readonly ILogger<ProjectHistoryService> _logger;
+        private readonly TimeProvider _clock;
 
         public ProjectHistoryService(
             IProjectHistoryRepository historyRepository,
-            ILogger<ProjectHistoryService> logger)
+            ILogger<ProjectHistoryService> logger,
+            TimeProvider? clock = null)
         {
             _historyRepository = historyRepository;
             _logger = logger;
+            _clock = clock ?? TimeProvider.System;
         }
 
         // A decision dated more than this many days after the server's today is refused (time-zone slack only)
@@ -40,7 +43,8 @@ namespace sigao.api.Services
             var existingRows = existing.ToList();
             var existingIds = existingRows.Select(h => h.Id).ToHashSet();
             DateTime? latest = existingRows.Count > 0 ? existingRows.Max(h => h.ActionDate) : null;
-            var now = DateTime.UtcNow;
+            var now = _clock.GetUtcNow().UtcDateTime;
+            var localToday = _clock.GetLocalNow().Date;
 
             foreach (var entry in projectDto.History.Where(h => string.IsNullOrEmpty(h.Id) || !existingIds.Contains(h.Id)))
             {
@@ -49,13 +53,14 @@ namespace sigao.api.Services
                 entry.Role = currentRole ?? string.Empty;
                 entry.Timestamp = now;
                 if (entry.ActionDate == default) entry.ActionDate = now;
-                ValidateActionDate(entry.ActionDate, latest);
+                ValidateActionDate(entry.ActionDate, latest, localToday);
             }
         }
 
-        public static void ValidateActionDate(DateTime actionDate, DateTime? latestRecorded)
+        // localToday: the server's local calendar day, read from the injected clock
+        public static void ValidateActionDate(DateTime actionDate, DateTime? latestRecorded, DateTime localToday)
         {
-            if (actionDate.Date > DateTime.Now.Date.AddDays(FutureToleranceDays))
+            if (actionDate.Date > localToday.Date.AddDays(FutureToleranceDays))
                 throw new ArgumentException($"La date de l'action ({actionDate:dd/MM/yyyy}) ne peut pas être dans le futur.");
             if (latestRecorded.HasValue && latestRecorded.Value != default && actionDate.Date < latestRecorded.Value.Date)
                 throw new ArgumentException($"La date de l'action ({actionDate:dd/MM/yyyy}) est antérieure à la dernière action enregistrée sur ce dossier ({latestRecorded.Value:dd/MM/yyyy}).");

@@ -84,7 +84,9 @@ builder
     });
 
 // Database
-builder.Services.AddDbContext<AppDbContext>(options =>
+// every document added or given a new file gets its DocumentVersion row in the same SaveChanges
+builder.Services.AddScoped<sigao.api.Data.DocumentVersionInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"),
         sqlServerOptions =>
@@ -92,7 +94,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
                 .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
                 // a query that has not answered in this time fails (and is logged) instead of holding a connection
                 .CommandTimeout(builder.Configuration.GetValue("Database:CommandTimeoutSeconds", 30))
-    )
+    ).AddInterceptors(services.GetRequiredService<sigao.api.Data.DocumentVersionInterceptor>())
 );
 builder.Services.AddSigaoHealthChecks();
 

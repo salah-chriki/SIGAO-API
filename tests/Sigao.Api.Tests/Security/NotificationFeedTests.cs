@@ -13,7 +13,7 @@ namespace Sigao.Api.Tests.Security;
 public class NotificationFeedTests(ApiFixture fixture)
 {
     private ApiFactory Api => fixture.Factory;
-    private static string Today => DateTime.UtcNow.ToString("yyyy-MM-dd");
+    private static string Today => ProjectApi.Today;
 
     private async Task<string> SubmitToSm()
     {

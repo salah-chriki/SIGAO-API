@@ -10,7 +10,7 @@ namespace sigao.api.Interfaces
         );
         Task<Document?> GetByIdAsync(string id);
         Task<IEnumerable<Document>> GetByDaoIdAsync(string daoId);
-        Task DeleteAsync(string id);
+        Task DeleteAsync(string id, string? userId = null, string? reason = null);
         Task<bool> ExistsAsync(string id);
 
         // New polymorphic methods for different entity types

@@ -57,16 +57,16 @@ public static class ProjectApi
     /// <summary>
     /// Today's date, the default action date. The server stamps creation with its own clock and refuses an action
     /// dated before the latest one recorded (audit R16), so a fixed calendar date stops working once it is in the past.
-    /// Snapshot turns dates within a day of the run into &lt;now&gt;.
+    /// Snapshot turns dates within a day of the run into &lt;now&gt;. Read from the API's pinned clock.
     /// </summary>
-    public static string Today => DateTime.Now.ToString("yyyy-MM-dd");
+    public static string Today => ApiFactory.Today.ToString("yyyy-MM-dd");
 
     /// <summary>One history entry, the way the views build it (they send only the new entries)</summary>
     public static JsonArray History(string action, string stage, string userId, string? actionDate = null, string? details = null, string? marketId = null)
     {
         var entry = new JsonObject
         {
-            ["timestamp"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+            ["timestamp"] = ApiFactory.Clock.GetUtcNow().UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
             ["actionDate"] = actionDate ?? Today,
             ["userId"] = userId,
             ["action"] = action,

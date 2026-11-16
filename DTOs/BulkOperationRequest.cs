@@ -30,6 +30,10 @@ namespace sigao.api.DTOs
         /// Force operation even if documents are referenced by active projects
         /// </summary>
         public bool Force { get; set; }
+
+        /// <summary>Why the documents are withdrawn (required for a delete, 5 characters at least, when dossier v2 is on)</summary>
+        [MaxLength(1000)]
+        public string? Reason { get; set; }
     }
 
     /// <summary>

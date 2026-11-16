@@ -254,7 +254,7 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task<DocumentDeletionResult> DeleteDocumentAsync(string documentId, string userId)
+        public async Task<DocumentDeletionResult> DeleteDocumentAsync(string documentId, string userId, string? reason = null)
         {
             try
             {
@@ -319,26 +319,12 @@ namespace sigao.api.Services
                 }
 
                 var documentName = document.Name;
-                var filePath = document.Url;
 
-                // Delete the database record first
-                await _documentRepository.DeleteAsync(documentId);
-                _logger.LogDebug("Deleted document {DocumentId} from database", documentId);
-
-                // Delete the physical file
-                var fileDeleted = false;
-                if (!string.IsNullOrWhiteSpace(filePath))
-                {
-                    fileDeleted = await _fileStorageService.DeleteFileAsync(filePath);
-                    if (fileDeleted)
-                    {
-                        _logger.LogDebug("Deleted physical file for document {DocumentId} at path {FilePath}", documentId, filePath);
-                    }
-                    else
-                    {
-                        _logger.LogWarning("Could not delete physical file for document {DocumentId} at path {FilePath}", documentId, filePath);
-                    }
-                }
+                // Withdrawn, not deleted: the row, every version's file and the reading records stay (an archive must
+                // show what was in the dossier and who read it); the query filter takes it out of the dossier.
+                document.Withdraw(userId, reason);
+                await _documentRepository.UpdateAsync(document);
+                _logger.LogDebug("Withdrew document {DocumentId}", documentId);
 
                 _logger.LogInformation("Successfully deleted document {DocumentId} by user {UserId}", documentId, userId);
 
@@ -348,7 +334,7 @@ namespace sigao.api.Services
                     DocumentId = documentId,
                     DocumentName = documentName,
                     DeletionTimestamp = DateTime.UtcNow,
-                    Details = fileDeleted ? "Document and file deleted successfully" : "Document deleted, but physical file could not be removed"
+                    Details = "Document withdrawn; its files and reading records are kept"
                 };
             }
             catch (Exception ex)
@@ -440,9 +426,6 @@ namespace sigao.api.Services
                 _logger.LogDebug("Replacing file for document {DocumentId}. Original file: {OriginalUrl}, New file: {NewFileName} ({NewFileSize} bytes)",
                     documentId, document.Url, newFile.FileName, newFile.Length);
 
-                // Store the old file path for cleanup
-                var oldFilePath = document.Url;
-
                 // Extract directory path from the existing document URL to maintain the same structure
                 var directoryPath = ExtractDirectoryPathFromUrl(document.Url, document.DocumentableId);
 
@@ -467,7 +450,7 @@ namespace sigao.api.Services
                 document.Name = WithExtensionOf(document.Name, newFile.FileName);
                 document.Size = newFile.Length;
                 document.Type = _fileStorageService.AcceptedMimeType(newFile.FileName, newFile.ContentType) ?? newFile.ContentType;
-                document.FileVersion += 1; // earlier reading records were for the old file
+                document.FileVersion += 1; // earlier reading records were for the old file (the version row is written on save)
                 document.UpdatedAt = DateTime.UtcNow;
 
                 // Save the updated document
@@ -475,26 +458,8 @@ namespace sigao.api.Services
                 _logger.LogInformation("Successfully updated document {DocumentId} with new file. New URL: {NewUrl}, Size: {NewSize} bytes",
                     documentId, newFileUrl, newFile.Length);
 
-                // Try to clean up the old file (don't fail if this doesn't work)
-                if (!string.IsNullOrWhiteSpace(oldFilePath))
-                {
-                    try
-                    {
-                        var oldFileDeleted = await _fileStorageService.DeleteFileAsync(oldFilePath);
-                        if (oldFileDeleted)
-                        {
-                            _logger.LogDebug("Successfully deleted old file {OldFilePath} for document {DocumentId}", oldFilePath, documentId);
-                        }
-                        else
-                        {
-                            _logger.LogWarning("Could not delete old file {OldFilePath} for document {DocumentId}", oldFilePath, documentId);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Error deleting old file {OldFilePath} for document {DocumentId}. Continuing with operation.", oldFilePath, documentId);
-                    }
-                }
+                // The earlier file stays where it is: its DocumentVersion row (written with this save) points at it,
+                // and reading records and review decisions about it must keep their bytes.
 
                 _logger.LogInformation("Successfully replaced file for document {DocumentId} by user {UserId}", documentId, userId);
 

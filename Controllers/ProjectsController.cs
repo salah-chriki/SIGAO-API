@@ -30,15 +30,18 @@ namespace sigao.api.Controllers
         private readonly ILogger<ProjectsController> _logger;
         private readonly IWebHostEnvironment _environment;
         private readonly IConfiguration _configuration;
+        private readonly TimeProvider _clock;
 
         public ProjectsController(
             IProjectService projectService,
             IUserService userService,
             ILogger<ProjectsController> logger,
             IWebHostEnvironment environment,
-            IConfiguration configuration
+            IConfiguration configuration,
+            TimeProvider? clock = null
         )
         {
+            _clock = clock ?? TimeProvider.System;
             _projectService = projectService;
             _userService = userService;
             _logger = logger;
@@ -768,9 +771,10 @@ namespace sigao.api.Controllers
                 ? notifier.NotifyAsync(projectId, null, currentUserId)
                 : Task.CompletedTask;
 
-        private static void AuthorCreationHistory(Project project, string currentUserId, string? role)
+        private void AuthorCreationHistory(Project project, string currentUserId, string? role)
         {
-            var now = DateTime.UtcNow;
+            var now = _clock.GetUtcNow().UtcDateTime;
+            var localToday = _clock.GetLocalNow().Date;
             foreach (var entry in project.History)
             {
                 entry.UserId = currentUserId;
@@ -778,7 +782,7 @@ namespace sigao.api.Controllers
                 entry.ActorRole = role;
                 entry.Timestamp = now;
                 if (entry.ActionDate == default) entry.ActionDate = now;
-                sigao.api.Services.ProjectHistoryService.ValidateActionDate(entry.ActionDate, null);
+                sigao.api.Services.ProjectHistoryService.ValidateActionDate(entry.ActionDate, null, localToday);
             }
         }
 
@@ -847,6 +851,12 @@ namespace sigao.api.Controllers
             try
             {
                 if (await DenyUnlessInScopeAsync(id) is { } denied) return denied;
+                // an archived dossier is never deleted by SIGAO (document versions, step 4)
+                if (HttpContext.RequestServices.GetService(typeof(IDossierArchiveService)) is IDossierArchiveService archive
+                    && await archive.IsArchivedAsync(id))
+                {
+                    return Conflict(new { error = new { code = "DOSSIER_ARCHIVED", message = "Ce dossier est archivé : il ne peut pas être supprimé." } });
+                }
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous";
                 _logger.LogInformation("[User: {UserId}] Deleting project {ProjectId}", currentUserId, id);
                 await _projectService.DeleteAsync(id);

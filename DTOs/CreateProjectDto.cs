@@ -89,6 +89,7 @@ namespace sigao.api.DTOs
 
         public string Stage { get; set; } = string.Empty;
 
-        public DateTime ActionDate { get; set; } = DateTime.UtcNow;
+        // unset: the server's clock (ProjectsController.AuthorCreationHistory)
+        public DateTime ActionDate { get; set; }
     }
 }

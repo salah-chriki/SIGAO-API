@@ -61,6 +61,40 @@ namespace sigao.api.Services
 
         public static bool NeedsReads(string from, string to) => ReadGatedMoves.Contains((from, to));
 
+        /// <summary>
+        /// Per-version reviews (step 3, decision 1): who decides at each review stage and on which pieces. The SM and the
+        /// CE review every piece; the SB only the pieces that carry the estimation (assumption: the CPS, with its
+        /// bordereau des prix, and the note de présentation). A piece outside RequiredToRead may be reviewed but is never
+        /// required to be.
+        /// </summary>
+        private static readonly Dictionary<string, (string Role, DocumentCategory[]? Only)> ReviewStages = new()
+        {
+            ["VALIDATION_SM"] = ("SM", null),
+            ["VALIDATION_CE"] = ("CE", null),
+            ["VALIDATION_ESTIMATION_SB"] = ("SB", [DocumentCategory.Cps, DocumentCategory.NoteDePresentation]),
+        };
+
+        public static bool IsReviewStage(string stage) => ReviewStages.ContainsKey(stage);
+
+        /// <summary>
+        /// Past contractualisation, where the app's workflow ends (step 4): the dossier is archived and its documents are
+        /// frozen for everyone, Admin included.
+        /// </summary>
+        private static readonly HashSet<string> FrozenStages = ["EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED"];
+
+        public static bool IsFrozenStage(string stage) => FrozenStages.Contains(stage);
+
+        public const string FrozenRefusal = "Le dossier est archivé : ses documents ne peuvent plus être modifiés.";
+
+        public static string? ReviewerRole(string stage) => ReviewStages.TryGetValue(stage, out var r) ? r.Role : null;
+
+        public static bool IsReviewedAt(string stage, DocumentCategory category) =>
+            ReviewStages.TryGetValue(stage, out var r) && (r.Only == null || r.Only.Contains(category));
+
+        /// <summary>The pieces that need a decision before the reviewer moves the DAO on (when reviews are required).</summary>
+        public static bool IsReviewRequiredAt(string stage, DocumentCategory category) =>
+            IsReviewedAt(stage, category) && RequiredToRead.Contains(category);
+
         public static string Label(DocumentCategory c) => c switch
         {
             DocumentCategory.Cps => "CPS",

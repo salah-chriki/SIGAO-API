@@ -22,6 +22,10 @@ namespace sigao.api.Data
         public DbSet<Document> Documents { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
         public DbSet<DocumentConsultation> DocumentConsultations { get; set; }
+        public DbSet<DocumentVersion> DocumentVersions { get; set; }
+        public DbSet<DocumentReview> DocumentReviews { get; set; }
+        public DbSet<ReviewFinding> ReviewFindings { get; set; }
+        public DbSet<DossierArchive> DossierArchives { get; set; }
         public DbSet<UserProjectAccess> UserProjectAccess { get; set; }
         public DbSet<UserPermission> UserPermissions { get; set; }
         public DbSet<StageTransition> StageTransitions { get; set; }
@@ -245,6 +249,10 @@ namespace sigao.api.Data
                 entity.HasIndex(d => d.DocumentableType)
                       .HasDatabaseName("IX_Documents_DocumentableType");
 
+                // a withdrawn document is out of the dossier for every ordinary query; the archive and the project
+                // deletion use IgnoreQueryFilters()
+                entity.HasQueryFilter(d => d.WithdrawnAt == null);
+
                 // Configure ownership relationship
                 entity.Property(d => d.UploadedBy)
                       .HasMaxLength(450);
@@ -368,6 +376,38 @@ namespace sigao.api.Data
                 entity.Property(a => a.StoredPath).IsRequired().HasMaxLength(500);
                 entity.Property(a => a.ContentType).IsRequired().HasMaxLength(100);
                 entity.HasOne(a => a.Item).WithMany(i => i.Attachments).HasForeignKey(a => a.ItemId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Every file a document has had (document versions, step 2): append-only, one row per number
+            modelBuilder.Entity<DocumentVersion>(entity =>
+            {
+                entity.HasOne<Document>()
+                      .WithMany()
+                      .HasForeignKey(v => v.DocumentId)
+                      .OnDelete(DeleteBehavior.Cascade); // only a project deletion (data correction) removes documents
+                entity.HasIndex(v => new { v.DocumentId, v.Number })
+                      .IsUnique()
+                      .HasDatabaseName("IX_DocumentVersions_Document_Number");
+            });
+
+            // Decisions on a version at a review stage, and the points they raise (document versions, step 3). No
+            // foreign key to Documents: a withdrawn document keeps its decisions, and a project deletion removes them
+            // explicitly (ProjectService.DeleteAsync).
+            modelBuilder.Entity<DocumentReview>(entity =>
+            {
+                entity.HasIndex(r => new { r.DocumentId, r.VersionNumber, r.Stage }).HasDatabaseName("IX_DocumentReviews_Document_Version_Stage");
+                entity.HasIndex(r => r.ProjectId).HasDatabaseName("IX_DocumentReviews_ProjectId");
+                entity.HasMany(r => r.Findings).WithOne(f => f.Review).HasForeignKey(f => f.ReviewId).OnDelete(DeleteBehavior.Cascade);
+            });
+            // One archive record per dossier, written when contractualisation ends (step 4)
+            modelBuilder.Entity<DossierArchive>(entity =>
+            {
+                entity.HasIndex(a => a.ProjectId).IsUnique().HasDatabaseName("IX_DossierArchives_ProjectId");
+            });
+            modelBuilder.Entity<ReviewFinding>(entity =>
+            {
+                entity.HasIndex(f => f.ProjectId).HasDatabaseName("IX_ReviewFindings_ProjectId");
+                entity.HasIndex(f => f.DocumentId).HasDatabaseName("IX_ReviewFindings_DocumentId");
             });
 
             // Who read which version of a document, at which stage (ux-audit phase 3, decision 5)

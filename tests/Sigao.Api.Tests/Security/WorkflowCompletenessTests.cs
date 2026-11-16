@@ -15,7 +15,7 @@ namespace Sigao.Api.Tests.Security;
 public class WorkflowCompletenessTests(ApiFixture fixture)
 {
     private ApiFactory Api => fixture.Factory;
-    private static string Today => DateTime.UtcNow.ToString("yyyy-MM-dd");
+    private static string Today => ProjectApi.Today;
 
     private async Task<HttpResponseMessage> Patch(string user, string projectId, Action<JsonObject> change, JsonArray? history = null)
     {

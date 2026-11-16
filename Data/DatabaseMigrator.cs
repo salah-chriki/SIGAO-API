@@ -6,10 +6,18 @@ namespace sigao.api.Data
     /// The schema deployment step (`--migrate`): applies the pending EF Core migrations, each in its own transaction,
     /// under EF's migration lock, and reports what it did. It never drops anything the migrations themselves do not
     /// drop. The only data it writes: the stage moves of dossiers that have none, rebuilt from their history and marked
-    /// « reconstitué » (StageTransitionBackfill, idempotent). Take a backup first (scripts/ops/Backup-SigaoDatabase.ps1).
+    /// « reconstitué » (StageTransitionBackfill, idempotent), and a version row with its SHA-256 for each document that
+    /// has none (DocumentVersionBackfill, idempotent), and an archive record for each dossier already past
+    /// contractualisation (DossierArchiveBackfill, idempotent). Take a backup first (scripts/ops/Backup-SigaoDatabase.ps1).
     /// </summary>
     public static class DatabaseMigrator
     {
+        private static sigao.api.Services.IDossierArchiveService Archive(IServiceScope scope) =>
+            scope.ServiceProvider.GetRequiredService<sigao.api.Services.IDossierArchiveService>();
+
+        private static sigao.api.Interfaces.IFileStorageService Storage(IServiceScope scope) =>
+            scope.ServiceProvider.GetRequiredService<sigao.api.Interfaces.IFileStorageService>();
+
         public static async Task<int> RunAsync(IServiceProvider services, bool dryRun)
         {
             using var scope = services.CreateScope();
@@ -44,6 +52,8 @@ namespace sigao.api.Data
                     else logger.LogInformation("Dry run: nothing was applied.");
                     // the rebuild needs the StageTransitions table: on a dry run with it still pending, only say so
                     if (pending.Count == 0) await StageTransitionBackfill.RunAsync(db, logger, dryRun);
+                    if (pending.Count == 0) await DocumentVersionBackfill.RunAsync(db, Storage(scope), logger, dryRun);
+                    if (pending.Count == 0) await DossierArchiveBackfill.RunAsync(db, Archive(scope), logger, dryRun);
                     return 0;
                 }
 
@@ -51,6 +61,8 @@ namespace sigao.api.Data
                 await db.Database.MigrateAsync();
                 logger.LogInformation("Applied {PendingCount} migration(s). Schema is up to date.", pending.Count);
                 await StageTransitionBackfill.RunAsync(db, logger, dryRun: false);
+                await DocumentVersionBackfill.RunAsync(db, Storage(scope), logger, dryRun: false);
+                await DossierArchiveBackfill.RunAsync(db, Archive(scope), logger, dryRun: false);
                 return 0;
             }
             catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException or DbUpdateException or TimeoutException)

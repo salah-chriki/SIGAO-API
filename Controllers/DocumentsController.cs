@@ -372,15 +372,14 @@ namespace sigao.api.Controllers
                 if (doomed != null)
                 {
                     if (await _dossier.EditRefusalAsync(doomed.DocumentableId) is { } deleteRefusal) return StageLocked(deleteRefusal);
-                    // decision 6: an SM deleting the file of an inactive uploader says why
-                    if (doomed.UploadedBy != currentUserId && await _permissions.SmMayFixInactiveOwnerAsync(doomed, currentUserId)
-                        && (reason?.Trim().Length ?? 0) < 5)
+                    // a withdrawal always says why (document versions, step 5): the reason stays on the document and in the archive
+                    if (_dossier.Enabled && (reason?.Trim().Length ?? 0) < 5)
                     {
-                        return BadRequest(new { error = new { code = "REASON_REQUIRED", message = "Indiquez le motif de la suppression (5 caractères au moins)." } });
+                        return BadRequest(new { error = new { code = "REASON_REQUIRED", message = "Indiquez le motif du retrait (5 caractères au moins)." } });
                     }
                 }
 
-                var result = await _documentManagementService.DeleteDocumentAsync(documentId, currentUserId);
+                var result = await _documentManagementService.DeleteDocumentAsync(documentId, currentUserId, reason);
 
                 if (!result.Success)
                 {
@@ -614,6 +613,12 @@ namespace sigao.api.Controllers
                     }
                 }
 
+                if (_dossier.Enabled && request.Operation.Equals("delete", StringComparison.OrdinalIgnoreCase)
+                    && (request.Reason?.Trim().Length ?? 0) < 5)
+                {
+                    return BadRequest(new { error = new { code = "REASON_REQUIRED", message = "Indiquez le motif du retrait (5 caractères au moins)." } });
+                }
+
                 _logger.LogInformation("User {UserId} performing bulk {Operation} on {Count} documents",
                     currentUserId, request.Operation, request.DocumentIds.Count());
 
@@ -623,7 +628,7 @@ namespace sigao.api.Controllers
                 switch (request.Operation.ToLowerInvariant())
                 {
                     case "delete":
-                        result = await _bulkOperationService.ExecuteBulkDeleteAsync(request.DocumentIds, currentUserId, request.Force);
+                        result = await _bulkOperationService.ExecuteBulkDeleteAsync(request.DocumentIds, currentUserId, request.Force, request.Reason?.Trim());
                         break;
                     case "update":
                         if (request.Updates == null)
@@ -818,6 +823,80 @@ namespace sigao.api.Controllers
                 return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = "Document not found" } });
             if (await this.DenyUnlessInScopeAsync(_projectService, document.DocumentableId) is { } denied) return denied;
             return Ok(new { success = true, data = await _dossier.HistoryAsync(document) });
+        }
+
+        /// <summary>
+        /// Every file the document has had, oldest first, with its SHA-256 (document versions, step 2). Versions older
+        /// than the first one listed were deleted by the replace of before 2026-11-16: <c>earliestKept</c> says so.
+        /// </summary>
+        [HttpGet("{documentId}/versions")]
+        public async Task<IActionResult> GetDocumentVersions(string documentId)
+        {
+            var document = await _documentRepository.GetByIdAsync(documentId);
+            if (document == null)
+                return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = "Document not found" } });
+            if (await this.DenyUnlessInScopeAsync(_projectService, document.DocumentableId) is { } denied) return denied;
+
+            var versions = await _documentRepository.GetVersionsAsync(documentId);
+            var names = await _documentRepository.GetUserNamesAsync(versions.Where(v => v.UploadedBy != null).Select(v => v.UploadedBy!));
+            return Ok(new
+            {
+                success = true,
+                data = new
+                {
+                    documentId,
+                    currentVersion = document.FileVersion,
+                    earliestKept = versions.Count > 0 ? versions[0].Number : (int?)null,
+                    versions = versions.Select(v => new
+                    {
+                        number = v.Number,
+                        fileName = v.FileName,
+                        size = v.Size,
+                        contentType = v.ContentType,
+                        sha256 = v.Sha256,
+                        uploadedBy = v.UploadedBy,
+                        uploadedByName = v.UploadedBy != null && names.TryGetValue(v.UploadedBy, out var name) ? name : null,
+                        recordedAt = v.CreatedAt,
+                        backfilled = v.Backfilled,
+                        current = v.Number == document.FileVersion,
+                    }),
+                },
+            });
+        }
+
+        /// <summary>One version's file, with the same headers and read rule as the current file's download.</summary>
+        [HttpGet("{documentId}/versions/{number:int}/download")]
+        public async Task<IActionResult> DownloadDocumentVersion(string documentId, int number, [FromQuery] bool preview = false)
+        {
+            var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(currentUserId))
+                return BadRequest(new { error = new { code = "INVALID_USER_TOKEN", message = "Invalid user token" } });
+
+            var document = await _documentRepository.GetByIdAsync(documentId);
+            if (document == null)
+                return NotFound(new { error = new { code = "DOCUMENT_NOT_FOUND", message = "Document not found" } });
+            if (!await _permissions.CanReadDocumentAsync(documentId, currentUserId)) return Forbid();
+
+            var version = (await _documentRepository.GetVersionsAsync(documentId)).FirstOrDefault(v => v.Number == number);
+            if (version == null)
+                return NotFound(new { error = new { code = "VERSION_NOT_FOUND", message = "Cette version n'a pas été conservée." } });
+
+            var info = await _fileStorageService.GetFileInfoAsync(version.StoragePath);
+            var stream = info == null ? null : await _fileStorageService.GetFileStreamAsync(version.StoragePath);
+            if (info == null || stream == null)
+            {
+                _logger.LogWarning("Version {Version} of document {DocumentId} has no file at {Path}", number, documentId, version.StoragePath);
+                return NotFound(new { error = new { code = "FILE_NOT_FOUND", message = "Le fichier de cette version est introuvable." } });
+            }
+
+            var contentType = version.ContentType ?? _fileStorageService.GetMimeType(version.StoragePath);
+            var response = preview ? File(stream, contentType) : File(stream, contentType, version.FileName);
+            Response.Headers["Cache-Control"] = "private, no-store";
+            Response.Headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Content-Length"] = info.Length.ToString(CultureInfo.InvariantCulture);
+            if (version.Sha256 != null) Response.Headers["ETag"] = $"\"{version.Sha256}\"";
+            return response;
         }
 
         private ObjectResult StageLocked(string message) =>

@@ -23,6 +23,7 @@ namespace sigao.api.Services
         private readonly IDossierService? _dossier;
         private readonly IWorkflowNotifier? _notifier;
         private readonly IDossierHoldService? _holds;
+        private readonly TimeProvider _clock;
 
         public ProjectService(
             IProjectRepository repository,
@@ -35,9 +36,11 @@ namespace sigao.api.Services
             IHttpContextAccessor httpContextAccessor,
             IDossierService? dossier = null,
             IWorkflowNotifier? notifier = null,
-            IDossierHoldService? holds = null
+            IDossierHoldService? holds = null,
+            TimeProvider? clock = null
         )
         {
+            _clock = clock ?? TimeProvider.System;
             _repository = repository;
             _propertiesService = propertiesService;
             _historyService = historyService;
@@ -216,7 +219,7 @@ namespace sigao.api.Services
         private void TrackCreation(Project project)
         {
             var role = _httpContextAccessor?.HttpContext?.User?.FindFirst(ClaimTypes.Role)?.Value;
-            var now = DateTime.UtcNow;
+            var now = _clock.GetUtcNow().UtcDateTime;
             var created = project.History.FirstOrDefault(h => h.Action.StartsWith("DAO_CREATED", StringComparison.Ordinal));
             var createdAt = created != null && created.ActionDate != default ? created.ActionDate : now;
             StageTransition Move(string? from, string to, DateTime at, ProjectHistory? entry) => new()
@@ -247,9 +250,8 @@ namespace sigao.api.Services
         /// entry of the write, else now), with the reason given on a return (the entry's text, else the new remark).
         /// </summary>
         internal static StageTransition StageTransitionFor(Project existing, string from, string to, IReadOnlyList<ProjectHistory> added,
-            ProjectDto incoming, string? actorId, string? actorRole, DateTime? previousAt = null)
+            ProjectDto incoming, string? actorId, string? actorRole, DateTime now, DateTime? previousAt = null)
         {
-            var now = DateTime.UtcNow;
             var entry = added.LastOrDefault(h => StageTransitionRules.StageOf(h.Action, h.Details) == to)
                 ?? added.Where(h => !h.Action.StartsWith("STAGE_CHANGED", StringComparison.Ordinal)).OrderBy(h => h.ActionDate).LastOrDefault()
                 ?? (added.Count > 0 ? added[^1] : null);
@@ -397,9 +399,16 @@ namespace sigao.api.Services
                     {
                         var previous = await _context.StageTransitions.Where(t => t.ProjectId == id).MaxAsync(t => (DateTime?)t.At);
                         _context.StageTransitions.Add(StageTransitionFor(existing, fromStage, existing.Dao.Stage, added, projectDto,
-                            currentUserId, actorRole, previous));
+                            currentUserId, actorRole, _clock.GetUtcNow().UtcDateTime, previous));
                     }
                     await _repository.UpdateAsync(existing);
+                    // contractualisation over: the dossier is archived in the same transaction (document versions, step 4)
+                    if (fromStage != null && existing.Dao != null && existing.Dao.Stage != fromStage
+                        && !DossierPolicy.IsFrozenStage(fromStage) && DossierPolicy.IsFrozenStage(existing.Dao.Stage)
+                        && _httpContextAccessor?.HttpContext?.RequestServices.GetService(typeof(IDossierArchiveService)) is IDossierArchiveService archive)
+                    {
+                        await archive.FreezeAsync(id, currentUserId, fromStage, existing.Dao.Stage);
+                    }
                     await transaction.CommitAsync();
                 }
                 catch (DbUpdateConcurrencyException)
@@ -457,8 +466,12 @@ namespace sigao.api.Services
                 var lots = project.Dao?.Lots.ToList() ?? [];
                 var marketIds = lots.Where(l => l.MarketId != null).Select(l => l.MarketId!).Distinct().ToList();
 
-                var documents = await _context.Documents
+                // withdrawn documents too (the query filter would leave them without a project), with every version's file
+                var documents = await _context.Documents.IgnoreQueryFilters()
                     .Where(d => d.DocumentableId == id || (daoId != null && d.DocumentableId == daoId)).ToListAsync();
+                var documentIds = documents.Select(d => d.Id).ToList();
+                var versionPaths = await _context.DocumentVersions
+                    .Where(v => documentIds.Contains(v.DocumentId)).Select(v => v.StoragePath).ToListAsync();
 
                 _context.Bids.RemoveRange(lots.SelectMany(l => l.Bids));
                 _context.Lots.RemoveRange(lots);
@@ -467,12 +480,15 @@ namespace sigao.api.Services
                 _context.ProjectHistories.RemoveRange(await _context.ProjectHistories.Where(h => h.ProjectId == id).ToListAsync());
                 _context.Notifications.RemoveRange(await _context.Notifications.Where(n => n.ProjectId == id).ToListAsync());
                 _context.Documents.RemoveRange(documents);
+                _context.ReviewFindings.RemoveRange(await _context.ReviewFindings.Where(f => f.ProjectId == id).ToListAsync());
+                _context.DocumentReviews.RemoveRange(await _context.DocumentReviews.Where(r => r.ProjectId == id).ToListAsync());
                 _context.Projects.Remove(project);
                 await _context.SaveChangesAsync();
 
                 // stored files go after the rows, best effort: a file left behind is harmless, a row without its
                 // project is not
-                var urls = documents.Where(d => !string.IsNullOrEmpty(d.Url)).Select(d => d.Url).ToList();
+                var urls = documents.Select(d => d.Url).Concat(versionPaths)
+                    .Where(u => !string.IsNullOrEmpty(u)).Distinct().ToList();
                 if (urls.Count > 0)
                     await CleanupStoredFilesAsync(urls, $"delete-{id}");
             }
@@ -572,7 +588,8 @@ namespace sigao.api.Services
         {
             var rows = await _repository.GetSummaryRowsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
             var words = SearchText.Words(query.Search);
-            var matching = rows.Where(r => MatchesSummaryQuery(r, query, words)).ToList(); // rows come newest first
+            var utcNow = _clock.GetUtcNow().UtcDateTime;
+            var matching = rows.Where(r => MatchesSummaryQuery(r, query, words, utcNow)).ToList(); // rows come newest first
             matching = await MatchingFollowUpAsync(matching, query);
             if (SummarySort.Parse(query.Sort) is { } sort)
             {
@@ -727,7 +744,7 @@ namespace sigao.api.Services
         // The /daos filters (ProjectSummaryQuery): the search on the DAO title, reference, initiator, project title and
         // direction / division abbreviations (Utilities/SearchText rules); "all" or no value skips a filter;
         // projectMaster "none" keeps projects without a master.
-        private static bool MatchesSummaryQuery(ProjectSummaryRow r, ProjectSummaryQuery q, string[] words)
+        private static bool MatchesSummaryQuery(ProjectSummaryRow r, ProjectSummaryQuery q, string[] words, DateTime utcNow)
         {
             if (!SearchText.Matches(words, r.DaoTitle, r.DaoReference, r.InitiatorName, r.MasterTitle,
                     r.DirectionAbbreviation, r.DivisionAbbreviation))
@@ -748,7 +765,7 @@ namespace sigao.api.Services
             }
 
             if (IsSet(q.Situation) && q.Situation!.Trim() == DaoFollowUp.SituationLate
-                && !DaoFollowUp.IsLaunchLate(r.DaoStage, r.DaoExpectedLaunchDate, DateTime.UtcNow))
+                && !DaoFollowUp.IsLaunchLate(r.DaoStage, r.DaoExpectedLaunchDate, utcNow))
             {
                 return false;
             }
@@ -949,7 +966,7 @@ namespace sigao.api.Services
 
                 // Calculate delayed projects (simplified - projects older than 30 days in non-final stages)
                 var delayedProjects = projects.Count(p =>
-                    p.Dao?.Stage != "CLOSED" && (DateTime.UtcNow - p.CreatedAt).TotalDays > 30
+                    p.Dao?.Stage != "CLOSED" && (_clock.GetUtcNow().UtcDateTime - p.CreatedAt).TotalDays > 30
                 );
 
                 return new ProcessOverviewSummaryDto

@@ -147,6 +147,9 @@ namespace sigao.api.Models
         public const string DocumentDownload = "Document.Download";
         public const string DocumentUpload = "Document.Upload";
         public const string DocumentReplace = "Document.Replace";
+        public const string DocumentReview = "Document.Review";
+        public const string DossierArchive = "Dossier.Archive";
+        public const string DossierLegalHold = "Dossier.LegalHold";
         public const string DocumentSearch = "Document.Search";
         public const string DocumentBulkDelete = "Document.BulkDelete";
         public const string DocumentBulkUpdate = "Document.BulkUpdate";

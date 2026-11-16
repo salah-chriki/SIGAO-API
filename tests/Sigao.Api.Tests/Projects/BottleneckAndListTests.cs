@@ -55,7 +55,7 @@ public class BottleneckAndListTests(ApiFixture fixture)
 
     private static Action<JsonObject> Remark(string text) => p => p["dao"]!["revisions"]!.AsArray().Add(new JsonObject
     {
-        ["userId"] = Seed.Sm, ["from"] = "SM", ["comment"] = text, ["date"] = DateTime.UtcNow.ToString("o"), ["treated"] = false,
+        ["userId"] = Seed.Sm, ["from"] = "SM", ["comment"] = text, ["date"] = ApiFactory.Clock.GetUtcNow().UtcDateTime.ToString("o"), ["treated"] = false,
     });
 
     private async Task<string> ReturnedTwice(string name)
@@ -82,7 +82,7 @@ public class BottleneckAndListTests(ApiFixture fixture)
     public async Task The_list_filters_on_the_holder_the_wait_the_arrival_and_rework()
     {
         var id = await ReturnedTwice("Liste chez SM");
-        var today = DateTime.Now.ToString("yyyy-MM-dd");
+        var today = ProjectApi.Today;
 
         Assert.Contains(id, await Ids("holder=SM"));
         Assert.DoesNotContain(id, await Ids("holder=COMMISSION"));

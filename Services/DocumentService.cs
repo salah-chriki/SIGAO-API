@@ -166,7 +166,8 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task DeleteAsync(string id)
+        /// <summary>Withdraws the document (it is never deleted: see Document.Withdraw).</summary>
+        public async Task DeleteAsync(string id, string? userId = null, string? reason = null)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -188,9 +189,10 @@ namespace sigao.api.Services
                 _logger.LogInformation("Deleting document: {DocumentName} (ID: {DocumentId}) associated with {DocumentableType}: {DocumentableId}",
                     document.Name, id, document.DocumentableType, document.DocumentableId);
 
-                await _documentRepository.DeleteAsync(id);
+                document.Withdraw(userId ?? string.Empty, reason);
+                await _documentRepository.UpdateAsync(document);
 
-                _logger.LogInformation("Successfully deleted document: {DocumentName} (ID: {DocumentId})", document.Name, id);
+                _logger.LogInformation("Successfully withdrew document: {DocumentName} (ID: {DocumentId})", document.Name, id);
             }
             catch (KeyNotFoundException)
             {

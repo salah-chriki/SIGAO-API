@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -48,9 +49,19 @@ public sealed class ApiFactory(string databaseSuffix = "", IReadOnlyDictionary<s
             ["Security:AuthRateLimitPerMinute"] = "100000", // the rate-limit test builds its own host
             ["Security:AuthRateLimitGlobalPerMinute"] = "100000",
             ["Consultation:SubmissionsPerHour"] = "100000", // the consultation tests submit often; one test sets its own limit
+            // the workflow suites move dossiers without per-version reviews; DocumentReviewsTests turns them on
+            ["DocumentManagement:VersionReviewsRequired"] = "false",
         }.Concat(settings ?? new Dictionary<string, string>()))
             builder.UseSetting(key, value);
+        // the workflow reads today from this clock: stage thresholds and the bid-opening date stay put in snapshots
+        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
     }
+
+    /// <summary>The API's clock for the whole run (see <see cref="PinnedClock"/>).</summary>
+    public static readonly PinnedClock Clock = new(PinnedClock.Start());
+
+    /// <summary>Today by the API's clock (local calendar day, as ProjectHistoryService validates action dates).</summary>
+    public static DateTime Today => Clock.GetLocalNow().Date;
 
     public async Task InitializeDatabaseAsync()
     {

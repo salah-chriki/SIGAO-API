@@ -51,7 +51,8 @@ namespace sigao.api.Consultation
     /// </summary>
     public static class Questionnaire
     {
-        public const int Version = 1;
+        /// <summary>2 (2026-11-16): the « Documents du dossier » step (document versions, reviews and archive).</summary>
+        public const int Version = 2;
 
         public const string ServiceKey = "profil.service";
         public const string ServiceOtherKey = "profil.serviceOther";
@@ -179,6 +180,13 @@ namespace sigao.api.Consultation
             },
             new()
             {
+                Key = "documents",
+                Title = "Documents du dossier",
+                Intro = "Les pièces du DAO : lesquelles sont exigées, qui les dépose, qui les examine et comment elles sont conservées. Plusieurs questions confirment des règles que SIGAO applique aujourd’hui par hypothèse : la règle actuelle est indiquée dans la question.",
+                DefaultTheme = "DOCUMENT",
+            },
+            new()
+            {
                 Key = "fonctionnalites",
                 Title = "Fonctionnalités manquantes",
                 Intro = "Ce que vous faites encore hors de SIGAO et que l’application pourrait prendre en charge.",
@@ -284,6 +292,145 @@ namespace sigao.api.Consultation
                 Key = "informations.openingDelayReference", Step = "informations", Type = "text", MaxLength = 200, Label = "Texte de référence (article, circulaire…)",
                 ShowIf = [When("informations.openingDelay", "J21", "J40", "SELON_MONTANT", Other)],
             },
+
+            // ── Documents du dossier (document versions, reviews and archive, 2026-11-16) ──
+            new()
+            {
+                Key = "documents.requiredPieces", Step = "documents", Type = "multi", Required = true, Services = ["ST", "SM", "CE", "SB", Other], RuleToConfirm = true, ExclusiveOption = DontKnow,
+                Label = "Quelles pièces doivent être présentes avant que le dossier soit soumis au service des marchés ?",
+                Hint = "SIGAO exige aujourd’hui l’avis, le RC, le CPS et la note de présentation.",
+                Options =
+                [
+                    new("AVIS", "Avis de l’appel d’offres"),
+                    new("RC", "Règlement de consultation (RC)"),
+                    new("CPS", "Cahier des prescriptions spéciales (CPS)"),
+                    new("NOTE", "Note de présentation"),
+                    new("ESTIMATION", "Estimation (détail estimatif)"),
+                    new("BORDEREAU", "Bordereau des prix"),
+                    new("PLANS", "Plans et pièces techniques"),
+                    OtherOption,
+                    DontKnowOption,
+                ],
+            },
+            new() { Key = "documents.requiredPiecesOther", Step = "documents", Type = "text", Required = true, MaxLength = 300, Label = "Quelles autres pièces ?", ShowIf = [When("documents.requiredPieces", Other)] },
+            new()
+            {
+                Key = "documents.requiredPiecesReference", Step = "documents", Type = "text", MaxLength = 200, Label = "Texte de référence (article, circulaire…)",
+                ShowIf = [When("documents.requiredPieces", "AVIS", "RC", "CPS", "NOTE", "ESTIMATION", "BORDEREAU", "PLANS", Other)],
+            },
+            new()
+            {
+                Key = "documents.addAfterSubmit", Step = "documents", Type = "single", Required = true, Services = ["ST", "SM", "CE"], Options = YesNoDontKnow, RuleToConfirm = true,
+                Label = "Une pièce exigée peut-elle encore être ajoutée après la soumission (par exemple à la demande du SM ou du CE) ?",
+            },
+            new()
+            {
+                Key = "documents.expectedStages", Step = "documents", Type = "single", Required = true, Services = ["ST", "SM"], Options = YesPartlyNo, RuleToConfirm = true,
+                Label = "SIGAO attend l’accord du DG avant la publication, le marché à la contractualisation et l’ordre de service au démarrage. Est-ce exact ?",
+            },
+            new() { Key = "documents.expectedStagesDetail", Step = "documents", Type = "textarea", Required = true, MaxLength = 1000, Label = "Quelle pièce, à quelle étape ?", ShowIf = [When("documents.expectedStages", Partly, No)] },
+            new()
+            {
+                Key = "documents.reviewedPieces", Step = "documents", Type = "multi", Required = true, Services = ["SM", "CE", "SB"], RuleToConfirm = true, ExclusiveOption = DontKnow,
+                Label = "À votre étape, quelles pièces votre service examine-t-il une par une (conforme ou non conforme) ?",
+                Hint = "Aujourd’hui : le SM et le CE examinent toutes les pièces, le SB le CPS et la note de présentation.",
+                Options =
+                [
+                    new("TOUTES", "Toutes les pièces"),
+                    new("AVIS", "Avis de l’appel d’offres"),
+                    new("RC", "Règlement de consultation (RC)"),
+                    new("CPS", "Cahier des prescriptions spéciales (CPS)"),
+                    new("NOTE", "Note de présentation"),
+                    new("ESTIMATION", "Estimation et bordereau des prix"),
+                    DontKnowOption,
+                ],
+            },
+            new()
+            {
+                Key = "documents.reserves", Step = "documents", Type = "single", Required = true, Services = ["SM", "CE", "SB"], RuleToConfirm = true,
+                Label = "Une pièce jugée « conforme avec réserves » doit…",
+                Options =
+                [
+                    new("AVANCE", "laisser avancer le dossier ; les réserves sont corrigées dans la version suivante (règle actuelle)"),
+                    new("BLOQUE", "bloquer le dossier jusqu’à la correction"),
+                    new("SANS_RESERVES", "nous n’émettons pas de réserves : conforme ou non conforme seulement"),
+                    DontKnowOption,
+                ],
+            },
+            new()
+            {
+                Key = "documents.reasonCategories", Step = "documents", Type = "single", Required = true, Services = ["SM", "SB"], Options = YesPartlyNo,
+                Label = "Les motifs proposés pour une pièce non conforme couvrent-ils vos cas ?",
+                Hint = "Pièce incomplète, non-conformité réglementaire, incohérence entre pièces, erreur matérielle, forme (non signée, illisible), mauvaise pièce ou version, autre.",
+            },
+            new() { Key = "documents.reasonCategoriesDetail", Step = "documents", Type = "textarea", Required = true, MaxLength = 1000, Label = "Quels motifs manquent ou sont à reformuler ?", ShowIf = [When("documents.reasonCategories", Partly, No)] },
+            new()
+            {
+                Key = "documents.replaceRejected", Step = "documents", Type = "single", Required = true, Services = ["ST", "SM", Other], RuleToConfirm = true,
+                Label = "Quand une pièce est jugée non conforme, qui doit pouvoir en déposer une nouvelle version ?",
+                Options =
+                [
+                    new("DEPOSANT", "Seulement la personne qui l’a déposée (règle actuelle)"),
+                    new("SERVICE", "Toute personne du service qui prépare le dossier"),
+                    new("DEPOSANT_CHEF", "La personne qui l’a déposée ou son chef de service"),
+                    DontKnowOption,
+                ],
+            },
+            new()
+            {
+                Key = "documents.addAtStage", Step = "documents", Type = "single", Services = ["SM", "CE", "SB"],
+                Label = "À votre étape, ajoutez-vous vous-même des pièces au dossier ?",
+                Options = [new("SOUVENT", "Souvent"), new("RAREMENT", "Rarement"), new("JAMAIS", "Jamais")],
+            },
+            new()
+            {
+                Key = "documents.signature", Step = "documents", Type = "single", Required = true, Services = ["ST", "SM", "CE", "SB"], RuleToConfirm = true,
+                Label = "Où les pièces sont-elles signées ou visées ?",
+                Hint = "SIGAO enregistre l’empreinte (SHA-256) de chaque version mais ne gère pas la signature électronique.",
+                Options =
+                [
+                    new("PORTAIL", "Sur le portail des marchés publics (signature électronique)"),
+                    new("PAPIER", "Sur papier, puis numérisées"),
+                    new("LES_DEUX", "Les deux, selon la pièce"),
+                    new("AUCUNE", "Elles ne sont pas signées à ce stade"),
+                    DontKnowOption,
+                ],
+            },
+            new()
+            {
+                Key = "documents.archiveFreeze", Step = "documents", Type = "single", Required = true, Services = ["ST", "SM", "SB"], RuleToConfirm = true,
+                Label = "SIGAO archive le dossier et fige ses documents à la fin de la contractualisation. Est-ce le bon moment ?",
+                Options =
+                [
+                    new("OUI", "Oui"),
+                    new("ATTRIBUTION", "Plus tôt, dès l’attribution"),
+                    new("EXECUTION", "Plus tard, après l’exécution du marché"),
+                    DontKnowOption,
+                ],
+            },
+            new()
+            {
+                Key = "documents.retention", Step = "documents", Type = "single", Required = true, Options = YesNoDontKnow, RuleToConfirm = true,
+                Label = "L’ONSSA dispose-t-il d’un calendrier de conservation qui fixe combien de temps garder un dossier de marché ?",
+                Hint = "Prévu par la loi n° 69-99 sur les archives (article 9). SIGAO ne supprime rien en attendant.",
+            },
+            new() { Key = "documents.retentionWho", Step = "documents", Type = "text", MaxLength = 200, Label = "Qui le détient (service, référence du document) ?", ShowIf = [When("documents.retention", Yes)] },
+            new() { Key = "documents.retentionDuration", Step = "documents", Type = "text", MaxLength = 200, Label = "Durée prévue pour un dossier de marché, si vous la connaissez", ShowIf = [When("documents.retention", Yes)] },
+            new()
+            {
+                Key = "documents.formats", Step = "documents", Type = "multi", Label = "En plus du PDF, de Word et d’Excel, quels formats devez-vous joindre ?", ExclusiveOption = "AUCUN",
+                Options =
+                [
+                    new("AUCUN", "Aucun autre"),
+                    new("IMAGES", "Photos ou scans (JPG, PNG)"),
+                    new("PLANS", "Plans (DWG, DXF)"),
+                    new("ZIP", "Archives (ZIP)"),
+                    OtherOption,
+                ],
+            },
+            new() { Key = "documents.formatsOther", Step = "documents", Type = "text", Required = true, MaxLength = 200, Label = "Quels autres formats ?", ShowIf = [When("documents.formats", Other)] },
+            new() { Key = "documents.maxSize", Step = "documents", Type = "single", Options = YesNoDontKnow, Label = "La taille maximale de 10 Mo par fichier vous suffit-elle ?" },
+            new() { Key = "documents.maxSizeNeeded", Step = "documents", Type = "text", MaxLength = 60, Label = "Quelle taille vous faudrait-il, et pour quelles pièces ?", ShowIf = [When("documents.maxSize", No)] },
 
             // ── Fonctionnalités ──
             new()

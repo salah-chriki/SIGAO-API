@@ -25,7 +25,12 @@ namespace sigao.api.Extensions
             services.AddScoped<IDocumentValidationService, DocumentValidationService>();
             services.AddScoped<IPermissionService, DocumentPermissionService>();
             services.AddScoped<IDossierService, DossierService>();
+            services.AddScoped<IDocumentReviewService, DocumentReviewService>();
+            services.AddScoped<IDossierArchiveService, DossierArchiveService>();
             services.AddScoped<IAlertService, AlertService>();
+            // the clock every workflow date is read from (today, stage thresholds, bid opening, move stamps);
+            // the tests pin it (ApiFactory) so working-day dates in snapshots do not move with the calendar
+            services.AddSingleton(TimeProvider.System);
             services.AddSingleton<AlertCache>(); // perf/round-4: shared by every request, dropped on any write
             services.AddScoped<IDocumentManagementService, DocumentManagementService>();
             services.AddScoped<IDocumentSearchService, DocumentSearchService>();

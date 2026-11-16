@@ -341,7 +341,7 @@ public class SecurityRegressionTests(ApiFixture fixture)
 
     // SEC-10 (CWE-602/CWE-863): the workflow used to be enforced only by the role views; the API took any change from
     // any in-scope role. The rules are the ones the views and ProjectWorkflowTests follow.
-    private static string Today => DateTime.UtcNow.ToString("yyyy-MM-dd");
+    private static string Today => ProjectApi.Today;
 
     private async Task<HttpResponseMessage> Patch(string user, string projectId, Action<JsonObject> change, JsonArray? history = null)
     {

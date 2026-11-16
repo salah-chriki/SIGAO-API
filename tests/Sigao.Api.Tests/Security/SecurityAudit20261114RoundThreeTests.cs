@@ -213,7 +213,7 @@ public class SecurityAuditRoundThreeBulkTests(DossierV2Fixture fixture)
 
         // the single endpoints refuse the ST at VALIDATION_SM: so must the bulk one
         var delete = await Api.ClientFor(Seed.St).PostAsync("/api/documents/bulk",
-            Json.Body(new { operation = "delete", documentIds = new[] { cps }, force = true }));
+            Json.Body(new { operation = "delete", reason = "Pièces en double", documentIds = new[] { cps }, force = true }));
         var update = await Api.ClientFor(Seed.St).PostAsync("/api/documents/bulk",
             Json.Body(new { operation = "update", documentIds = new[] { cps }, updates = new { category = "Autre", description = "changed" } }));
 
@@ -232,7 +232,7 @@ public class SecurityAuditRoundThreeBulkTests(DossierV2Fixture fixture)
         var second = await Upload(Seed.St, projectId, "Autre");
 
         var response = await Api.ClientFor(Seed.St).PostAsync("/api/documents/bulk",
-            Json.Body(new { operation = "delete", documentIds = new[] { first, second }, force = true }));
+            Json.Body(new { operation = "delete", reason = "Pièces en double", documentIds = new[] { first, second }, force = true }));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(Api.WithDb(db => db.Documents.Any(d => d.Id == first || d.Id == second)));

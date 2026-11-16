@@ -756,7 +756,7 @@ namespace sigao.api.Services
                     return string.Empty;
                 }
 
-                using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using var stream = new FileStream(ConvertUrlToFilePath(filePath), FileMode.Open, FileAccess.Read, FileShare.Read);
                 using var sha256 = System.Security.Cryptography.SHA256.Create();
 
                 var hashBytes = await sha256.ComputeHashAsync(stream);
