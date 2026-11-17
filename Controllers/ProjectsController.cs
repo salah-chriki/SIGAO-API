@@ -671,7 +671,7 @@ namespace sigao.api.Controllers
         /// <summary>
         /// A new DAO is a draft of its creator: refused for the other roles, initiator = the caller (Admin may name
         /// another one), and none of the later workflow state (signature, publication, bids, awards) can be set at
-        /// creation. It starts in ELABORATION, or in VALIDATION_SM for "Créer et soumettre", which then needs the
+        /// creation. It starts in ELABORATION, or in EXAMEN_SM for "Créer et soumettre", which then needs the
         /// same pieces as a submission (DossierPolicy.RequiredToSubmit) among the uploaded files' categories.
         /// Returns the refusal, or null once the project is reset.
         /// </summary>
@@ -684,8 +684,8 @@ namespace sigao.api.Controllers
             DetachReferencedGraphs(project);
             if (project.Dao != null)
             {
-                project.Dao.Stage = project.Dao.Stage == "VALIDATION_SM" ? "VALIDATION_SM" : "ELABORATION";
-                if (project.Dao.Stage == "VALIDATION_SM" && HttpContext?.RequestServices.GetService(typeof(IDossierService)) is IDossierService { Enabled: true })
+                project.Dao.Stage = project.Dao.Stage == "EXAMEN_SM" ? "EXAMEN_SM" : "ELABORATION";
+                if (project.Dao.Stage == "EXAMEN_SM" && HttpContext?.RequestServices.GetService(typeof(IDossierService)) is IDossierService { Enabled: true })
                 {
                     var present = (uploadedCategories ?? [])
                         .Select(c => DocumentCategoryValidator.TryParseCategory(c, out var parsed) ? parsed : (DocumentCategory?)null)

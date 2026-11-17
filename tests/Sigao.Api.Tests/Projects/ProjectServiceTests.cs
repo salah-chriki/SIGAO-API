@@ -91,7 +91,7 @@ public class ProjectServiceTests(ApiFixture fixture)
     {
         var admin = fixture.Factory.ClientFor(Seed.Admin);
         var byStage = new Dictionary<string, string>();
-        foreach (var stage in new[] { "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "TENDERING", "CONTRACTING", "RECEPTION", "LIQUIDATION", "CLOSED" })
+        foreach (var stage in new[] { "ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "TENDERING", "CONTRACTING", "RECEPTION", "LIQUIDATION", "CLOSED" })
             byStage[stage] = await InDirectionC($"Pending {stage}", change: p => p["dao"]!["stage"] = stage, direction: Seed.DirectionB, division: Seed.DivisionB);
         var forStage = byStage.ToDictionary(kv => kv.Value, kv => kv.Key);
 

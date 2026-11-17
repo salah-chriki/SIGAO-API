@@ -116,7 +116,7 @@ public class DelayReportTests(ApiFixture fixture)
             ProjectApi.History("BIDDING_CLOSED_OPENING_PLIS", "EVALUATION", Seed.Sm)[0]!.DeepClone(),
             ProjectApi.History("MARKET_APPROVED_SM", "CONTRACTING", Seed.Sm, marketId: marketId)[0]!.DeepClone(),
             // not a milestone: left out of the report
-            ProjectApi.History("DAO_SUBMITTED_TO_SM", "VALIDATION_SM", Seed.St)[0]!.DeepClone());
+            ProjectApi.History("DAO_SUBMITTED_TO_SM", "EXAMEN_SM", Seed.St)[0]!.DeepClone());
         body["history"] = history;
         var patched = await admin.PatchAsync($"/api/projects/{id}", Json.Body(body));
         Assert.True(patched.IsSuccessStatusCode, await patched.Content.ReadAsStringAsync());

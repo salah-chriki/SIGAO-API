@@ -95,7 +95,7 @@ namespace sigao.api.Consultation
         public static readonly IReadOnlyList<QuestionOption> StageOptions =
         [
             new("ELABORATION", "Élaboration"),
-            new("VALIDATION_SM", "Examen SM"),
+            new("EXAMEN_SM", "Examen SM"),
             new("VALIDATION_CE", "Validation CE"),
             new("VALIDATION_ESTIMATION_SB", "Validation estimation SB"),
             new("READY_FOR_PUBLICATION", "Prêt pour publication"),
@@ -147,12 +147,12 @@ namespace sigao.api.Consultation
         public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> ServiceStages = new Dictionary<string, IReadOnlyList<string>>
         {
             ["ST"] = ["ELABORATION", "CONTRACTING"],
-            ["SM"] = ["VALIDATION_SM", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "CONTRACTING"],
+            ["SM"] = ["EXAMEN_SM", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "CONTRACTING"],
             ["CE"] = ["VALIDATION_CE"],
             ["SB"] = ["VALIDATION_ESTIMATION_SB", "CONTRACTING"],
             ["SOR"] = [],
             ["TP"] = [],
-            [Other] = ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "CONTRACTING"],
+            [Other] = ["ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "CONTRACTING"],
         };
 
         public static readonly IReadOnlyList<QuestionnaireStep> Steps =

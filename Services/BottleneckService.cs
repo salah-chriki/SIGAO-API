@@ -35,18 +35,18 @@ namespace sigao.api.Services
 
         /// <summary>The workflow stages, in order; the report stops at contractualisation.</summary>
         public static readonly string[] Stages =
-            ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "CONTRACTING"];
+            ["ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "CONTRACTING"];
 
         /// <summary>Who holds a dossier at each stage (DossierHold), as said in the per-stage table.</summary>
         public static readonly IReadOnlyDictionary<string, (string Holder, string Kind)> StageHolders = new Dictionary<string, (string, string)>
         {
             ["ELABORATION"] = ("Service technique", DossierHold.Kinds.Service),
-            ["VALIDATION_SM"] = ("Service des marchés", DossierHold.Kinds.Service),
+            ["EXAMEN_SM"] = ("Service des marchés", DossierHold.Kinds.Service),
             ["VALIDATION_CE"] = ("Contrôleur d’État", DossierHold.Kinds.Outside),
             ["VALIDATION_ESTIMATION_SB"] = ("Service budget", DossierHold.Kinds.Service),
             ["READY_FOR_PUBLICATION"] = ("Service des marchés", DossierHold.Kinds.Service),
             ["TENDERING"] = ("Délai légal, puis service des marchés", "mixed"),
-            ["AWARDING"] = ("Commission d’appel d’offres", DossierHold.Kinds.Outside),
+            ["AWARDING"] = ("Commission d’appel d’offres", DossierHold.Kinds.Service),
             ["CONTRACTING"] = ("Plusieurs : ST, SB, SM, titulaire, visa", "mixed"),
         };
 

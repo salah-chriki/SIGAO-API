@@ -318,7 +318,7 @@ namespace sigao.api.Services
                         return project.Dao?.Stage switch
                         {
                             "ELABORATION" => WorkflowSteps.Draft,
-                            "VALIDATION_SM" => WorkflowSteps.Review,
+                            "EXAMEN_SM" => WorkflowSteps.Review,
                             "VALIDATION_CE" => WorkflowSteps.Approval,
                             "VALIDATION_ESTIMATION_SB" => WorkflowSteps.Approval,
                             "READY_FOR_PUBLICATION" => WorkflowSteps.Approval,

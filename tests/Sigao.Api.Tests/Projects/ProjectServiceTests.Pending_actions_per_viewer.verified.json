@@ -58,6 +58,28 @@
         ]
       },
       {
+        "id": "id_2",
+        "name": "Pending EXAMEN_SM",
+        "stage": "EXAMEN_SM",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending EXAMEN_SM",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "EXAMEN_SM",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
         "id": "id_8",
         "name": "Pending LIQUIDATION",
         "stage": "LIQUIDATION",
@@ -161,28 +183,6 @@
             "timestamp": "<now>",
             "action": "STAGE_CHANGED",
             "stage": "VALIDATION_ESTIMATION_SB",
-            "actionDate": "<now>",
-            "endDate": null
-          }
-        ],
-        "markets": []
-      },
-      {
-        "id": "id_2",
-        "name": "Pending VALIDATION_SM",
-        "stage": "VALIDATION_SM",
-        "directionId": "dir-b",
-        "dao": {
-          "title": "Pending VALIDATION_SM",
-          "reference": null,
-          "estimatedBudget": 300000.0000,
-          "revisions": []
-        },
-        "history": [
-          {
-            "timestamp": "<now>",
-            "action": "STAGE_CHANGED",
-            "stage": "VALIDATION_SM",
             "actionDate": "<now>",
             "endDate": null
           }
@@ -254,6 +254,28 @@
         ]
       },
       {
+        "id": "id_2",
+        "name": "Pending EXAMEN_SM",
+        "stage": "EXAMEN_SM",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending EXAMEN_SM",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "EXAMEN_SM",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
         "id": "id_8",
         "name": "Pending LIQUIDATION",
         "stage": "LIQUIDATION",
@@ -357,28 +379,6 @@
             "timestamp": "<now>",
             "action": "STAGE_CHANGED",
             "stage": "VALIDATION_ESTIMATION_SB",
-            "actionDate": "<now>",
-            "endDate": null
-          }
-        ],
-        "markets": []
-      },
-      {
-        "id": "id_2",
-        "name": "Pending VALIDATION_SM",
-        "stage": "VALIDATION_SM",
-        "directionId": "dir-b",
-        "dao": {
-          "title": "Pending VALIDATION_SM",
-          "reference": null,
-          "estimatedBudget": 300000.0000,
-          "revisions": []
-        },
-        "history": [
-          {
-            "timestamp": "<now>",
-            "action": "STAGE_CHANGED",
-            "stage": "VALIDATION_SM",
             "actionDate": "<now>",
             "endDate": null
           }

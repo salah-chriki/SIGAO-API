@@ -20,7 +20,7 @@ public class InboxFollowUpTests(ApiFixture fixture)
         var admin = fixture.Factory.ClientFor(Seed.Admin);
         // one dossier waiting at a validation stage, so both lists hold at least one row with a holder
         var id = await ProjectApi.Create(admin, "Suivi boîte de réception", Seed.St, Seed.DirectionA, Seed.DivisionA);
-        await ProjectApi.Patch(admin, id, p => p["dao"]!["stage"] = "VALIDATION_SM");
+        await ProjectApi.Patch(admin, id, p => p["dao"]!["stage"] = "EXAMEN_SM");
 
         var rows = (await Json.Read(await admin.GetAsync($"/api/projects/{endpoint}"))).AsArray();
         Assert.Contains(rows, r => r!["id"]!.GetValue<string>() == id);

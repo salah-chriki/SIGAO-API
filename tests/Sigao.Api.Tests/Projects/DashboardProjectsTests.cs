@@ -136,7 +136,7 @@ public class DashboardProjectsTests(ApiFixture fixture)
 
         // a history entry with an end date (the lifecycle tracker reads it)
         var body = await ProjectApi.Full(admin, contracting);
-        var entry = ProjectApi.History("DAO_SUBMITTED_TO_SM", "VALIDATION_SM", Seed.St);
+        var entry = ProjectApi.History("DAO_SUBMITTED_TO_SM", "EXAMEN_SM", Seed.St);
         entry[0]!["endDate"] = ProjectApi.Today;
         body["history"] = entry;
         var patched = await admin.PatchAsync($"/api/projects/{contracting}", Json.Body(body));
@@ -177,7 +177,7 @@ public class DashboardProjectsTests(ApiFixture fixture)
         Assert.Equal(2, r["dao"]!["revisions"]!.AsArray().Count);
         var c = all.Single(p => p!["id"]!.GetValue<string>() == contracting)!;
         Assert.Equal(2, c["markets"]!.AsArray().Count);
-        // the end date is in the full list (compared above through the trim) and survives it: first VALIDATION_SM event
+        // the end date is in the full list (compared above through the trim) and survives it: first EXAMEN_SM event
         Assert.Contains((await Json.Read(await admin.GetAsync($"/api/projects/{contracting}"))).AsObject()["history"]!.AsArray(), h => h!["endDate"] != null);
         Assert.Contains(c["history"]!.AsArray(), h => h!["endDate"] != null);
         Assert.Equal(300000m, c["dao"]!["estimatedBudget"]!.GetValue<decimal>());

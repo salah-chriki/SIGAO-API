@@ -21,9 +21,9 @@ namespace sigao.api.Services
         // stages a role may move a DAO to (what each role's view does)
         private static readonly Dictionary<string, string[]> StageTargets = new()
         {
-            ["ST"] = ["ELABORATION", "VALIDATION_SM", "EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED"],
+            ["ST"] = ["ELABORATION", "EXAMEN_SM", "EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED"],
             ["SM"] = ["ELABORATION", "VALIDATION_CE", "TENDERING", "AWARDING", "CONTRACTING", "EXECUTION", "LIQUIDATION", "CLOSED"],
-            ["CE"] = ["VALIDATION_ESTIMATION_SB", "VALIDATION_SM"],
+            ["CE"] = ["VALIDATION_ESTIMATION_SB", "EXAMEN_SM"],
             ["SB"] = ["READY_FOR_PUBLICATION"],
         };
 
@@ -94,11 +94,11 @@ namespace sigao.api.Services
         // are out of the product's workflow; their legacy views keep their moves.
         private static readonly HashSet<(string Role, string From, string To)> Transitions =
         [
-            ("ST", "ELABORATION", "VALIDATION_SM"),
-            ("SM", "VALIDATION_SM", "ELABORATION"),
-            ("SM", "VALIDATION_SM", "VALIDATION_CE"),
+            ("ST", "ELABORATION", "EXAMEN_SM"),
+            ("SM", "EXAMEN_SM", "ELABORATION"),
+            ("SM", "EXAMEN_SM", "VALIDATION_CE"),
             ("CE", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB"),
-            ("CE", "VALIDATION_CE", "VALIDATION_SM"),
+            ("CE", "VALIDATION_CE", "EXAMEN_SM"),
             ("SB", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"),
             ("SM", "READY_FOR_PUBLICATION", "TENDERING"),
             ("SM", "TENDERING", "AWARDING"),
@@ -186,7 +186,7 @@ namespace sigao.api.Services
             }
 
             // returns for correction carry their reason: a new remark, or a commented history entry
-            var isReturn = (from == "VALIDATION_SM" && to == "ELABORATION") || (from == "VALIDATION_CE" && to == "VALIDATION_SM");
+            var isReturn = (from == "EXAMEN_SM" && to == "ELABORATION") || (from == "VALIDATION_CE" && to == "EXAMEN_SM");
             if (isReturn)
             {
                 var newRemark = (dao.Revisions ?? [])

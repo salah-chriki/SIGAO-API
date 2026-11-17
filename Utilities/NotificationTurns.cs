@@ -9,7 +9,7 @@ namespace sigao.api.Utilities
     {
         public const string Prefix = "À vous";
 
-        /// <summary>The SM's step at VALIDATION_SM (DaoFollowUp)</summary>
+        /// <summary>The SM's step at EXAMEN_SM (DaoFollowUp)</summary>
         public const string SmReviewStep = "Examiner le DAO";
 
         /// <summary>The same step under its former name, still in the notifications sent before the rename</summary>

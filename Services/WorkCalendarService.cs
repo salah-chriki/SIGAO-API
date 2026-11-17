@@ -91,7 +91,7 @@ namespace sigao.api.Services
         /// <summary>The workflow stages a threshold can be set for (the stages a dossier waits at, up to contractualisation).</summary>
         public static readonly string[] ThresholdStages =
         [
-            "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION",
+            "ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION",
             "TENDERING", "AWARDING", "CONTRACTING",
         ];
 

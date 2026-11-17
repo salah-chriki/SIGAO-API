@@ -381,7 +381,7 @@ namespace sigao.api.Repositories
         // counts only when the DAO came back with remarks (a correction for the ST); a plain draft is not supervised.
         private static readonly string[] PendingActionStages =
         [
-            "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING",
+            "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING",
             "CONTRACTING", "RECEPTION", "LIQUIDATION",
         ];
 

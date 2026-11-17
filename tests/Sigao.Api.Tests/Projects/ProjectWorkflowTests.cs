@@ -90,8 +90,8 @@ public class ProjectWorkflowTests(ApiFixture fixture)
         var walk = new Walk(fixture, await ProjectApi.Create(st, "Parcours complet"));
         await walk.Start();
 
-        await walk.Step("ST submits to SM", Seed.St, p => Dao(p)["stage"] = "VALIDATION_SM",
-            ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St));
+        await walk.Step("ST submits to SM", Seed.St, p => Dao(p)["stage"] = "EXAMEN_SM",
+            ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St));
         await walk.Step("SM returns to ST with a revision", Seed.Sm, p =>
         {
             Dao(p)["stage"] = "ELABORATION";
@@ -108,9 +108,9 @@ public class ProjectWorkflowTests(ApiFixture fixture)
             ProjectApi.History("DAO_DRAFT_SAVED", "ELABORATION", Seed.St));
         await walk.Step("ST resubmits, the SM revision marked treated", Seed.St, p =>
         {
-            Dao(p)["stage"] = "VALIDATION_SM";
+            Dao(p)["stage"] = "EXAMEN_SM";
             Dao(p)["revisions"]![0]!["treated"] = true;
-        }, ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St));
+        }, ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St));
         await walk.Step("SM sends to CE with a reference", Seed.Sm, p => { Dao(p)["stage"] = "VALIDATION_CE"; Dao(p)["reference"] = "07/2026"; },
             ProjectApi.History("DAO_SENT_TO_CE Référence: 07/2026", "VALIDATION_CE", Seed.Sm));
         await walk.Step("CE validates", Seed.Ce, p => Dao(p)["stage"] = "VALIDATION_ESTIMATION_SB",
@@ -187,7 +187,7 @@ public class ProjectWorkflowTests(ApiFixture fixture)
         await walk.Step("history entries are appended, not replaced", Seed.St, _ => { },
             ProjectApi.History("NOTE_1", "ELABORATION", Seed.St, details: "première note"));
         await walk.Step("a body carrying another project's id, sent to this id", Seed.St, p => p["id"] = other);
-        await walk.Step("project-level stage only (dao.stage untouched)", Seed.St, p => p["stage"] = "VALIDATION_SM");
+        await walk.Step("project-level stage only (dao.stage untouched)", Seed.St, p => p["stage"] = "EXAMEN_SM");
         await walk.Step("a lot without lotNumber change but with a new id string", Seed.St, p => Lot(p, "1")["id"] = "not-a-real-lot");
         await walk.Step("an ST of direction B patches a direction A project", Seed.OtherSt, p => Dao(p)["title"] = "Modifié hors périmètre");
         await walk.Step("a user with no access rows patches it", Seed.NoAccess, p => Dao(p)["description"] = "Modifié sans accès");

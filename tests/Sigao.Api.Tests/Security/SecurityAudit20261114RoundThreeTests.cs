@@ -209,9 +209,9 @@ public class SecurityAuditRoundThreeBulkTests(DossierV2Fixture fixture)
         await Upload(Seed.St, projectId, "AvisDeLAppelDOffre");
         await Upload(Seed.St, projectId, "Rc");
         await Upload(Seed.St, projectId, "NoteDePresentation");
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
 
-        // the single endpoints refuse the ST at VALIDATION_SM: so must the bulk one
+        // the single endpoints refuse the ST at EXAMEN_SM: so must the bulk one
         var delete = await Api.ClientFor(Seed.St).PostAsync("/api/documents/bulk",
             Json.Body(new { operation = "delete", reason = "Pièces en double", documentIds = new[] { cps }, force = true }));
         var update = await Api.ClientFor(Seed.St).PostAsync("/api/documents/bulk",

@@ -14,7 +14,7 @@ import urllib.request
 API = os.environ.get("API_URL", "http://localhost:5010/api")
 USERS = ["admin@onssa.gov.ma", "perf.sm.0017@sigao.test", "perf.sm.0001@sigao.test", "perf.st.0064@sigao.test",
          "perf.ce.0008@sigao.test", "perf.sb.0022@sigao.test", "perf.sor.0020@sigao.test", "perf.tp.0020@sigao.test"]
-STAGES = {"VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "CONTRACTING", "RECEPTION", "LIQUIDATION"}
+STAGES = {"EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "CONTRACTING", "RECEPTION", "LIQUIDATION"}
 
 
 def call(path, token=None, body=None):

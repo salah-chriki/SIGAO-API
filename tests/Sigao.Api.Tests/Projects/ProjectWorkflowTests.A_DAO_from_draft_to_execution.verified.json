@@ -5,7 +5,7 @@
     "changed": {
       "dao.stage": [
         "ELABORATION",
-        "VALIDATION_SM"
+        "EXAMEN_SM"
       ],
       "history[id_6].action": [
         "<absent>",
@@ -37,7 +37,7 @@
       ],
       "history[id_6].stage": [
         "<absent>",
-        "VALIDATION_SM"
+        "EXAMEN_SM"
       ],
       "history[id_6].timestamp": [
         "<absent>",
@@ -53,7 +53,7 @@
       ],
       "stage": [
         "ELABORATION",
-        "VALIDATION_SM"
+        "EXAMEN_SM"
       ]
     }
   },
@@ -102,7 +102,7 @@
         "SM user-sm"
       ],
       "dao.stage": [
-        "VALIDATION_SM",
+        "EXAMEN_SM",
         "ELABORATION"
       ],
       "history[id_8].action": [
@@ -150,7 +150,7 @@
         "SM user-sm"
       ],
       "stage": [
-        "VALIDATION_SM",
+        "EXAMEN_SM",
         "ELABORATION"
       ]
     }
@@ -357,7 +357,7 @@
       ],
       "dao.stage": [
         "ELABORATION",
-        "VALIDATION_SM"
+        "EXAMEN_SM"
       ],
       "history[id_12].action": [
         "<absent>",
@@ -389,7 +389,7 @@
       ],
       "history[id_12].stage": [
         "<absent>",
-        "VALIDATION_SM"
+        "EXAMEN_SM"
       ],
       "history[id_12].timestamp": [
         "<absent>",
@@ -405,7 +405,7 @@
       ],
       "stage": [
         "ELABORATION",
-        "VALIDATION_SM"
+        "EXAMEN_SM"
       ]
     }
   },
@@ -418,7 +418,7 @@
         "07/2026"
       ],
       "dao.stage": [
-        "VALIDATION_SM",
+        "EXAMEN_SM",
         "VALIDATION_CE"
       ],
       "history[id_13].action": [
@@ -466,7 +466,7 @@
         "SM user-sm"
       ],
       "stage": [
-        "VALIDATION_SM",
+        "EXAMEN_SM",
         "VALIDATION_CE"
       ]
     }

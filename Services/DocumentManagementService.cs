@@ -496,6 +496,12 @@ namespace sigao.api.Services
 
         /// <summary>The document name with the extension of the uploaded file (unchanged when they already match or the
         /// upload has none).</summary>
+        /// <summary>
+        /// Each piece of the dossier is one document whose file has versions (2026-11-17); « Autre » alone gathers several
+        /// files. Same rule as SIGAO-3 lib/document-categories.ts holdsOneDocument.
+        /// </summary>
+        public static bool HoldsOneDocument(DocumentCategory category) => category != DocumentCategory.Autre;
+
         public static string WithExtensionOf(string name, string? uploadedFileName)
         {
             var newExt = Path.GetExtension(uploadedFileName ?? string.Empty);

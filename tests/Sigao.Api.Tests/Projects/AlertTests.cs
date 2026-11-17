@@ -76,7 +76,7 @@ public class AlertTests(ApiFixture fixture)
         foreach (var markets in cases)
             Assert.Equal(DaoFollowUp.RolesWaitedOn("CONTRACTING", markets),
                 DaoFollowUp.PendingActions("CONTRACTING", markets, false, false).Select(a => a.Role).Distinct());
-        foreach (var stage in new[] { "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "EXECUTION" })
+        foreach (var stage in new[] { "ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING", "EXECUTION" })
             Assert.Equal(DaoFollowUp.RolesWaitedOn(stage, null), DaoFollowUp.PendingActions(stage, null, false, false).Select(a => a.Role));
     }
 
@@ -129,7 +129,7 @@ public class AlertTests(ApiFixture fixture)
     [Fact]
     public void Launch_late_or_close()
     {
-        var late = Single(Alerts(Project("VALIDATION_SM", launch: Today.AddDays(-3))), AlertRules.Types.LaunchLate);
+        var late = Single(Alerts(Project("EXAMEN_SM", launch: Today.AddDays(-3))), AlertRules.Types.LaunchLate);
         Assert.Equal(("warning", 3, "SM", "Lancement prévu dépassé de 3 jours"), (late.Severity, late.Days!.Value, late.ActorRoles.Single(), late.Message));
         Assert.Equal("critical", Single(Alerts(Project("ELABORATION", launch: Today.AddDays(-8))), AlertRules.Types.LaunchLate).Severity);
 
@@ -191,7 +191,7 @@ public class AlertTests(ApiFixture fixture)
         Assert.Empty(AlertRules.ForViewer([atCe], "CE"));
         Assert.Single(AlertRules.ForViewer([atCe], "Admin"));
         // the SM, holding it in validation, can send it back: still addressed
-        Assert.Equal("SM", Single(Alerts(Project("VALIDATION_SM"), some), AlertRules.Types.DocumentsMissing).ActorRoles.Single());
+        Assert.Equal("SM", Single(Alerts(Project("EXAMEN_SM"), some), AlertRules.Types.DocumentsMissing).ActorRoles.Single());
         // « Prêt pour publication » is still preparation: the SM is told before publishing it without its pieces
         var beforePublication = Single(Alerts(Project("READY_FOR_PUBLICATION"), some), AlertRules.Types.DocumentsMissing);
         Assert.Equal(("warning", "SM"), (beforePublication.Severity, beforePublication.ActorRoles.Single()));
@@ -251,7 +251,7 @@ public class AlertTests(ApiFixture fixture)
         Assert.Empty(lateAtCe.ActorRoles);
         Assert.EndsWith("Le dossier est chez : CE.", lateAtCe.Detail);
         // with the ST or the SM holding it, they are told
-        Assert.Equal(new[] { "SM" }, Single(Alerts(Project("VALIDATION_SM", launch: Today.AddDays(-10))), AlertRules.Types.LaunchLate).ActorRoles);
+        Assert.Equal(new[] { "SM" }, Single(Alerts(Project("EXAMEN_SM", launch: Today.AddDays(-10))), AlertRules.Types.LaunchLate).ActorRoles);
         Assert.Empty(AlertRules.ForViewer(Fresh(), "ST"));
         Assert.Empty(AlertRules.ForViewer(Fresh(), "SM"));
         Assert.Empty(AlertRules.ForViewer(Fresh(), "SOR"));
@@ -304,7 +304,7 @@ public class AlertTests(ApiFixture fixture)
         Assert.Equal("critical", mine[0]!["severity"]!.GetValue<string>());
         Assert.True(mine[0]!["forMe"]!.GetValue<bool>());
 
-        await ProjectApi.Patch(admin, id, p => p["dao"]!["stage"] = "VALIDATION_SM");
+        await ProjectApi.Patch(admin, id, p => p["dao"]!["stage"] = "EXAMEN_SM");
         Assert.Empty(await Get(otherSt, id)); // the SM's turn now
 
         // nobody can validate it: the administrator is told, with the way to fix it

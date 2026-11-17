@@ -38,9 +38,9 @@ public class WorkflowCompletenessTests(ApiFixture fixture)
     // #1: a role may only make its own moves, from the stage it acts on
     [Theory]
     [InlineData("ELABORATION", Seed.Sm, "TENDERING")]       // skipping CE and SB
-    [InlineData("VALIDATION_SM", Seed.Sm, "CONTRACTING")]
-    [InlineData("CONTRACTING", Seed.Ce, "VALIDATION_SM")]    // the CE's return, from the wrong stage
-    [InlineData("TENDERING", Seed.St, "VALIDATION_SM")]      // the ST's submission, from the wrong stage
+    [InlineData("EXAMEN_SM", Seed.Sm, "CONTRACTING")]
+    [InlineData("CONTRACTING", Seed.Ce, "EXAMEN_SM")]    // the CE's return, from the wrong stage
+    [InlineData("TENDERING", Seed.St, "EXAMEN_SM")]      // the ST's submission, from the wrong stage
     [InlineData("VALIDATION_CE", Seed.Sb, "READY_FOR_PUBLICATION")]
     public async Task A_role_cannot_jump_stages(string from, string user, string to)
     {
@@ -77,7 +77,7 @@ public class WorkflowCompletenessTests(ApiFixture fixture)
     [Fact]
     public async Task A_return_needs_a_remark()
     {
-        var id = await AtStage("VALIDATION_SM");
+        var id = await AtStage("EXAMEN_SM");
         Assert.Equal(HttpStatusCode.Conflict, (await Patch(Seed.Sm, id, p => p["dao"]!["stage"] = "ELABORATION",
             ProjectApi.History("DAO_RETURNED_TO_ST", "ELABORATION", Seed.Sm, Today))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.Sm, id, p =>
@@ -134,8 +134,8 @@ public class WorkflowCompletenessTests(ApiFixture fixture)
     public async Task A_submission_notifies_the_SM_not_the_ST()
     {
         var id = await AtStage("ELABORATION");
-        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.St, id, p => p["dao"]!["stage"] = "VALIDATION_SM",
-            ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St, Today))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.St, id, p => p["dao"]!["stage"] = "EXAMEN_SM",
+            ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St, Today))).StatusCode);
 
         var notified = Api.WithDb(db => db.Notifications.Where(n => n.ProjectId == id).Select(n => new { n.UserId, n.Message, n.ActorId }).ToList());
         var toSm = Assert.Single(notified, n => n.UserId == Seed.Sm);
@@ -156,8 +156,8 @@ public class WorkflowCompletenessTests(ApiFixture fixture)
     public async Task A_notification_says_when_its_dossier_has_moved_on()
     {
         var id = await AtStage("ELABORATION");
-        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.St, id, p => p["dao"]!["stage"] = "VALIDATION_SM",
-            ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St, Today))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.St, id, p => p["dao"]!["stage"] = "EXAMEN_SM",
+            ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St, Today))).StatusCode);
 
         async Task<JsonNode> SmNotification()
         {
@@ -167,7 +167,7 @@ public class WorkflowCompletenessTests(ApiFixture fixture)
 
         var fresh = await SmNotification();
         Assert.False((bool)fresh["projectChangedSince"]!);
-        Assert.Equal("VALIDATION_SM", (string?)fresh["projectStage"]);
+        Assert.Equal("EXAMEN_SM", (string?)fresh["projectStage"]);
         Assert.False(string.IsNullOrEmpty((string?)fresh["projectName"]));
 
         // the SM acts on it: the notification it received is no longer current

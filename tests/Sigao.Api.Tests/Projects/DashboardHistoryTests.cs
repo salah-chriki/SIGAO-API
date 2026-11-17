@@ -71,7 +71,7 @@ public class DashboardHistoryTests
             "DAO_ESTIMATION_VALIDATED_SB", "DAO_ESTIMATION_REJECTED_SB", "TENDER_UNSUCCESSFUL", "TENDER_UNSUCCESSFUL_LOT",
             "DOCUMENT_UPLOADED", "MARKET_APPROVED_SM",
         };
-        string[] stages = { "", "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "TENDERING", "CONTRACTING", "EXECUTION", "CLOSED" };
+        string[] stages = { "", "ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "TENDERING", "CONTRACTING", "EXECUTION", "CLOSED" };
         var random = new Random(20261114);
         for (var run = 0; run < 5000; run++)
         {
@@ -89,7 +89,7 @@ public class DashboardHistoryTests
         // two SB verdicts the same day: latestOf answers the later one in list order, so both must stay, in order
         var full = new List<DashboardHistoryDto>
         {
-            E("DOCUMENT_UPLOADED", "VALIDATION_SM", 9),
+            E("DOCUMENT_UPLOADED", "EXAMEN_SM", 9),
             E("DAO_ESTIMATION_REJECTED_SB", "VALIDATION_ESTIMATION_SB", 3),
             E("DAO_ESTIMATION_VALIDATED_SB", "VALIDATION_ESTIMATION_SB", 3),
             E("DAO_ESTIMATION_VALIDATED_SB", "VALIDATION_ESTIMATION_SB", 1),

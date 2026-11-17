@@ -79,16 +79,52 @@ public class DossierV2Tests(DossierV2Fixture fixture)
         Assert.Equal(HttpStatusCode.Forbidden, bySm.StatusCode);
         Assert.Equal("STAGE_LOCKED", await ErrorCode(bySm));
 
-        var cps = await Upload(Seed.St, projectId, "Cps");
-        await CompleteDossier(projectId);
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        var cps = (await CompleteDossier(projectId))["Cps"];
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
 
-        // at VALIDATION_SM the ST may no longer edit its own file
+        // at EXAMEN_SM the ST may no longer edit its own file
         var patch = await Api.ClientFor(Seed.St).PatchAsync($"/api/documents/{cps}", Json.Body(new { name = "renamed.pdf" }));
         Assert.Equal(HttpStatusCode.Forbidden, patch.StatusCode);
         Assert.Equal("STAGE_LOCKED", await ErrorCode(patch));
         var delete = await Api.ClientFor(Seed.St).DeleteAsync($"/api/documents/{cps}");
         Assert.Equal(HttpStatusCode.Forbidden, delete.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_piece_is_one_document_and_a_new_file_is_its_next_version()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 one document per piece");
+        var st = Api.ClientFor(Seed.St);
+        var cps = await Upload(Seed.St, projectId, "Cps");
+
+        // a second CPS is refused, and the answer names the document to version instead
+        var second = await st.PostAsync("/api/documents/upload", UploadForm(projectId, "Cps", "cps-bis.pdf"));
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Equal("CATEGORY_HAS_DOCUMENT", await ErrorCode(second));
+        Assert.Equal(cps, (await Error(second))["documentId"]!.GetValue<string>());
+
+        // nor can another file be moved into the piece
+        var rc = await Upload(Seed.St, projectId, "Rc");
+        var moved = await st.PatchAsync($"/api/documents/{rc}", Json.Body(new { category = "Cps" }));
+        Assert.Equal(HttpStatusCode.Conflict, moved.StatusCode);
+        Assert.Equal("CATEGORY_HAS_DOCUMENT", await ErrorCode(moved));
+
+        // the new file is the CPS's next version
+        var file = new ByteArrayContent("%PDF-1.4 v2"u8.ToArray());
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        var replaced = await st.PutAsync($"/api/documents/{cps}/replace-file", new MultipartFormDataContent { { file, "File", "cps-bis.pdf" } });
+        Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
+        Assert.Equal(2, Api.WithDb(db => db.Documents.Single(d => d.Id == cps).FileVersion));
+        Assert.Equal(1, Api.WithDb(db => db.Documents.Count(d => d.DocumentableId == projectId && d.Category == DocumentCategory.Cps)));
+
+        // « Autres documents » alone gathers several files
+        await Upload(Seed.St, projectId, "Autre");
+        await Upload(Seed.St, projectId, "Autre");
+
+        // once the CPS is withdrawn, the piece takes a new document again
+        var withdrawn = await st.DeleteAsync($"/api/documents/{cps}?reason={Uri.EscapeDataString("Mauvais dossier")}");
+        Assert.True(withdrawn.IsSuccessStatusCode, $"{(int)withdrawn.StatusCode} {await withdrawn.Content.ReadAsStringAsync()}");
+        await Upload(Seed.St, projectId, "Cps");
     }
 
     [Fact]
@@ -104,7 +140,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
         Assert.Equal(HttpStatusCode.OK, replaced.StatusCode);
         Assert.Equal(2, Api.WithDb(db => db.Documents.AsNoTracking().Single(d => d.Id == cps).FileVersion));
 
-        var refused = await MoveTo(Seed.St, projectId, "VALIDATION_SM");
+        var refused = await MoveTo(Seed.St, projectId, "EXAMEN_SM");
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         var error = await Error(refused);
         Assert.Equal("DOSSIER_INCOMPLETE", error["code"]!.GetValue<string>());
@@ -113,7 +149,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
         await Upload(Seed.St, projectId, "AvisDeLAppelDOffre");
         await Upload(Seed.St, projectId, "Rc");
         await Upload(Seed.St, projectId, "NoteDePresentation");
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
     }
 
     [Fact]
@@ -122,7 +158,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 reads");
         var docs = await CompleteDossier(projectId);
         await Upload(Seed.St, projectId, "Autre"); // optional: never needs reading
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
 
         // SM: blocked until all four are read
         var refused = await MoveTo(Seed.Sm, projectId, "VALIDATION_CE");
@@ -170,7 +206,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
     {
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "v2 replace resets");
         var docs = await CompleteDossier(projectId);
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
         foreach (var id in docs.Values) await Read(Seed.Sm, id);
 
         // a new file version (the replace endpoint's bump is covered above; here only the reads matter)
@@ -222,7 +258,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
         var cps = await Upload(leaver, projectId, "Cps");
         await Upload(leaver, projectId, "AvisDeLAppelDOffre");
         await Upload(leaver, projectId, "NoteDePresentation");
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(leaver, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(leaver, projectId, "EXAMEN_SM")).StatusCode);
 
         // while the uploader is active, the SM can't touch the file
         Assert.Equal(HttpStatusCode.Forbidden, (await Api.ClientFor(Seed.Sm).PatchAsync($"/api/documents/{rc}", Json.Body(new { name = "rc.pdf" }))).StatusCode);
@@ -317,7 +353,7 @@ public class DossierV2Tests(DossierV2Fixture fixture)
         Assert.Equal(HttpStatusCode.OK, (await Api.ClientFor(Seed.St).PutAsync($"/api/documents/{cps}/replace-file",
             new MultipartFormDataContent { { file, "File", "cps-v2.pdf" } })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Api.ClientFor(Seed.St).PatchAsync($"/api/documents/{cps}", Json.Body(new { name = "CPS final.pdf" }))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
         await Read(Seed.Sm, cps, "download");
 
         // readable by anyone who sees the DAO, here the CE

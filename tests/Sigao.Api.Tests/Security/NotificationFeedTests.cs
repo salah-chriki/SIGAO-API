@@ -19,8 +19,8 @@ public class NotificationFeedTests(ApiFixture fixture)
     {
         var id = await ProjectApi.Create(Api.ClientFor(Seed.St), $"Feed {Guid.NewGuid():N}");
         var body = await ProjectApi.Full(Api.ClientFor(Seed.Admin), id);
-        body["dao"]!["stage"] = "VALIDATION_SM";
-        body["history"] = ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St, Today);
+        body["dao"]!["stage"] = "EXAMEN_SM";
+        body["history"] = ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St, Today);
         Assert.Equal(HttpStatusCode.NoContent, (await Api.ClientFor(Seed.St).PatchAsync($"/api/projects/{id}", Json.Body(body))).StatusCode);
         return id;
     }

@@ -7,7 +7,7 @@ DECLARE @bad TABLE (check_name nvarchar(200), n int);
 INSERT @bad SELECT N'project without exactly one DAO', COUNT(*) FROM Projects p
   WHERE (SELECT COUNT(*) FROM Daos d WHERE d.ProjectId = p.Id) <> 1;
 INSERT @bad SELECT N'DAO stage outside ELABORATION..CONTRACTING', COUNT(*) FROM Daos
-  WHERE Stage NOT IN (N'ELABORATION',N'VALIDATION_SM',N'VALIDATION_CE',N'VALIDATION_ESTIMATION_SB',
+  WHERE Stage NOT IN (N'ELABORATION',N'EXAMEN_SM',N'VALIDATION_CE',N'VALIDATION_ESTIMATION_SB',
                       N'READY_FOR_PUBLICATION',N'TENDERING',N'AWARDING',N'CONTRACTING');
 INSERT @bad SELECT N'DAO without lots', COUNT(*) FROM Daos d WHERE NOT EXISTS (SELECT 1 FROM Lots l WHERE l.DaoId = d.Id);
 INSERT @bad SELECT N'published flags inconsistent with stage', COUNT(*) FROM Daos

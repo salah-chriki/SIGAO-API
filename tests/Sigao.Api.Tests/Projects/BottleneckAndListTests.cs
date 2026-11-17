@@ -65,10 +65,10 @@ public class BottleneckAndListTests(ApiFixture fixture)
         var id = await ProjectApi.Create(st, name);
         for (var i = 1; i <= 2; i++)
         {
-            await Move(st, id, "VALIDATION_SM", ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St));
+            await Move(st, id, "EXAMEN_SM", ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St));
             await Move(sm, id, "ELABORATION", ProjectApi.History("DAO_RETURNED_TO_ST", "ELABORATION", Seed.Sm, details: $"Retour {i}"), Remark($"Retour {i}"));
         }
-        await Move(st, id, "VALIDATION_SM", ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St));
+        await Move(st, id, "EXAMEN_SM", ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St));
         return id;
     }
 
@@ -112,12 +112,12 @@ public class BottleneckAndListTests(ApiFixture fixture)
         Assert.Equal(4, sm["buckets"]!.AsArray().Count);
 
         var stages = report["stageDurations"]!.AsArray();
-        var validation = stages.First(s => s!["stage"]!.GetValue<string>() == "VALIDATION_SM")!;
+        var validation = stages.First(s => s!["stage"]!.GetValue<string>() == "EXAMEN_SM")!;
         Assert.True(validation["completed"]!.GetValue<int>() >= 2); // the two visits ended by a return
         Assert.Equal("service", validation["holderKind"]!.GetValue<string>());
 
         var returns = report["returns"]!.AsArray();
-        Assert.Contains(returns, r => r!["fromStage"]!.GetValue<string>() == "VALIDATION_SM" && r["reviewerRole"]!.GetValue<string>() == "SM");
+        Assert.Contains(returns, r => r!["fromStage"]!.GetValue<string>() == "EXAMEN_SM" && r["reviewerRole"]!.GetValue<string>() == "SM");
         Assert.True(report["reworkedDossiers"]!.GetValue<int>() >= 1);
         Assert.Equal(5, report["minSample"]!.GetValue<int>());
         _ = id;
@@ -161,10 +161,10 @@ public class BottleneckAndListTests(ApiFixture fixture)
         var st = fixture.Factory.ClientFor(Seed.St);
         var sm = fixture.Factory.ClientFor(Seed.Sm);
         var id = await ProjectApi.Create(st, "Jalon unique");
-        await Move(st, id, "VALIDATION_SM", ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St));
+        await Move(st, id, "EXAMEN_SM", ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St));
         var body = await ProjectApi.Full(sm, id);
-        var twice = ProjectApi.History("DAO_SIGNED_SM", "VALIDATION_SM", Seed.Sm);
-        twice.Add(ProjectApi.History("DAO_SIGNED_SM", "VALIDATION_SM", Seed.Sm)[0]!.DeepClone());
+        var twice = ProjectApi.History("DAO_SIGNED_SM", "EXAMEN_SM", Seed.Sm);
+        twice.Add(ProjectApi.History("DAO_SIGNED_SM", "EXAMEN_SM", Seed.Sm)[0]!.DeepClone());
         body["history"] = twice;
         var response = await sm.PatchAsync($"/api/projects/{id}", Json.Body(body));
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);

@@ -64,7 +64,7 @@ public class DocumentReviewsTests(DocumentReviewsFixture fixture)
         var from = body["dao"]!["stage"]!.GetValue<string>();
         body["dao"]!["stage"] = stage;
         // a return for correction carries its remark (WorkflowWriteGuard)
-        body["history"] = (from, stage) is ("VALIDATION_SM", "ELABORATION") or ("VALIDATION_CE", "VALIDATION_SM")
+        body["history"] = (from, stage) is ("EXAMEN_SM", "ELABORATION") or ("VALIDATION_CE", "EXAMEN_SM")
             ? ProjectApi.History("DAO_RETURNED_TO_ST", stage, userId, details: "Pièces à corriger")
             : new JsonArray();
         return await Api.ClientFor(userId).PatchAsync($"/api/projects/{projectId}", Json.Body(body));
@@ -81,14 +81,14 @@ public class DocumentReviewsTests(DocumentReviewsFixture fixture)
     private static async Task<string> Code(HttpResponseMessage response) =>
         JsonNode.Parse(await response.Content.ReadAsStringAsync())!["error"]!["code"]!.GetValue<string>();
 
-    /// <summary>A dossier in VALIDATION_SM with the four required pieces, uploaded by the ST.</summary>
+    /// <summary>A dossier in EXAMEN_SM with the four required pieces, uploaded by the ST.</summary>
     private async Task<(string ProjectId, Dictionary<string, string> Ids)> AtSm(string title)
     {
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), title);
         var ids = new Dictionary<string, string>();
         foreach (var category in new[] { "AvisDeLAppelDOffre", "Rc", "Cps", "NoteDePresentation" })
             ids[category] = await Upload(projectId, category);
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
         return (projectId, ids);
     }
 
@@ -152,7 +152,7 @@ public class DocumentReviewsTests(DocumentReviewsFixture fixture)
         Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.Sm, projectId, "ELABORATION")).StatusCode);
 
         // resubmitting needs an answer, and an answer needs a new version
-        var resubmit = await MoveTo(Seed.St, projectId, "VALIDATION_SM");
+        var resubmit = await MoveTo(Seed.St, projectId, "EXAMEN_SM");
         Assert.Equal("FINDINGS_UNANSWERED", await Code(resubmit));
         var findingId = (await Dossier(Seed.St, projectId))["reviews"]!.AsArray()
             .Single(r => r!["documentId"]!.GetValue<string>() == cps)!["findings"]![0]!["id"]!.GetValue<string>();
@@ -166,7 +166,7 @@ public class DocumentReviewsTests(DocumentReviewsFixture fixture)
         var answered = await Api.ClientFor(Seed.St).PostAsync($"/api/documents/findings/{findingId}/answer", Json.Body(new { text = "Délai ajouté à l'article 5." }));
         Assert.Equal(HttpStatusCode.OK, answered.StatusCode);
         Assert.Equal(2, (await Json.Read(answered))["data"]!["respondedWithVersion"]!.GetValue<int>());
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
 
         // version 2 starts « en attente d'examen »; the untouched pieces keep their decision
         dossier = await Dossier(Seed.Sm, projectId);
@@ -206,19 +206,19 @@ public class DocumentReviewsTests(DocumentReviewsFixture fixture)
 
         // the missing piece is answered once it is in the dossier
         var findingId = (await Json.Read(missing))["data"]!["id"]!.GetValue<string>();
-        Assert.Equal("FINDINGS_UNANSWERED", await Code(await MoveTo(Seed.St, projectId, "VALIDATION_SM")));
+        Assert.Equal("FINDINGS_UNANSWERED", await Code(await MoveTo(Seed.St, projectId, "EXAMEN_SM")));
         var tooEarly = await Api.ClientFor(Seed.St).PostAsync($"/api/documents/findings/{findingId}/answer", Json.Body(new { text = "Accord joint." }));
         Assert.Equal("PIECE_STILL_MISSING", await Code(tooEarly));
         await Upload(projectId, "AccordDg");
         Assert.Equal(HttpStatusCode.OK, (await Api.ClientFor(Seed.St).PostAsync($"/api/documents/findings/{findingId}/answer", Json.Body(new { text = "Accord joint." }))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "VALIDATION_SM")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await MoveTo(Seed.St, projectId, "EXAMEN_SM")).StatusCode);
     }
 
     [Fact]
     public async Task A_reviewer_never_decides_on_a_version_they_uploaded()
     {
         var (projectId, _) = await AtSm("reviews own version");
-        // the SM may add documents at VALIDATION_SM: a piece they put in is not theirs to review
+        // the SM may add documents at EXAMEN_SM: a piece they put in is not theirs to review
         var response = await Api.ClientFor(Seed.Sm).PostAsync("/api/documents/upload", UploadForm(projectId, "Autre", "%PDF-1.4 by SM"u8.ToArray()));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var own = ((JsonObject)await Json.Read(response))["document"]!["id"]!.GetValue<string>();

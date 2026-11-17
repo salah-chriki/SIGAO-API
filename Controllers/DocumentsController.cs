@@ -98,6 +98,7 @@ namespace sigao.api.Controllers
                 }
 
                 if (await _dossier.EditRefusalAsync(request.DaoId) is { } uploadRefusal) return StageLocked(uploadRefusal);
+                if (await TakenByAsync(request.DaoId, request.Category, null) is { } holder) return CategoryTaken(holder);
 
                 // Store the file using FileStorageService with standardized path
                 var storageResult = await _fileStorageService.StoreFileAsync(request.File, request.DaoId);
@@ -454,6 +455,8 @@ namespace sigao.api.Controllers
 
                 var previous = await _documentRepository.GetByIdAsync(documentId);
                 if (previous != null && await _dossier.EditRefusalAsync(previous.DocumentableId) is { } updateRefusal) return StageLocked(updateRefusal);
+                if (previous != null && request.Category is { } movedTo && movedTo != previous.Category
+                    && await TakenByAsync(previous.DocumentableId, movedTo, previous.Id) is { } occupant) return CategoryTaken(occupant);
                 var was = previous == null ? null : new { previous.Name, category = previous.Category.ToString(), previous.Description };
 
                 var updatedDocument = await _documentManagementService.UpdateDocumentMetadataAsync(documentId, request, currentUserId);
@@ -610,6 +613,17 @@ namespace sigao.api.Controllers
                     if (target.UploadedBy != currentUserId && await _permissions.SmMayFixInactiveOwnerAsync(target, currentUserId))
                     {
                         return BadRequest(new { error = new { code = "REASON_REQUIRED", message = "Supprimez ou modifiez ce document seul, en indiquant le motif." } });
+                    }
+                }
+
+                // one document per piece: a bulk move may not put two files in one piece, nor one where a file already is
+                if (request.Operation.Equals("update", StringComparison.OrdinalIgnoreCase) && request.Updates?.Category is { } bulkCategory
+                    && DocumentManagementService.HoldsOneDocument(bulkCategory))
+                {
+                    foreach (var dossier in targets.Where(t => t.Category != bulkCategory).GroupBy(t => t.DocumentableId))
+                    {
+                        if (dossier.Count() > 1) return CategoryTaken(dossier.Skip(1).First());
+                        if (await TakenByAsync(dossier.Key, bulkCategory, dossier.First().Id) is { } occupant) return CategoryTaken(occupant);
                     }
                 }
 
@@ -901,6 +915,27 @@ namespace sigao.api.Controllers
 
         private ObjectResult StageLocked(string message) =>
             StatusCode(403, new { error = new { code = "STAGE_LOCKED", message } });
+
+        /// <summary>
+        /// The document that already fills this piece of the dossier, when the piece holds one document (all but « Autre »):
+        /// a new file for it is a new version of that document (PUT replace-file), never a second document.
+        /// </summary>
+        private async Task<Document?> TakenByAsync(string documentableId, DocumentCategory category, string? exceptId)
+        {
+            if (!DocumentManagementService.HoldsOneDocument(category)) return null;
+            return (await _documentRepository.GetDocumentsByDocumentableIdAsync(documentableId))
+                .FirstOrDefault(d => d.Category == category && d.Id != exceptId);
+        }
+
+        private ObjectResult CategoryTaken(Document holder) => StatusCode(409, new
+        {
+            error = new
+            {
+                code = "CATEGORY_HAS_DOCUMENT",
+                message = "Cette pièce a déjà son document : déposez plutôt une nouvelle version de celui-ci.",
+                documentId = holder.Id,
+            }
+        });
 
         /// <summary>
         /// Generates a publicly accessible URL for a stored file

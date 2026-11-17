@@ -7,9 +7,9 @@ namespace sigao.api.Utilities
     /// lists' « Chez », the dossier's status strip, the « depuis » sort and the wait alerts. Pure, unit-tested.
     ///
     /// The holder is the party that can end the wait, not only the role that clicks in SIGAO:
-    /// - an ONSSA service (ST, SM, SB): kind « service »;
-    /// - a body outside ONSSA: the Contrôleur d'État (who acts in SIGAO), the bid commission, the market holder, the
-    ///   control body that puts the visa: kind « outside ». For the last three the SM records the step (RecordedBy);
+    /// - an ONSSA body (ST, SM, SB, and the bid commission, whose step the SM records): kind « service »;
+    /// - a body outside ONSSA: the Contrôleur d'État (who acts in SIGAO), the market holder, the control body that
+    ///   puts the visa: kind « outside ». For the last two the SM records the step (RecordedBy);
     /// - the legal bid window, which nobody can shorten: kind « legal », until the earliest opening date.
     ///
     /// « Since » is the start of the current wait: the move into the stage, or at contractualisation the step before
@@ -98,7 +98,7 @@ namespace sigao.api.Utilities
                 case "ELABORATION":
                     return [new("ST", Kinds.Service, input.HasRevisions ? "Corriger le DAO retourné" : "Compléter et soumettre le brouillon",
                         null, since, null, [], Draft: !input.HasRevisions)];
-                case "VALIDATION_SM": return [new("SM", Kinds.Service, "Examiner le DAO", null, since, null, [])];
+                case "EXAMEN_SM": return [new("SM", Kinds.Service, "Examiner le DAO", null, since, null, [])];
                 case "VALIDATION_CE": return [new("CE", Kinds.Outside, "Examiner et valider le DAO", null, since, null, [])];
                 case "VALIDATION_ESTIMATION_SB": return [new("SB", Kinds.Service, "Valider l’estimation", null, since, null, [])];
                 case "READY_FOR_PUBLICATION": return [new("SM", Kinds.Service, "Signer, publier et transmettre l’appel d’offres", null, since, null, [])];
@@ -113,7 +113,7 @@ namespace sigao.api.Utilities
                             : [new("SM", Kinds.Service, "Clôturer l’appel d’offres et passer à l’attribution", null, Max(since, opening), null, [])];
                     }
                 case "AWARDING":
-                    return [new(Parties.Commission, Kinds.Outside, "Évaluer les offres et attribuer les lots", "SM", since, null, [])];
+                    return [new(Parties.Commission, Kinds.Service, "Évaluer les offres et attribuer les lots", "SM", since, null, [])];
                 case "CONTRACTING": return Contracting(input);
                 default: return [];
             }

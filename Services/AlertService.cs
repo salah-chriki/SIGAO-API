@@ -31,7 +31,7 @@ namespace sigao.api.Services
         // The DAO stages at which the rules read market milestones / documents (AlertRules.ForProject)
         private static readonly string[] MilestoneStages = ["TENDERING", "AWARDING", "CONTRACTING"];
         private static readonly string[] DocumentStages =
-            ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "CONTRACTING"];
+            ["ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "CONTRACTING"];
 
         private static readonly string[] SeesEveryDossier = ["Admin", "FunctionalAdmin"];
         private static readonly string[] SeesNoActor = ["Admin", "Consultant", "FunctionalAdmin"];

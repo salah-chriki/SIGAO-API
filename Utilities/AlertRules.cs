@@ -51,7 +51,7 @@ namespace sigao.api.Utilities
         public static readonly string[] OutOfWorkflowStages = ["EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED"];
         private static readonly string[] PreparationStages = DaoFollowUp.PhaseStages[DaoFollowUp.PhasePreparation];
         /// <summary>Stages whose validator must have read the required pieces before moving the DAO on (DossierPolicy).</summary>
-        public static readonly string[] ReadingStages = ["VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB"];
+        public static readonly string[] ReadingStages = ["EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB"];
         /// <summary>The roles that see every dossier's alerts without acting on them.</summary>
         public static readonly string[] SupervisionRoles = ["Admin", "Consultant"];
         /// <summary>The roles that can give a user access to a direction or division.</summary>

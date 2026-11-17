@@ -365,7 +365,7 @@ function plan() {
   const smTargets = sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
     JOIN Users u ON u.Email = '${USERS.SM}'
     JOIN UserProjectAccess a ON a.UserId = u.Id AND a.DirectionId = p.DirectionId AND (a.DivisionId IS NULL OR a.DivisionId = p.DivisionId)
-    WHERE d.Stage = 'VALIDATION_SM' ORDER BY d.Id`);  // within the SM's UserProjectAccess scope
+    WHERE d.Stage = 'EXAMEN_SM' ORDER BY d.Id`);  // within the SM's UserProjectAccess scope
   const stTargets = sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
     JOIN Users u ON u.Email = '${USERS.ST}' AND u.Id = p.InitiatorId
     WHERE d.Stage = 'ELABORATION' ORDER BY d.Id`);
@@ -373,7 +373,7 @@ function plan() {
   const j5SmTargets = JOURNEYS.includes('J5') ? sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId
     JOIN Users u ON u.Email = '${USERS.SM}'
     JOIN UserProjectAccess a ON a.UserId = u.Id AND a.DirectionId = p.DirectionId AND (a.DivisionId IS NULL OR a.DivisionId = p.DivisionId)
-    WHERE d.Stage = 'VALIDATION_SM'
+    WHERE d.Stage = 'EXAMEN_SM'
       AND EXISTS (SELECT 1 FROM Documents x WHERE x.DocumentableId IN (p.Id, d.Id) AND x.Url LIKE '%sample-1m%')
     ORDER BY d.Id DESC`) : [];
   const j5StTargets = JOURNEYS.includes('J5') ? sql(`SELECT TOP ${REPS + 1} p.Id FROM Daos d JOIN Projects p ON p.Id = d.ProjectId

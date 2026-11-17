@@ -387,7 +387,7 @@ public class SecurityRegressionTests(ApiFixture fixture)
         async Task Step(string user, string stage, string action) =>
             Assert.Equal(HttpStatusCode.NoContent, (await Patch(user, projectId, p => p["dao"]!["stage"] = stage, ProjectApi.History(action, stage, user, Today))).StatusCode);
 
-        await Step(Seed.St, "VALIDATION_SM", "DAO_SUBMITTED_SM");
+        await Step(Seed.St, "EXAMEN_SM", "DAO_SUBMITTED_SM");
         await Step(Seed.Sm, "VALIDATION_CE", "DAO_SENT_TO_CE");
         await Step(Seed.Ce, "VALIDATION_ESTIMATION_SB", "DAO_VALIDATED_CE");
         await Step(Seed.Sb, "READY_FOR_PUBLICATION", "ESTIMATION_VALIDATED_SB");
@@ -404,7 +404,7 @@ public class SecurityRegressionTests(ApiFixture fixture)
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), $"SEC-10d {Guid.NewGuid():N}");
         var before = Api.WithDb(db => db.ProjectHistories.Count(h => h.ProjectId == projectId));
 
-        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.St, projectId, p => p["dao"]!["stage"] = "VALIDATION_SM")).StatusCode); // no history sent
+        Assert.Equal(HttpStatusCode.NoContent, (await Patch(Seed.St, projectId, p => p["dao"]!["stage"] = "EXAMEN_SM")).StatusCode); // no history sent
 
         var entries = Api.WithDb(db => db.ProjectHistories.Where(h => h.ProjectId == projectId).OrderByDescending(h => h.Timestamp).ToList());
         Assert.Equal(before + 1, entries.Count);

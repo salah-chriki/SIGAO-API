@@ -357,7 +357,7 @@ public class SecurityAudit20261114Tests(ApiFixture fixture)
 
     // ---- A14-13 (Medium, CWE-434): uploads were accepted on their extension alone --------------------------------
 
-    private static MultipartFormDataContent Upload(string projectId, string fileName, byte[] bytes)
+    private static MultipartFormDataContent Upload(string projectId, string fileName, byte[] bytes, string category = "Cps")
     {
         var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
@@ -365,7 +365,7 @@ public class SecurityAudit20261114Tests(ApiFixture fixture)
         {
             { file, "File", fileName },
             { new StringContent("Pièce A14-13"), "Name" },
-            { new StringContent("Cps"), "Category" },
+            { new StringContent(category), "Category" },
             { new StringContent(projectId), "DaoId" },
         };
     }
@@ -405,7 +405,8 @@ public class SecurityAudit20261114Tests(ApiFixture fixture)
             ("notes.txt", "Notes de séance"u8.ToArray()),
         })
         {
-            var accepted = await st.PostAsync("/api/documents/upload", Upload(projectId, name, bytes));
+            // « Autres documents »: the one piece that takes several files
+            var accepted = await st.PostAsync("/api/documents/upload", Upload(projectId, name, bytes, "Autre"));
             Assert.True(accepted.StatusCode == HttpStatusCode.Created, $"{name}: {(int)accepted.StatusCode} {await accepted.Content.ReadAsStringAsync()}");
         }
 

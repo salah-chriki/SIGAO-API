@@ -23,7 +23,7 @@ namespace sigao.api.Services
         /// <summary>The forward moves that need the reads above, by the stage they leave.</summary>
         private static readonly (string From, string To)[] ReadGatedMoves =
         [
-            ("VALIDATION_SM", "VALIDATION_CE"),
+            ("EXAMEN_SM", "VALIDATION_CE"),
             ("VALIDATION_CE", "VALIDATION_ESTIMATION_SB"),
             ("VALIDATION_CE", "READY_FOR_PUBLICATION"),
             ("VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"),
@@ -38,7 +38,7 @@ namespace sigao.api.Services
         private static readonly Dictionary<string, string[]> EditorsByStage = new()
         {
             ["ELABORATION"] = ["ST"],
-            ["VALIDATION_SM"] = ["SM"],
+            ["EXAMEN_SM"] = ["SM"],
             ["VALIDATION_CE"] = ["CE"],
             ["VALIDATION_ESTIMATION_SB"] = ["SB"],
             ["READY_FOR_PUBLICATION"] = ["SM"],
@@ -57,7 +57,7 @@ namespace sigao.api.Services
         public static string EditRefusal(string? role, string stage) =>
             $"À l'étape {stage}, le rôle {role ?? "inconnu"} ne peut pas modifier les documents du DAO.";
 
-        public static bool IsSubmit(string from, string to) => from == "ELABORATION" && to == "VALIDATION_SM";
+        public static bool IsSubmit(string from, string to) => from == "ELABORATION" && to == "EXAMEN_SM";
 
         public static bool NeedsReads(string from, string to) => ReadGatedMoves.Contains((from, to));
 
@@ -69,7 +69,7 @@ namespace sigao.api.Services
         /// </summary>
         private static readonly Dictionary<string, (string Role, DocumentCategory[]? Only)> ReviewStages = new()
         {
-            ["VALIDATION_SM"] = ("SM", null),
+            ["EXAMEN_SM"] = ("SM", null),
             ["VALIDATION_CE"] = ("CE", null),
             ["VALIDATION_ESTIMATION_SB"] = ("SB", [DocumentCategory.Cps, DocumentCategory.NoteDePresentation]),
         };

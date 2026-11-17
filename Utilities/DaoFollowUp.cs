@@ -16,13 +16,13 @@ namespace sigao.api.Utilities
         // publication » included: it is not out yet); Passation from the call for bids to contractualisation.
         public static readonly IReadOnlyDictionary<string, string[]> PhaseStages = new Dictionary<string, string[]>
         {
-            [PhasePreparation] = ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"],
+            [PhasePreparation] = ["ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"],
             [PhasePassation] = ["TENDERING", "AWARDING", "CONTRACTING"],
         };
 
         // Before these stages are left behind, the AO is not launched yet: a planned launch date in the past is late
         public static readonly string[] NotLaunchedStages =
-            ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"];
+            ["ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"];
 
         // Situation filter values
         public const string SituationLate = "late";
@@ -52,7 +52,7 @@ namespace sigao.api.Utilities
             switch (stage)
             {
                 case "ELABORATION": return ["ST"];
-                case "VALIDATION_SM": return ["SM"];
+                case "EXAMEN_SM": return ["SM"];
                 case "VALIDATION_CE": return ["CE"];
                 case "VALIDATION_ESTIMATION_SB": return ["SB"];
                 case "READY_FOR_PUBLICATION":
@@ -113,7 +113,7 @@ namespace sigao.api.Utilities
                     return hasRevisions
                         ? new[] { new PendingAction("ST", "Corriger le DAO retourné", "correction") }
                         : [new PendingAction("ST", "Compléter et soumettre le brouillon", "draft")];
-                case "VALIDATION_SM": return [new PendingAction("SM", "Examiner le DAO")];
+                case "EXAMEN_SM": return [new PendingAction("SM", "Examiner le DAO")];
                 case "VALIDATION_CE": return [new PendingAction("CE", "Examiner et valider le DAO")];
                 case "VALIDATION_ESTIMATION_SB": return [new PendingAction("SB", "Valider l’estimation")];
                 case "READY_FOR_PUBLICATION":

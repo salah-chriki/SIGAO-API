@@ -71,7 +71,7 @@ public class FollowUpMeasureTests(ApiFixture fixture)
     [Fact]
     public void A_service_wait_is_counted_in_working_days_from_the_move_into_the_stage()
     {
-        var h = Only(DossierHold.Holders(new DossierHold.Input { Stage = "VALIDATION_SM", StageEnteredAt = new DateTime(2026, 11, 2) }, new DateTime(2026, 11, 10)));
+        var h = Only(DossierHold.Holders(new DossierHold.Input { Stage = "EXAMEN_SM", StageEnteredAt = new DateTime(2026, 11, 2) }, new DateTime(2026, 11, 10)));
         Assert.Equal(("SM", DossierHold.Kinds.Service), (h.Party, h.Kind));
         Assert.Equal((5, 8), DossierHold.Elapsed(h, new DateTime(2026, 11, 10), Calendar));
     }
@@ -140,14 +140,14 @@ public class FollowUpMeasureTests(ApiFixture fixture)
     public void D_awarding_waits_on_the_commission()
     {
         var h = Only(DossierHold.Holders(new DossierHold.Input { Stage = "AWARDING", StageEnteredAt = new DateTime(2026, 11, 1) }, new DateTime(2026, 11, 13)));
-        Assert.Equal((DossierHold.Parties.Commission, DossierHold.Kinds.Outside, "SM"), (h.Party, h.Kind, h.RecordedBy));
+        Assert.Equal((DossierHold.Parties.Commission, DossierHold.Kinds.Service, "SM"), (h.Party, h.Kind, h.RecordedBy));
     }
 
     [Fact]
     public void E_F_a_comment_does_not_restart_the_wait_and_thresholds_judge_it()
     {
         // E: at the SM since 2 Oct; the SB's comment on 6 Nov is not a move, so the wait still starts on 2 Oct
-        var h = Only(DossierHold.Holders(new DossierHold.Input { Stage = "VALIDATION_SM", StageEnteredAt = new DateTime(2026, 10, 2) }, new DateTime(2026, 11, 10)));
+        var h = Only(DossierHold.Holders(new DossierHold.Input { Stage = "EXAMEN_SM", StageEnteredAt = new DateTime(2026, 10, 2) }, new DateTime(2026, 11, 10)));
         var (wd, _) = DossierHold.Elapsed(h, new DateTime(2026, 11, 10), Calendar);
         Assert.Equal(26, wd);
         Assert.Equal(DossierHold.Levels.Critical, DossierHold.Level(h, wd, 7, 14));
@@ -197,7 +197,7 @@ public class FollowUpMeasureTests(ApiFixture fixture)
         var alerts = AlertRules.ForProject(new AlertRules.Input
         {
             Project = Dossier("AWARDING"),
-            FollowUp = new FollowUpDto { Holders = [Hold(DossierHold.Parties.Commission, DossierHold.Kinds.Outside, 15, "critical", "SM")] },
+            FollowUp = new FollowUpDto { Holders = [Hold(DossierHold.Parties.Commission, DossierHold.Kinds.Service, 15, "critical", "SM")] },
         }, new DateTime(2026, 11, 26));
         var alert = Assert.Single(alerts, a => a.Type == AlertRules.Types.ActionPending);
         Assert.Equal(("critical", 15, "ouvrés", "Commission d’appel d’offres"), (alert.Severity, alert.Days, alert.DayUnit, alert.HolderLabel));
@@ -209,9 +209,9 @@ public class FollowUpMeasureTests(ApiFixture fixture)
 
     [Theory]
     [InlineData(null, "ELABORATION", StageTransitionKinds.Creation)]
-    [InlineData("ELABORATION", "VALIDATION_SM", StageTransitionKinds.Forward)]
-    [InlineData("VALIDATION_SM", "ELABORATION", StageTransitionKinds.Return)]
-    [InlineData("VALIDATION_CE", "VALIDATION_SM", StageTransitionKinds.Return)]
+    [InlineData("ELABORATION", "EXAMEN_SM", StageTransitionKinds.Forward)]
+    [InlineData("EXAMEN_SM", "ELABORATION", StageTransitionKinds.Return)]
+    [InlineData("VALIDATION_CE", "EXAMEN_SM", StageTransitionKinds.Return)]
     [InlineData("ELABORATION", "CONTRACTING", StageTransitionKinds.Admin)]
     public void Moves_are_classified_by_the_workflow_matrix(string? from, string to, string kind) =>
         Assert.Equal(kind, StageTransitionRules.KindOf(from, to));
@@ -230,7 +230,7 @@ public class FollowUpMeasureTests(ApiFixture fixture)
         ], DateTime.UtcNow);
 
         Assert.Equal(
-            ["ELABORATION", "VALIDATION_SM", "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING"],
+            ["ELABORATION", "EXAMEN_SM", "ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION", "TENDERING", "AWARDING"],
             moves.Select(m => m.ToStage));
         Assert.All(moves, m => Assert.True(m.Reconstructed));
         var back = Assert.Single(moves, m => m.Kind == StageTransitionKinds.Return);
@@ -246,9 +246,9 @@ public class FollowUpMeasureTests(ApiFixture fixture)
     public void The_rebuild_reads_stage_changed_details()
     {
         var at = new DateTime(2026, 5, 4);
-        var moves = StageTransitionRules.Rebuild("p", at, "VALIDATION_SM",
-            [new("h", "STAGE_CHANGED", "ELABORATION → VALIDATION_SM", at.AddDays(2), at.AddDays(2), "u", "Admin")], DateTime.UtcNow);
-        Assert.Equal(["ELABORATION", "VALIDATION_SM"], moves.Select(m => m.ToStage));
+        var moves = StageTransitionRules.Rebuild("p", at, "EXAMEN_SM",
+            [new("h", "STAGE_CHANGED", "ELABORATION → EXAMEN_SM", at.AddDays(2), at.AddDays(2), "u", "Admin")], DateTime.UtcNow);
+        Assert.Equal(["ELABORATION", "EXAMEN_SM"], moves.Select(m => m.ToStage));
         Assert.Null(moves[^1].Remark);
     }
 
@@ -271,17 +271,17 @@ public class FollowUpMeasureTests(ApiFixture fixture)
             Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         }
 
-        await Move(st, Seed.St, "VALIDATION_SM", ProjectApi.History("DAO_SUBMITTED_SM", "VALIDATION_SM", Seed.St));
+        await Move(st, Seed.St, "EXAMEN_SM", ProjectApi.History("DAO_SUBMITTED_SM", "EXAMEN_SM", Seed.St));
         await Move(sm, Seed.Sm, "ELABORATION", ProjectApi.History("DAO_RETURNED_TO_ST", "ELABORATION", Seed.Sm, details: "Compléter le CPS"),
             p => p["dao"]!["revisions"]!.AsArray().Add(new JsonObject { ["userId"] = Seed.Sm, ["from"] = "SM", ["comment"] = "Compléter le CPS", ["date"] = ApiFactory.Clock.GetUtcNow().UtcDateTime.ToString("o"), ["treated"] = false }));
         // a view that sends no history entry: the move is still recorded
-        await Move(st, Seed.St, "VALIDATION_SM", new JsonArray());
+        await Move(st, Seed.St, "EXAMEN_SM", new JsonArray());
 
         var response = await fixture.Factory.ClientFor(Seed.Admin).GetAsync($"/api/projects/{id}/journey");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var journey = (JsonObject)await Json.Read(response);
         var steps = journey["steps"]!.AsArray();
-        Assert.Equal(["ELABORATION", "VALIDATION_SM", "ELABORATION", "VALIDATION_SM"], steps.Select(s => s!["toStage"]!.GetValue<string>()));
+        Assert.Equal(["ELABORATION", "EXAMEN_SM", "ELABORATION", "EXAMEN_SM"], steps.Select(s => s!["toStage"]!.GetValue<string>()));
         Assert.Equal(["creation", "forward", "return", "forward"], steps.Select(s => s!["kind"]!.GetValue<string>()));
         Assert.Equal(["ST", "ST", "SM", "ST"], steps.Select(s => s!["actorRole"]!.GetValue<string>()));
         Assert.Equal("Compléter le CPS", steps[2]!["remark"]!.GetValue<string>());
@@ -318,7 +318,7 @@ public class FollowUpMeasureTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, (await fixture.Factory.ClientFor(Seed.Admin).PostAsync("/api/work-calendar/holidays", Json.Body(holiday))).StatusCode);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await fixture.Factory.ClientFor(Seed.Admin)
-            .PutAsync("/api/work-calendar/thresholds/VALIDATION_SM", Json.Body(new { warningDays = 10, criticalDays = 5 }))).StatusCode);
+            .PutAsync("/api/work-calendar/thresholds/EXAMEN_SM", Json.Body(new { warningDays = 10, criticalDays = 5 }))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await fixture.Factory.ClientFor(Seed.Admin)
             .PutAsync("/api/work-calendar/thresholds/AWARDING", Json.Body(new { warningDays = 10, criticalDays = 20 }))).StatusCode);
 

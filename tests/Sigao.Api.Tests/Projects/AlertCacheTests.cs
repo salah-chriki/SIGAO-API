@@ -36,7 +36,7 @@ public class AlertCacheTests(ApiFixture fixture)
         Assert.Equal(GeneratedAt(first), GeneratedAt(again));
 
         // a write (here: the dossier goes to the SM, whom nobody can play in direction B) is seen at once
-        await ProjectApi.Patch(Api.ClientFor(Seed.Admin), id, p => p["dao"]!["stage"] = "VALIDATION_SM");
+        await ProjectApi.Patch(Api.ClientFor(Seed.Admin), id, p => p["dao"]!["stage"] = "EXAMEN_SM");
         var after = await Alerts(Seed.Admin);
         Assert.NotEqual(GeneratedAt(first), GeneratedAt(after));
         Assert.Contains(after["alerts"]!.AsArray(), a =>

@@ -60,7 +60,7 @@ namespace sigao.api.Services
                     if (before != null && before.Actions.Any(a => a.Role == action.Role && a.Action == action.Action)) continue;
                     var note = string.IsNullOrEmpty(action.Note) ? "" : $" ({action.Note})";
                     // the CE sent it back: the SM's step is the same as on a first submission, say why it is back
-                    var what = before?.Stage == "VALIDATION_CE" && after.Stage == "VALIDATION_SM"
+                    var what = before?.Stage == "VALIDATION_CE" && after.Stage == "EXAMEN_SM"
                         ? NotificationTurns.CeRemarksStep
                         : action.Action;
                     messages.Add((action.Role, $"{NotificationTurns.Prefix} : {what}{note} — « {title} »."));

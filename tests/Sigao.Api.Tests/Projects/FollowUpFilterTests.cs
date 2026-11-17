@@ -24,7 +24,7 @@ public class FollowUpFilterTests(ApiFixture fixture)
 
     [Theory]
     [InlineData("ELABORATION", "ST")]
-    [InlineData("VALIDATION_SM", "SM")]
+    [InlineData("EXAMEN_SM", "SM")]
     [InlineData("VALIDATION_CE", "CE")]
     [InlineData("VALIDATION_ESTIMATION_SB", "SB")]
     [InlineData("READY_FOR_PUBLICATION", "SM")]
@@ -64,7 +64,7 @@ public class FollowUpFilterTests(ApiFixture fixture)
         Assert.True(DaoFollowUp.AcceptsStage("PHASE_PASSATION", "CONTRACTING"));
         Assert.False(DaoFollowUp.AcceptsStage("PHASE_PASSATION", "READY_FOR_PUBLICATION"));
         Assert.Equal(
-            ["ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"],
+            ["ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION"],
             DaoFollowUp.PhaseStages[DaoFollowUp.PhasePreparation]);
         Assert.Equal(["TENDERING", "AWARDING", "CONTRACTING"], DaoFollowUp.PhaseStages[DaoFollowUp.PhasePassation]);
         Assert.False(DaoFollowUp.AcceptsStage("PHASE_UNKNOWN", "ELABORATION"));

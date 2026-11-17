@@ -13,7 +13,7 @@ namespace sigao.api.Utilities
         // The workflow's stage order (SIGAO-3 lib/organization STAGES)
         private static readonly string[] StageOrder =
         [
-            "ELABORATION", "VALIDATION_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION",
+            "ELABORATION", "EXAMEN_SM", "VALIDATION_CE", "VALIDATION_ESTIMATION_SB", "READY_FOR_PUBLICATION",
             "TENDERING", "AWARDING", "CONTRACTING", "EXECUTION", "RECEPTION", "LIQUIDATION", "CLOSED",
         ];
 

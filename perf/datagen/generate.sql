@@ -204,7 +204,7 @@ SELECT ProjectId, MasterId, InitiatorId, DirectionId, DivisionId, CreatedAt, Cre
 
 DROP TABLE IF EXISTS #stage;
 CREATE TABLE #stage (Idx int PRIMARY KEY, Stage nvarchar(40) NOT NULL);
-INSERT #stage VALUES (0,N'ELABORATION'),(1,N'VALIDATION_SM'),(2,N'VALIDATION_CE'),(3,N'VALIDATION_ESTIMATION_SB'),
+INSERT #stage VALUES (0,N'ELABORATION'),(1,N'EXAMEN_SM'),(2,N'VALIDATION_CE'),(3,N'VALIDATION_ESTIMATION_SB'),
                      (4,N'READY_FOR_PUBLICATION'),(5,N'TENDERING'),(6,N'AWARDING'),(7,N'CONTRACTING');
 
 INSERT Daos (Id, Title, Description, Stage, ExpectedLaunchDate, Reference, IsPublished, CommissionTransmission, DaoSigned,
@@ -353,7 +353,7 @@ CREATE TABLE #act (StageIdx int, Seq int, Action nvarchar(200), Stage nvarchar(4
 INSERT #act VALUES
  (0,1,N'DAO_CREATED',                  N'ELABORATION',              N'ST', NULL,   NULL),
  (0,2,N'DAO_DRAFT_SAVED',              N'ELABORATION',              N'ST', NULL,   NULL),
- (1,1,N'DAO_SUBMITTED_SM',             N'VALIDATION_SM',            N'ST', N'SM',  N'vous a été soumis pour validation.'),
+ (1,1,N'DAO_SUBMITTED_SM',             N'EXAMEN_SM',            N'ST', N'SM',  N'vous a été soumis pour validation.'),
  (2,1,N'DAO_SENT_TO_CE',               N'VALIDATION_CE',            N'SM', N'CE',  N'a été transmis au CE pour validation.'),
  (3,1,N'DAO_VALIDATED_CE',             N'VALIDATION_ESTIMATION_SB', N'CE', N'SB',  N'a été validé par le CE. Estimation à valider.'),
  (4,1,N'DAO_ESTIMATION_VALIDATED_SB',  N'READY_FOR_PUBLICATION',    N'SB', N'SM',  N'a reçu la validation de l''estimation par le SB.'),
@@ -407,7 +407,7 @@ INSERT #h
 SELECT LOWER(CONVERT(nvarchar(36), CAST(HASHBYTES('MD5', CONCAT(@seed,'|histrev|',rv.RevId)) AS uniqueidentifier))),
        rv.ProjectId, rv.k, NULL,
        CASE WHEN rv.FromRole = N'SM' THEN N'DAO_RETURNED_TO_ST' ELSE N'DAO_REVISION_REQUEST_CE' END,
-       CASE WHEN rv.FromRole = N'SM' THEN N'ELABORATION' ELSE N'VALIDATION_SM' END,
+       CASE WHEN rv.FromRole = N'SM' THEN N'ELABORATION' ELSE N'EXAMEN_SM' END,
        act.UserId, nt.UserId, N'a été retourné pour corrections.', CONCAT(N'Votre DAO "', p.Title, N'" '), rv.Comment, rv.RevDate
 FROM #rv rv
 JOIN #p p ON p.ProjectId = rv.ProjectId

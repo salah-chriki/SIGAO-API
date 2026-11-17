@@ -65,8 +65,8 @@ public class DossierWriteIntegrityTests(ApiFixture fixture)
     {
         var st = Api.ClientFor(Seed.St);
         var id = await ProjectApi.Create(st, "Double clic sur Soumettre");
-        var submit = await Body(st, id, p => p["dao"]!["stage"] = "VALIDATION_SM",
-            ProjectApi.History("DAO_SUBMITTED_TO_SM", "VALIDATION_SM", Seed.St));
+        var submit = await Body(st, id, p => p["dao"]!["stage"] = "EXAMEN_SM",
+            ProjectApi.History("DAO_SUBMITTED_TO_SM", "EXAMEN_SM", Seed.St));
         var json = submit.ToJsonString();
 
         var once = await st.PatchAsync($"/api/projects/{id}", Json.Body(JsonNode.Parse(json)!));
@@ -135,8 +135,8 @@ public class DossierWriteIntegrityTests(ApiFixture fixture)
         // the entry names a market that does not exist: the database refuses it (foreign key). Before the fix the
         // refusal was logged and swallowed, and the stage changed without any trace in the history.
         var response = await st.PatchAsync($"/api/projects/{id}", Json.Body(await Body(st, id,
-            p => p["dao"]!["stage"] = "VALIDATION_SM",
-            ProjectApi.History("DAO_SUBMITTED_TO_SM", "VALIDATION_SM", Seed.St, marketId: "no-such-market"))));
+            p => p["dao"]!["stage"] = "EXAMEN_SM",
+            ProjectApi.History("DAO_SUBMITTED_TO_SM", "EXAMEN_SM", Seed.St, marketId: "no-such-market"))));
 
         Assert.False(response.IsSuccessStatusCode);
         Assert.Equal("ELABORATION", (await ProjectApi.Full(st, id))["dao"]!["stage"]!.GetValue<string>());

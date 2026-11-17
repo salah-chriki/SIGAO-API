@@ -12,8 +12,8 @@ namespace sigao.api.Utilities
         /// <summary>The returns for correction of the workflow matrix (WorkflowWriteGuard.Transitions): they carry a remark.</summary>
         public static readonly HashSet<(string From, string To)> Returns =
         [
-            ("VALIDATION_SM", "ELABORATION"),
-            ("VALIDATION_CE", "VALIDATION_SM"),
+            ("EXAMEN_SM", "ELABORATION"),
+            ("VALIDATION_CE", "EXAMEN_SM"),
         ];
 
         /// <summary>
@@ -26,10 +26,10 @@ namespace sigao.api.Utilities
             ("DAO_ESTIMATION_REJECTED_SB", "READY_FOR_PUBLICATION"),
             ("DAO_TRANSMITTED_COMMISSION", "TENDERING"),
             ("BIDDING_CLOSED_OPENING_PLIS", "AWARDING"),
-            ("DAO_REVISION_REQUEST_CE", "VALIDATION_SM"),
+            ("DAO_REVISION_REQUEST_CE", "EXAMEN_SM"),
             ("PASS_TO_CONTRACTING", "CONTRACTING"),
             ("DAO_RETURNED_TO_ST", "ELABORATION"),
-            ("DAO_SUBMITTED_SM", "VALIDATION_SM"),
+            ("DAO_SUBMITTED_SM", "EXAMEN_SM"),
             ("DAO_VALIDATED_CE", "VALIDATION_ESTIMATION_SB"),
             ("DAO_SENT_TO_CE", "VALIDATION_CE"),
             ("DAO_CREATED", "ELABORATION"),

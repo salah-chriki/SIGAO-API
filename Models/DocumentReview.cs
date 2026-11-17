@@ -18,7 +18,7 @@ namespace sigao.api.Models
         /// <summary>The version decided on (Document.FileVersion at the time).</summary>
         public int VersionNumber { get; set; }
 
-        /// <summary>The review stage the decision belongs to (VALIDATION_SM, VALIDATION_CE, VALIDATION_ESTIMATION_SB).</summary>
+        /// <summary>The review stage the decision belongs to (EXAMEN_SM, VALIDATION_CE, VALIDATION_ESTIMATION_SB).</summary>
         [Required, MaxLength(64)] public string Stage { get; set; } = string.Empty;
 
         /// <summary>One of <see cref="ReviewDecisions"/>.</summary>
