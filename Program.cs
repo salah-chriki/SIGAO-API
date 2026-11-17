@@ -259,8 +259,11 @@ builder.Services.AddMemoryCache();
 builder.Services.AddResponseCompression(options =>
 {
     options.EnableForHttps = true;
-    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+    // gzip first: browsers accept both with the same weight, and the first provider wins a tie. At "Fastest", .NET's
+    // Brotli made these JSON lists about twice the size of gzip's (perf round 5: 72 KB vs 33 KB for the SM's
+    // dashboard list), for the same CPU. Brotli still serves a client that prefers it.
     options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
 });
 builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(o =>
     o.Level = System.IO.Compression.CompressionLevel.Fastest);

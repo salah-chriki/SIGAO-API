@@ -18,6 +18,14 @@ namespace sigao.api.Data
         private static sigao.api.Interfaces.IFileStorageService Storage(IServiceScope scope) =>
             scope.ServiceProvider.GetRequiredService<sigao.api.Interfaces.IFileStorageService>();
 
+        /// <summary>
+        /// Migrations an older release applied that this build no longer has, on purpose. 20260223104114_AddOsDatesToContract
+        /// never had a Designer file, so EF never ran it from this code: AddUserPermissions adds the same two columns.
+        /// A database migrated by the release that still had it records it, and was refused as "migrated by a newer
+        /// release".
+        /// </summary>
+        public static readonly string[] RetiredMigrations = ["20260223104114_AddOsDatesToContract"];
+
         public static async Task<int> RunAsync(IServiceProvider services, bool dryRun)
         {
             using var scope = services.CreateScope();
@@ -38,7 +46,7 @@ namespace sigao.api.Data
                 logger.LogInformation("Database has {AppliedCount} migration(s) applied, {PendingCount} pending: {Pending}",
                     applied.Count, pending.Count, pending);
 
-                var unknown = applied.Except(db.Database.GetMigrations()).ToList();
+                var unknown = applied.Except(db.Database.GetMigrations()).Except(RetiredMigrations).ToList();
                 if (unknown.Count > 0)
                 {
                     logger.LogError("Migration aborted: the database has migrations this build does not know ({Unknown}). "

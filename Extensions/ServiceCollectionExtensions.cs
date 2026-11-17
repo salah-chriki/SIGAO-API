@@ -32,6 +32,8 @@ namespace sigao.api.Extensions
             // the tests pin it (ApiFactory) so working-day dates in snapshots do not move with the calendar
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton<AlertCache>(); // perf/round-4: shared by every request, dropped on any write
+            services.AddSingleton<FollowUpCache>(); // perf round 5: each dossier's follow-up, dropped on any write
+            services.AddSingleton<ReadCache>(); // perf round 5: the summary rows of a scope, dropped on any write
             services.AddScoped<IDocumentManagementService, DocumentManagementService>();
             services.AddScoped<IDocumentSearchService, DocumentSearchService>();
             services.AddScoped<IBulkOperationService, BulkOperationService>();

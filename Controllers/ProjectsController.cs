@@ -102,7 +102,7 @@ namespace sigao.api.Controllers
         }
 
         [HttpGet("kpis")]
-        public async Task<IActionResult> GetProjectsForKpis()
+        public async Task<IActionResult> GetProjectsForKpis([FromServices] ReadCache cache)
         {
             try
             {
@@ -110,17 +110,12 @@ namespace sigao.api.Controllers
                 var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
                 var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-                IEnumerable<ProjectKpiDto> projectsForKpis;
-                if (currentUserRole == "Admin")
-                {
-                    projectsForKpis = await _projectService.GetProjectsForKpis();
-                }
-                else
-                {
-                    projectsForKpis = await _projectService.GetProjectsForKpis(currentUserId ?? "");
-                }
+                // kept until the next write (Services/ReadCache)
+                var scope = currentUserRole == "Admin" ? null : currentUserId ?? "";
+                var projectsForKpis = await cache.GetOrLoadAsync($"kpis|{scope ?? "*"}", async () =>
+                    (await (scope == null ? _projectService.GetProjectsForKpis() : _projectService.GetProjectsForKpis(scope))).ToList());
 
-                _logger.LogDebug("Retrieved {ProjectCount} projects for KPIs", projectsForKpis.Count());
+                _logger.LogDebug("Retrieved {ProjectCount} projects for KPIs", projectsForKpis.Count);
                 return Ok(projectsForKpis);
             }
             catch (Exception ex)
@@ -292,10 +287,15 @@ namespace sigao.api.Controllers
         // a Consultant sees the dossiers their access rows cover, as in the DAO list.
         [HttpGet("bottlenecks")]
         [RequireRole("Admin", "Consultant", "FunctionalAdmin")]
-        public async Task<IActionResult> GetBottlenecks([FromServices] IBottleneckService bottlenecks,
-            [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? directionId) =>
-            Ok(await bottlenecks.GetAsync(
-                User.FindFirst(ClaimTypes.Role)?.Value == "FunctionalAdmin" ? null : ScopeUserId(), from, to, directionId));
+        public async Task<IActionResult> GetBottlenecks([FromServices] IBottleneckService bottlenecks, [FromServices] ReadCache cache,
+            [FromServices] TimeProvider clock, [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? directionId)
+        {
+            var scope = User.FindFirst(ClaimTypes.Role)?.Value == "FunctionalAdmin" ? null : ScopeUserId();
+            // kept until the next write (Services/ReadCache): 1 s to compute for an Admin of 5,000 dossiers; the day is in
+            // the key, as the default period and the current waits end today
+            var key = $"bottlenecks|{scope ?? "*"}|{from:o}|{to:o}|{directionId}|{AlertRules.Today(clock.GetUtcNow().UtcDateTime):yyyyMMdd}";
+            return Ok(await cache.GetOrLoadAsync(key, () => bottlenecks.GetAsync(scope, from, to, directionId)));
+        }
 
         [HttpGet("summary")]
         public async Task<IActionResult> GetProjectsSummary([FromQuery] ProjectSummaryQuery query)
@@ -380,8 +380,12 @@ namespace sigao.api.Controllers
         // (perf/adr/0002 step 4): replaces the full project list on those dashboards
         // /reports/delais: every project in the caller's scope, with only what the milestone delay report reads
         [HttpGet("delay-report")]
-        public async Task<IActionResult> GetDelayReport() =>
-            Ok(await _projectService.GetDelayReportRowsAsync(ScopeUserId()));
+        public async Task<IActionResult> GetDelayReport([FromServices] ReadCache cache)
+        {
+            var scope = ScopeUserId();
+            // kept until the next write (Services/ReadCache): every dossier of the scope with its milestones
+            return Ok(await cache.GetOrLoadAsync($"delay-report|{scope ?? "*"}", () => _projectService.GetDelayReportRowsAsync(scope)));
+        }
 
         [HttpGet("dashboard-projects")]
         public async Task<IActionResult> GetDashboardProjects()

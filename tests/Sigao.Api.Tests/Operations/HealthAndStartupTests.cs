@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -70,6 +71,30 @@ public class HealthAndStartupTests(ApiFixture fixture)
         using var absent = new ApiFactory("_ABSENT_MIGRATE");
         Assert.Equal(1, await DatabaseMigrator.RunAsync(absent.Services, dryRun: false));
         Assert.False(absent.WithDb(db => db.Database.CanConnect()));
+    }
+
+    [Fact]
+    public async Task The_migration_step_accepts_the_retired_migration_and_refuses_an_unknown_one()
+    {
+        void History(string sql, string id) =>
+            fixture.Factory.WithDb(db => db.Database.ExecuteSqlRaw(sql, id));
+        const string add = "INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion) VALUES ({0}, '9.0.0')";
+        const string remove = "DELETE FROM __EFMigrationsHistory WHERE MigrationId = {0}";
+        var retired = DatabaseMigrator.RetiredMigrations[0];
+        try
+        {
+            // a database migrated by the release that still had AddOsDatesToContract
+            History(add, retired);
+            Assert.Equal(0, await DatabaseMigrator.RunAsync(fixture.Factory.Services, dryRun: true));
+            // one that a newer release migrated is still refused
+            History(add, "29990101000000_FromTheFuture");
+            Assert.Equal(1, await DatabaseMigrator.RunAsync(fixture.Factory.Services, dryRun: true));
+        }
+        finally
+        {
+            History(remove, retired);
+            History(remove, "29990101000000_FromTheFuture");
+        }
     }
 
     private sealed class Env(string name) : IHostEnvironment

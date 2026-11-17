@@ -161,6 +161,25 @@ public class PagedListTests(ApiFixture fixture)
     }
 
     [Theory]
+    [InlineData(Seed.Admin)]
+    [InlineData(Seed.St)]
+    [InlineData(Seed.NoAccess)]
+    public async Task ProjectMasters_options_are_the_same_projects_with_only_what_a_picker_reads(string viewer)
+    {
+        var all = await All(viewer, "/api/projectMasters");
+        var options = await All(viewer, "/api/projectMasters/options");
+
+        Assert.Equal(Ids(all), Ids(options));
+        foreach (var (pm, option) in all.Zip(options))
+        {
+            Assert.Equal(["directionId", "divisionId", "expectedLaunchDate", "id", "nature", "passationMode", "priority", "title"],
+                option!.AsObject().Select(kv => kv.Key).Order().ToArray());
+            foreach (var key in new[] { "title", "directionId", "divisionId", "priority", "nature", "passationMode", "expectedLaunchDate" })
+                Assert.Equal(pm![key]?.ToJsonString(), option[key]?.ToJsonString());
+        }
+    }
+
+    [Theory]
     [InlineData("search=froid")]
     [InlineData("search=FROID")]
     [InlineData("search=PM-2026-02")]

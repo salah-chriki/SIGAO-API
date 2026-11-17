@@ -29,7 +29,7 @@ namespace sigao.api.Services
     /// /daos list, the alert centre and the dossier page so they never disagree.
     /// </summary>
     public class DossierHoldService(AppDbContext context, IWorkCalendarService calendar, sigao.api.Interfaces.IProjectRepository projects,
-        TimeProvider? clock = null) : IDossierHoldService
+        TimeProvider? clock = null, FollowUpCache? cache = null) : IDossierHoldService
     {
         // SQL Server caps a query at 2,100 parameters
         private const int Chunk = 500;
@@ -41,7 +41,44 @@ namespace sigao.api.Services
         // RecordedAt and are in date order.
         private sealed record Move(string ProjectId, string? FromStage, string ToStage, DateTime At, DateTime RecordedAt, bool Reconstructed, string? Remark);
 
+        // The cached follow-ups (FollowUpCache), the others computed and kept
         public async Task<Dictionary<string, FollowUpDto>> ComputeAsync(IReadOnlyList<HoldSubject> subjects)
+        {
+            if (cache is not { Enabled: true } || subjects.Count == 0) return await ComputeUncachedAsync(subjects);
+            var generation = cache.Generation;
+            var today = Today();
+            var result = new Dictionary<string, FollowUpDto>();
+            var missing = new List<(HoldSubject Subject, string Key)>();
+            foreach (var subject in subjects)
+            {
+                var key = FollowUpCache.Key(subject, today);
+                if (cache.TryGet(key, generation, out var cached))
+                {
+                    if (cached != null)
+                    {
+                        result[subject.ProjectId] = cached;
+                    }
+                }
+                else
+                {
+                    missing.Add((subject, key));
+                }
+            }
+            if (missing.Count == 0) return result;
+            var computed = await ComputeUncachedAsync([.. missing.Select(m => m.Subject)]);
+            foreach (var (subject, key) in missing)
+            {
+                var value = computed.GetValueOrDefault(subject.ProjectId);
+                cache.Set(key, generation, value);
+                if (value != null)
+                {
+                    result[subject.ProjectId] = value;
+                }
+            }
+            return result;
+        }
+
+        private async Task<Dictionary<string, FollowUpDto>> ComputeUncachedAsync(IReadOnlyList<HoldSubject> subjects)
         {
             var result = new Dictionary<string, FollowUpDto>();
             if (subjects.Count == 0) return result;

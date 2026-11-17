@@ -133,6 +133,37 @@ public class ProjectServiceTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Pending_actions_leave_out_what_gives_no_task_at_contracting()
+    {
+        var admin = fixture.Factory.ClientFor(Seed.Admin);
+        // the inbox's contracting tasks come only from markets still in contracting (web task-inbox.ts)
+        async Task<string> WithMarkets(string name, params string[] stages)
+        {
+            var id = await InDirectionC(name, change: p => p["dao"]!["stage"] = "CONTRACTING", direction: Seed.DirectionB, division: Seed.DivisionB);
+            await ProjectApi.Patch(admin, id, p =>
+            {
+                var lot = p["dao"]!["lots"]!.AsArray()[0]!["id"]!.DeepClone();
+                p["markets"] = new JsonArray(stages.Select((stage, i) => (JsonNode)new JsonObject
+                {
+                    ["id"] = "",
+                    ["reference"] = $"M-{name.Replace(" ", "")}{i}/2026",
+                    ["stage"] = stage,
+                    ["lots"] = new JsonArray(new JsonObject { ["id"] = i == 0 ? lot : lot.DeepClone() }),
+                    ["contract"] = new JsonObject { ["content"] = "", ["signedByST"] = true },
+                }).ToArray());
+            });
+            return id;
+        }
+        var allExecuting = await WithMarkets("Pending all executing", "EXECUTION");
+        var mixed = await WithMarkets("Pending mixed", "EXECUTION", "CONTRACTING");
+
+        var rows = (await Json.Read(await admin.GetAsync("/api/projects/pending-action-projects"))).AsArray();
+        Assert.DoesNotContain(rows, r => r!["id"]!.GetValue<string>() == allExecuting);
+        var kept = Assert.Single(rows, r => r!["id"]!.GetValue<string>() == mixed)!;
+        Assert.Equal(["CONTRACTING"], kept["markets"]!.AsArray().Select(m => m!["stage"]!.GetValue<string>()).ToArray());
+    }
+
+    [Fact]
     public async Task Process_overview()
     {
         var st = fixture.Factory.ClientFor(Seed.St);

@@ -44,6 +44,28 @@ namespace sigao.api.Controllers
             return Ok(projectMasterDtos);
         }
 
+        // The same projects as GetAll, with only what a project picker reads (ProjectMasterOptionDto)
+        [HttpGet("options")]
+        public async Task<IActionResult> GetOptions()
+        {
+            var currentUserRole = User.FindFirst(ClaimTypes.Role)?.Value;
+            var currentUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var all = currentUserRole == "Admin"
+                ? await _projectMasterService.GetAllAsync()
+                : await _projectMasterService.GetAllAsync(currentUserId ?? "");
+            return Ok(all.Select(pm => new ProjectMasterOptionDto
+            {
+                Id = pm.Id,
+                Title = pm.Title,
+                DirectionId = pm.DirectionId,
+                DivisionId = pm.DivisionId,
+                Priority = pm.Priority,
+                ExpectedLaunchDate = pm.ExpectedLaunchDate,
+                Nature = pm.Nature,
+                PassationMode = pm.PassationMode,
+            }));
+        }
+
         // One filtered page of the list GetAll serves: the same scope for the same viewer, { items, total }
         [HttpGet("page")]
         public async Task<IActionResult> GetPage([FromQuery] ProjectMasterPageQuery query)

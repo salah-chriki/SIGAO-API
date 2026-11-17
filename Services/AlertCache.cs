@@ -37,6 +37,9 @@ namespace sigao.api.Services
         /// <summary>Something may have changed a dossier, a document, a reading or an account: every entry is stale.</summary>
         public void Invalidate() => Interlocked.Increment(ref _generation);
 
+        /// <summary>Changes with every write: FollowUpCache's entries are valid for one generation too.</summary>
+        public long Generation => Interlocked.Read(ref _generation);
+
         public async Task<AlertsResponse> GetOrComputeAsync(string key, Func<Task<AlertsResponse>> compute)
         {
             if (!Enabled) return await compute();

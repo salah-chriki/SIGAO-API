@@ -10,8 +10,11 @@ namespace sigao.api.Repositories
 {
     public class ProjectRepository : Repository<Project>, IProjectRepository
     {
-        public ProjectRepository(AppDbContext context) : base(context)
+        private readonly sigao.api.Services.ReadCache? _readCache;
+
+        public ProjectRepository(AppDbContext context, sigao.api.Services.ReadCache? readCache = null) : base(context)
         {
+            _readCache = readCache;
         }
 
         public override async Task<IEnumerable<Project>> GetAllAsync()
@@ -322,7 +325,13 @@ namespace sigao.api.Repositories
 
         // The /projects/summary columns for all projects (userId null) or those the user can access, newest
         // first. Reads ~20 columns and the lot budgets instead of the whole project graph (perf/fixes/LOG.md, L2).
-        public async Task<List<ProjectSummaryRow>> GetSummaryRowsAsync(string? userId)
+        // Kept per scope until the next write (Services/ReadCache); each caller gets its own list of the shared rows
+        public async Task<List<ProjectSummaryRow>> GetSummaryRowsAsync(string? userId) =>
+            _readCache == null
+                ? await LoadSummaryRowsAsync(userId)
+                : [.. await _readCache.GetOrLoadAsync($"summary-rows|{userId ?? "*"}", () => LoadSummaryRowsAsync(userId))];
+
+        private async Task<List<ProjectSummaryRow>> LoadSummaryRowsAsync(string? userId)
         {
             var query = _dbSet.AsQueryable();
             if (userId != null)

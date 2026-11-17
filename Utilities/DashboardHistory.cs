@@ -3,7 +3,8 @@ using sigao.api.DTOs;
 namespace sigao.api.Utilities
 {
     /// <summary>
-    /// The history events of a dossier that the views fed by GET /api/projects/dashboard-projects read, out of the
+    /// The history events of a dossier that the views fed by GET /api/projects/dashboard-projects (and the supervision
+    /// inbox's GET /api/projects/pending-action-projects, which runs the same inbox rules) read, out of the
     /// whole history (perf round 5: SB 4.9 MB, SM 3.2 MB, Admin 33 MB, almost all history). Those views and what they
     /// read, in the web app:
     /// <list type="bullet">

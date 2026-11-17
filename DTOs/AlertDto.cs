@@ -52,5 +52,8 @@ namespace sigao.api.DTOs
     {
         public DateTime GeneratedAt { get; set; }
         public List<AlertDto> Alerts { get; set; } = [];
+        // The alerts shown to people (severity other than "info"), all of them even when Alerts is cut to ?top=N
+        public int? Total { get; set; }
+        public int? CriticalCount { get; set; }
     }
 }

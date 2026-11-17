@@ -322,4 +322,27 @@ public class AlertTests(ApiFixture fixture)
         Assert.Empty(await Get(fixture.Factory.ClientFor(Seed.Sor)));
         Assert.Empty(await Get(fixture.Factory.ClientFor(Seed.NoAccess)));
     }
+
+    [Fact]
+    public async Task Top_returns_the_most_urgent_alerts_and_the_count_of_all()
+    {
+        var admin = fixture.Factory.ClientFor(Seed.Admin);
+        await ProjectApi.Create(admin, "Alertes top 1", initiator: Seed.OtherSt, direction: Seed.DirectionB, division: Seed.DivisionB);
+        await ProjectApi.Create(admin, "Alertes top 2", initiator: Seed.OtherSt, direction: Seed.DirectionB, division: Seed.DivisionB);
+
+        var full = await Json.Read(await admin.GetAsync("/api/alerts"));
+        var visible = full["alerts"]!.AsArray().Where(a => a!["severity"]!.GetValue<string>() != "info").ToList();
+        Assert.True(visible.Count >= 2);
+        Assert.Equal(visible.Count, full["total"]!.GetValue<int>());
+        Assert.Equal(visible.Count(a => a!["severity"]!.GetValue<string>() == "critical"), full["criticalCount"]!.GetValue<int>());
+
+        // the header's form: the first alerts in the same order, the totals of the whole list
+        var top = await Json.Read(await admin.GetAsync("/api/alerts?top=1"));
+        Assert.Equal(visible[0]!["id"]!.GetValue<string>(), Assert.Single(top["alerts"]!.AsArray())!["id"]!.GetValue<string>());
+        Assert.Equal(visible.Count, top["total"]!.GetValue<int>());
+        Assert.Equal(full["criticalCount"]!.GetValue<int>(), top["criticalCount"]!.GetValue<int>());
+
+        // the cached list is not cut by an earlier ?top= request
+        Assert.Equal(full["alerts"]!.AsArray().Count, (await Json.Read(await admin.GetAsync("/api/alerts")))["alerts"]!.AsArray().Count);
+    }
 }

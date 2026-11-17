@@ -36,6 +36,17 @@ public class CompressionTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task A_browser_accepting_both_gets_gzip_which_is_smaller_at_the_fastest_level()
+    {
+        var client = fixture.Factory.ClientFor(Seed.Admin);
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/projects/dashboard-projects");
+        foreach (var encoding in new[] { "gzip", "deflate", "br", "zstd" }) // Chrome's header
+            request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue(encoding));
+        var response = await client.SendAsync(request);
+        Assert.Equal("gzip", Assert.Single(response.Content.Headers.ContentEncoding));
+    }
+
+    [Fact]
     public async Task Auth_responses_are_never_compressed()
     {
         var client = fixture.Factory.ClientFor(Seed.Admin);

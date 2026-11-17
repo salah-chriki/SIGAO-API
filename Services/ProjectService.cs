@@ -24,6 +24,7 @@ namespace sigao.api.Services
         private readonly IWorkflowNotifier? _notifier;
         private readonly IDossierHoldService? _holds;
         private readonly TimeProvider _clock;
+        private readonly ReadCache? _readCache;
 
         public ProjectService(
             IProjectRepository repository,
@@ -37,9 +38,11 @@ namespace sigao.api.Services
             IDossierService? dossier = null,
             IWorkflowNotifier? notifier = null,
             IDossierHoldService? holds = null,
-            TimeProvider? clock = null
+            TimeProvider? clock = null,
+            ReadCache? readCache = null
         )
         {
+            _readCache = readCache;
             _clock = clock ?? TimeProvider.System;
             _repository = repository;
             _propertiesService = propertiesService;
@@ -598,7 +601,13 @@ namespace sigao.api.Services
                 Dictionary<string, DateTime>? waitStart = null;
                 if (sort.Key == "attente")
                 {
-                    waitStart = await _repository.GetLastActivityAsync(matching.Select(r => r.Id).ToList());
+                    // the latest activity of every dossier of the scope, kept until the next write (Services/ReadCache):
+                    // read for every matching row on each page change, 0.4 s for an Admin of 5,000 dossiers
+                    waitStart = _readCache == null
+                        ? await _repository.GetLastActivityAsync(matching.Select(r => r.Id).ToList())
+                        : new Dictionary<string, DateTime>(await _readCache.GetOrLoadAsync(
+                            $"last-activity|{(string.IsNullOrWhiteSpace(userId) ? "*" : userId)}",
+                            () => _repository.GetLastActivityAsync(rows.Select(r => r.Id).ToList())));
                     foreach (var (id, followUp) in await FollowUpOfRowsAsync(matching))
                     {
                         if (followUp.Holders.Count > 0) waitStart[id] = followUp.Holders.Min(h => h.Since);
@@ -708,11 +717,23 @@ namespace sigao.api.Services
         // Input of the Admin dashboard's pending-actions widget (perf/adr/0002 step 2)
         public async Task<List<PendingActionProjectDto>> GetPendingActionProjectsAsync(string? userId)
         {
-            var projects = await _repository.GetPendingActionProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+            var all = await _repository.GetPendingActionProjectsAsync(string.IsNullOrWhiteSpace(userId) ? null : userId);
+            // At CONTRACTING the inbox's tasks come only from the markets still in contracting (web task-inbox.ts
+            // contractingMarkets): a dossier whose markets all went on to execution has none. Left out before the
+            // follow-up is computed: two thirds of the list on the perf data (2,999 of 4,561 dossiers).
+            var projects = all.Where(p => p.Stage != "CONTRACTING" || p.Markets.Any(m => m.Stage == "CONTRACTING")).ToList();
             var followUps = await FollowUpOfAsync(projects.Select(p =>
                 new HoldSubject(p.Id, p.Stage, p.Dao.EstimatedBudget, p.Dao.Revisions.Count > 0, p.Markets)));
             foreach (var project in projects)
+            {
                 project.FollowUp = followUps.GetValueOrDefault(project.Id);
+                // The supervision inbox runs the same rules as the role inboxes: the events they read
+                // (DashboardHistory.Keep), whether the DAO came back with remarks, and the markets in contracting.
+                // The whole list was 11 MB for an Admin of 4,500 pending dossiers.
+                project.History = DashboardHistory.Keep(project.History);
+                if (project.Dao.Revisions.Count > 1) project.Dao.Revisions = project.Dao.Revisions.Take(1).ToList();
+                project.Markets = project.Markets.Where(m => m.Stage == "CONTRACTING").ToList();
+            }
             return projects;
         }
 
