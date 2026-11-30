@@ -46,7 +46,7 @@ stages:
         steps:
           - task: UseDotNet@2
             inputs:
-              version: '9.x'
+              version: '10.x'
           - script: dotnet build sigao.api.csproj -c Release
             displayName: API build
           - script: python3 -I perf/scripts/check_api_layers.py .
@@ -62,7 +62,7 @@ stages:
         steps:
           - task: UseDotNet@2
             inputs:
-              version: '9.x'
+              version: '10.x'
           - pwsh: sqllocaldb start MSSQLLocalDB
             displayName: Start SQL Server LocalDB
           - pwsh: dotnet restore sigao.api.csproj -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low "-p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904"

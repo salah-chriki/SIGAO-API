@@ -4,15 +4,17 @@ Scope: the whole application, which is three parts that are released together.
 
 | Part | Repository | Runs as | Listens on |
 |---|---|---|---|
-| API | `SIGAO-API` (ASP.NET Core 9) | `sigao.api.dll` | `http://localhost:5010` |
-| Web | `SIGAO-3` (Next.js 15) | `next start` | `http://localhost:3000` |
+| API | `SIGAO-API` (ASP.NET Core 10) | `sigao.api.dll` | `http://localhost:5010` |
+| Web | `SIGAO-3` (Next.js 16) | `next start` | `http://localhost:3000` |
 | Data | SQL Server database + the documents folder | SQL Server service | instance of the server |
 
 Hosting assumed here is the one recorded in `perf/PHASE0.md`: **one Windows server** running the API, the web server
 and SQL Server Express together. Users reach the web server only; the API is called by the web server on loopback.
 
-Nothing in the repositories describes the reverse proxy, the HTTPS certificate, the Windows services or the host
-names used at ONSSA. Section 8 lists what must be set up and checked on that infrastructure before the first release.
+`DEPLOYMENT-WINDOWS-SERVER.md` is the step-by-step installation on that server: IIS as HTTPS reverse proxy, both
+processes as Windows services, and the scripts in `scripts/deploy/` that build a release package, prepare the server,
+deploy, roll back and create the first administrator. Section 8 lists what must still be checked on ONSSA's
+infrastructure before the first release.
 
 ## 1. Configuration
 
@@ -164,8 +166,8 @@ description at the top of each file in `Migrations/` says what it does.
    uses it) and send `X-Forwarded-Proto: https` (the session cookie is marked `Secure` from it). Ports 3000 and 5010
    must not be reachable from the network.
 2. **Services.** Both processes must run as Windows services (or scheduled at start-up) under a dedicated,
-   non-administrator account, restart on failure, and start after SQL Server. The repositories contain no service
-   definition.
+   non-administrator account, restart on failure, and start after SQL Server. `scripts/deploy/Install-SigaoServer.ps1`
+   sets this up (virtual accounts `NT SERVICE\SigaoApi` and `NT SERVICE\SigaoWeb`): check it on the real server.
 3. **Database account.** The connection string should use an account limited to the SIGAO database (`db_datareader`,
    `db_datawriter`); migrations (step 5) need `db_ddladmin` and can run under a separate account.
 4. **Secrets.** `Jwt__SecretKey`, the SQL password if SQL authentication is used and the SMTP password are set on

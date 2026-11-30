@@ -1,6 +1,6 @@
 # SIGAO-API
 
-ASP.NET Core 9 Web API, EF Core 9 on SQL Server, JWT auth (BCrypt passwords), Serilog, Swagger.
+ASP.NET Core 10 Web API (.NET 10 LTS), EF Core 10 on SQL Server, JWT auth (BCrypt passwords), Serilog, Swagger.
 Builds with `AnalysisLevel=latest-recommended` and `EnforceCodeStyleInBuild=true`: analyzer and style warnings from
 `.editorconfig` break the build, so fix them rather than suppress them.
 

@@ -3,7 +3,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Serilog;
 using sigao.api.Data;
 using sigao.api.Data.SeedData;
@@ -20,8 +20,29 @@ Log.Logger = LoggingSetup.CreateBootstrapLogger();
 // The command switches are not configuration: left in, the command-line configuration provider reads the argument
 // that follows a bare switch as its value, so `--migrate --ConnectionStrings:DefaultConnection=...` lost the
 // connection string.
-string[] commandSwitches = ["--migrate", "--dry-run", "--generate-seed-sql"];
-var builder = WebApplication.CreateBuilder(args.Where(a => !commandSwitches.Contains(a)).ToArray());
+string[] commandSwitches = ["--migrate", "--dry-run", "--generate-seed-sql", "--create-admin"];
+var configurationArgs = args.Where(a => !commandSwitches.Contains(a)).ToArray();
+
+// Run as a Windows service (Docs/DEPLOYMENT-WINDOWS-SERVER.md): a service starts in C:\Windows\System32, so the
+// content root and the working folder (relative log and storage paths) are moved to the application's own folder.
+var runsAsWindowsService = Microsoft.Extensions.Hosting.WindowsServices.WindowsServiceHelpers.IsWindowsService();
+if (runsAsWindowsService) Directory.SetCurrentDirectory(AppContext.BaseDirectory);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = configurationArgs,
+    ContentRootPath = runsAsWindowsService ? AppContext.BaseDirectory : null,
+});
+builder.Host.UseWindowsService(service => service.ServiceName = "SigaoApi");
+
+// Server settings kept outside the release folder (connection string, JWT key, SMTP password, absolute paths), in a
+// JSON file only the service account and administrators can read. It overrides appsettings.json and the environment
+// variables; the command line, added again after it, still wins.
+var settingsFile = Environment.GetEnvironmentVariable("SIGAO_SETTINGS_FILE");
+if (!string.IsNullOrWhiteSpace(settingsFile))
+{
+    builder.Configuration.AddJsonFile(settingsFile, optional: false, reloadOnChange: false);
+    builder.Configuration.AddCommandLine(configurationArgs);
+}
 
 // Check for command-line arguments
 if (args.Contains("--generate-seed-sql"))
@@ -297,22 +318,11 @@ builder.Services.AddSwaggerGen(c =>
         }
     );
 
-    c.AddSecurityRequirement(
-        new OpenApiSecurityRequirement
-        {
-            {
-                new OpenApiSecurityScheme
-                {
-                    Reference = new OpenApiReference
-                    {
-                        Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer",
-                    },
-                },
-                Array.Empty<string>()
-            },
-        }
-    );
+    // Microsoft.OpenApi 2 (Swashbuckle 10): a requirement names the scheme through a reference to the document's own
+    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
+    });
 });
 
 var app = builder.Build();
@@ -326,6 +336,15 @@ foreach (var warning in StartupConfiguration.Warnings(app.Configuration, app.Env
 if (args.Contains("--migrate"))
 {
     Environment.ExitCode = await DatabaseMigrator.RunAsync(app.Services, dryRun: args.Contains("--dry-run"));
+    Log.CloseAndFlush();
+    return;
+}
+
+// First administrator of a new database: `sigao.api --create-admin --CreateAdmin:Email=... [--CreateAdmin:FullName=...]`
+// creates the account with a generated password, printed once, to be changed at first sign-in.
+if (args.Contains("--create-admin"))
+{
+    Environment.ExitCode = await AdminAccountBootstrap.RunAsync(app.Services, app.Configuration);
     Log.CloseAndFlush();
     return;
 }
