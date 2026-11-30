@@ -6,7 +6,7 @@
     Release (stops at the first failing step):
       1. unpacks the package into <InstallRoot>\releases\<version>
       2. backs up the database and the documents (Backup-SigaoDatabase.ps1), unless -SkipBackup
-      3. lists the pending migrations (--migrate --dry-run)
+      3. lists the pending migrations (--migrate --dry-run) and stops if document files of the database are missing
       4. stops SigaoWeb then SigaoApi
       5. applies the migrations (--migrate), under the account running this script (it must be allowed to change the
          schema: sysadmin or db_owner on the database)
@@ -25,6 +25,8 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Rollback')] [switch]$Rollback,
     [string]$InstallRoot,
     [Parameter(ParameterSetName = 'Release')] [switch]$SkipBackup,
+    # Migrate even when documents of the database are not in <InstallRoot>\documents (their versions get no SHA-256)
+    [Parameter(ParameterSetName = 'Release')] [switch]$AllowMissingDocuments,
     [int]$BackupRetentionDays = 30
 )
 
@@ -90,6 +92,11 @@ if (Test-Path -LiteralPath $releaseDir) {
 }
 Rename-Item -LiteralPath $staging -NewName (Split-Path -Leaf $releaseDir)
 Write-Host "    release $version in $releaseDir"
+# The web server writes its image cache (next/image) under its build folder; the rest of the release stays read-only.
+$webCache = Join-Path $releaseDir 'web\.next-release\cache'
+New-Item -ItemType Directory -Path $webCache -Force | Out-Null
+& icacls $webCache /grant "NT SERVICE\${WebService}:(OI)(CI)M" /Q | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "icacls failed on $webCache." }
 
 # ---- 2. Backup -----------------------------------------------------------------------------------------------------
 if (-not $SkipBackup) {
@@ -103,6 +110,12 @@ $apiDir = Join-Path $releaseDir 'api'
 Write-Step 'Pending migrations (dry run)'
 if ((Invoke-SigaoApiCommand $config $apiDir @('--migrate', '--dry-run')) -ne 0) {
     throw 'The dry run failed (see above): nothing was stopped or changed.'
+}
+# Documents uploaded before versioning get their SHA-256 during the migration, once and for all: their files must be in
+# place first (an existing database moved to this server: copy the contents of its old uploads\documents folder).
+if ((@(Get-SigaoLastApiOutput) -match 'not found in the document storage') -and -not $AllowMissingDocuments) {
+    throw ("Document files of the database are missing from $InstallRoot\documents (see the warning above): nothing was " +
+        'stopped or changed. Copy them in place and deploy again, or add -AllowMissingDocuments to go on without them.')
 }
 
 # ---- 4. Stop -------------------------------------------------------------------------------------------------------

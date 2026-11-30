@@ -139,6 +139,26 @@ public class DocumentVersionsTests(DossierV2Fixture fixture)
     }
 
     [Fact]
+    public async Task The_backfill_dry_run_counts_the_files_not_in_place_and_writes_nothing()
+    {
+        var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "versions backfill dry run");
+        var present = await Upload(projectId, "Rc", "%PDF-1.4 present"u8.ToArray());
+        var absent = await Upload(projectId, "Cps", "%PDF-1.4 absent"u8.ToArray());
+        // two documents from before versioning, one of whose files was not copied to the new server
+        Api.WithDb(db => db.DocumentVersions.Where(v => v.DocumentId == present || v.DocumentId == absent).ExecuteDelete());
+        var absentUrl = Api.WithDb(db => db.Documents.AsNoTracking().Single(d => d.Id == absent).Url);
+        Api.WithDb(db => db.Documents.Where(d => d.Id == absent).ExecuteUpdate(s => s.SetProperty(d => d.Url, absentUrl + ".missing")));
+
+        using var scope = Api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var storage = scope.ServiceProvider.GetRequiredService<IFileStorageService>();
+        var missing = await DocumentVersionBackfill.CountMissingFilesAsync(db, storage, NullLogger.Instance, versionsTableExists: true);
+
+        Assert.Equal(1, missing);
+        Assert.False(Api.WithDb(dbx => dbx.DocumentVersions.Any(v => v.DocumentId == present || v.DocumentId == absent)));
+    }
+
+    [Fact]
     public async Task The_backfill_gives_older_documents_one_hashed_version_and_runs_once()
     {
         var projectId = await ProjectApi.Create(Api.ClientFor(Seed.St), "versions backfill");

@@ -62,6 +62,11 @@ namespace sigao.api.Data
                     if (pending.Count == 0) await StageTransitionBackfill.RunAsync(db, logger, dryRun);
                     if (pending.Count == 0) await DocumentVersionBackfill.RunAsync(db, Storage(scope), logger, dryRun);
                     if (pending.Count == 0) await DossierArchiveBackfill.RunAsync(db, Archive(scope), logger, dryRun);
+                    if (dryRun)
+                    {
+                        var versionsTableExists = applied.Any(m => m.EndsWith("_DocumentVersionsAndWithdrawal", StringComparison.Ordinal));
+                        await DocumentVersionBackfill.CountMissingFilesAsync(db, Storage(scope), logger, versionsTableExists);
+                    }
                     return 0;
                 }
 

@@ -30,6 +30,15 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Native tools (dotnet, npm, node) write warnings to stderr. Under 'Stop', Windows PowerShell 5.1 turns each stderr line
+# into a terminating error as soon as the output is redirected (CI, a log file, `*>&1`): run them under 'Continue' and
+# judge them by their exit code only.
+function Invoke-Native([scriptblock]$Command) {
+    $saved = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Command } finally { $ErrorActionPreference = $saved }
+}
 $apiRepo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $WebRepo) { $WebRepo = Join-Path (Split-Path -Parent $apiRepo) 'SIGAO-3' }
 $WebRepo = (Resolve-Path $WebRepo).Path
@@ -58,19 +67,33 @@ Write-Host "Release $Version -> $package" -ForegroundColor Green
 
 # ---- API -----------------------------------------------------------------------------------------------------------
 Write-Host '==> Publishing the API' -ForegroundColor Cyan
-& dotnet publish (Join-Path $apiRepo 'sigao.api.csproj') -c Release -r win-x64 --self-contained false `
-    -o (Join-Path $package 'api')
+Invoke-Native { dotnet publish (Join-Path $apiRepo 'sigao.api.csproj') -c Release -r win-x64 --self-contained false `
+    -o (Join-Path $package 'api') }
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 # Development-only and machine-specific files must not travel with the release
 Get-ChildItem (Join-Path $package 'api') -Filter 'appsettings.*.json' | Remove-Item -Force
 foreach ($dir in 'logs', 'uploads') { Remove-Item (Join-Path $package "api\$dir") -Recurse -Force -ErrorAction SilentlyContinue }
+
+# Reference data (directions, divisions) as an upsert script, for the first deployment (Import-SigaoReferenceData.ps1).
+# The generator reads Data\SeedData\*.csv under the working folder and writes seed_data.sql there: run it in a scratch
+# folder so the repository stays clean.
+Write-Host '==> Generating the reference data script' -ForegroundColor Cyan
+$seedWork = Join-Path ([IO.Path]::GetTempPath()) ('sigao-seed-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Path (Join-Path $seedWork 'Data\SeedData') -Force | Out-Null
+Copy-Item (Join-Path $apiRepo 'Data\SeedData\*.csv') (Join-Path $seedWork 'Data\SeedData')
+Push-Location $seedWork
+try {
+    Invoke-Native { & (Join-Path $package 'api\sigao.api.exe') --generate-seed-sql | Out-Null }
+    if ($LASTEXITCODE -ne 0) { throw 'Generating the reference data script failed.' }
+    $seedSql = Join-Path $seedWork 'Data\SeedData\seed_data.sql'
+} finally { Pop-Location }
 
 # ---- Web -----------------------------------------------------------------------------------------------------------
 Write-Host "==> Building the web app (API_URL=$ApiUrl)" -ForegroundColor Cyan
 Push-Location $WebRepo
 try {
     if ($CleanInstall -or -not (Test-Path 'node_modules')) {
-        & npm ci
+        Invoke-Native { npm ci }
         if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' }
     }
     $saved = @{}
@@ -78,7 +101,7 @@ try {
     foreach ($k in $vars.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $vars[$k]) }
     try {
         Remove-Item '.next-release' -Recurse -Force -ErrorAction SilentlyContinue
-        & npm run build
+        Invoke-Native { npm run build }
         if ($LASTEXITCODE -ne 0) { throw 'next build failed.' }
     } finally {
         foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
@@ -103,6 +126,8 @@ $scripts = Join-Path $package 'scripts'
 New-Item -ItemType Directory -Path $scripts -Force | Out-Null
 Copy-Item (Join-Path $PSScriptRoot '*') $scripts -Recurse -Force
 Copy-Item (Join-Path $apiRepo 'scripts\ops\*.ps1') $scripts -Force
+Copy-Item -LiteralPath $seedSql (Join-Path $scripts 'reference-data.sql')
+Remove-Item -LiteralPath $seedWork -Recurse -Force
 Set-Content -LiteralPath (Join-Path $package 'VERSION') -Value $Version -Encoding ASCII
 $global:LASTEXITCODE = 0
 

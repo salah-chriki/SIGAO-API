@@ -92,7 +92,7 @@ function Write-WebServiceXml($Config, [string]$Version) {
 }
 
 # Runs the API executable of a release for a command (--migrate, --create-admin...) under the current account,
-# with the production settings. Returns the exit code.
+# with the production settings. Returns the exit code; the output lines stay available from Get-SigaoLastApiOutput.
 function Invoke-SigaoApiCommand($Config, [string]$ApiDir, [string[]]$Arguments) {
     $exe = Join-Path $ApiDir 'sigao.api.exe'
     if (-not (Test-Path -LiteralPath $exe)) { throw "$exe not found." }
@@ -100,12 +100,20 @@ function Invoke-SigaoApiCommand($Config, [string]$ApiDir, [string[]]$Arguments) 
     $vars = Get-ApiEnvironment $Config 'deploy'
     foreach ($k in $vars.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $vars[$k]) }
     Push-Location $ApiDir
-    try { & $exe @Arguments | Out-Host; return $LASTEXITCODE }
+    try {
+        $lines = @(& $exe @Arguments)
+        $code = $LASTEXITCODE
+        $script:LastApiOutput = $lines
+        $lines | Out-Host
+        return $code
+    }
     finally {
         Pop-Location
         foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
     }
 }
+
+function Get-SigaoLastApiOutput { return $script:LastApiOutput }
 
 function Wait-HttpOk([string]$Url, [int]$TimeoutSec = 90) {
     $sw = [Diagnostics.Stopwatch]::StartNew()

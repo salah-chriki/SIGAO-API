@@ -40,7 +40,24 @@ Folder layout created on the server (`D:\sigao` by default, `C:\sigao` if there 
 
 ## 1. Prepare the server (once)
 
-Install, as an administrator:
+`Install-SigaoPrerequisites.ps1` (in the package's `scripts` folder, see step 2) installs all of the components below
+in the right order, skips what is already there, and checks the published checksums of the .NET and Node.js
+installers. In an elevated PowerShell:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\Install-SigaoPrerequisites.ps1                    # IIS, URL Rewrite, ARR, Hosting Bundle, Node.js 22, sqlcmd, WinSW, SQL Server Express
+.\Install-SigaoPrerequisites.ps1 -SkipSqlServer     # SQL Server already installed, or on another machine
+```
+
+Server without internet access: run `.\Install-SigaoPrerequisites.ps1 -DownloadOnly -DownloadDir E:\prereqs` on a
+machine that has it, copy the folder over, then `.\Install-SigaoPrerequisites.ps1 -Offline -DownloadDir E:\prereqs`.
+Files land in `C:\deploy\prereqs` by default; WinSW is `C:\deploy\prereqs\WinSW-x64.exe` for step 3. SQL Server
+Express is installed as instance `SQLEXPRESS` (`-SqlInstanceName` to change), shared memory only (no network
+protocol), with the local Administrators group as `sysadmin`. Restart the server if the script asks for it, then open
+a new elevated PowerShell.
+
+The same components, to install by hand instead:
 
 | Component | Where | Notes |
 |---|---|---|
@@ -49,7 +66,8 @@ Install, as an administrator:
 | Application Request Routing 3.0 | https://www.iis.net/downloads/microsoft/application-request-routing | |
 | .NET 10 **Hosting Bundle** | https://dotnet.microsoft.com/download/dotnet/10.0 | the ASP.NET Core runtime; install *after* IIS |
 | Node.js 22 LTS (x64 `.msi`) | https://nodejs.org | installs to `C:\Program Files\nodejs` for all users |
-| SQL Server 2022 Express (or the edition ONSSA licenses) | https://www.microsoft.com/sql-server | with the command line tools (`sqlcmd`) |
+| SQL Server Express 2022 or 2025 (or the edition ONSSA licenses) | https://www.microsoft.com/sql-server | |
+| sqlcmd | https://github.com/microsoft/go-sqlcmd/releases | SQL Server 2022 and later no longer install it |
 | WinSW **v2.12.0**, file `WinSW-x64.exe` | https://github.com/winsw/winsw/releases/tag/v2.12.0 | runs Node.js as a Windows service; just download it |
 
 Then:
@@ -74,6 +92,8 @@ cd SIGAO-API\scripts\deploy
 It publishes the API, builds the web app as a Next.js *standalone* server for `http://127.0.0.1:5010/api`, copies
 the deployment and backup scripts, and writes `..\..\..\release\sigao-<version>.zip` (the version is the date plus
 the git commits of both repositories; `-Version 1.4.0` to choose one). Add `-CleanInstall` to run `npm ci` first.
+It also generates `scripts
+eference-data.sql` from `Data/SeedData/*.csv` for the first deployment.
 
 The web build goes to `SIGAO-3\.next-release`, so a dev server running on `.next` is not disturbed.
 
@@ -130,14 +150,48 @@ On the first deployment the database is empty; then create the first administrat
 .\New-SigaoAdmin.ps1 -Email admin@example.org -FullName 'Administrateur SIGAO'
 ```
 
-It prints a temporary password once; the account must change it at the first sign-in. To fill the reference
-tables (directions, divisions), run `dotnet run -- --generate-seed-sql` on the development machine and execute the
-produced `Data/SeedData/seed_data.sql` on the server with `sqlcmd -S .\SQLEXPRESS -E -d SIGAO_DB -i seed_data.sql`.
+It prints a temporary password once; the account must change it at the first sign-in. Then load the reference
+tables (directions, divisions from `Data/SeedData/*.csv`, packaged as `scripts
+eference-data.sql`):
 
-**Moving an existing database instead**: back it up on the source machine with `Backup-SigaoDatabase.ps1`, copy the
-`.bak` and the documents folder, restore with `Restore-SigaoDatabase.ps1 -TargetDatabase SIGAO_DB -ReplaceExisting`
-(see `DEPLOYMENT.md` section 5), copy the documents into `D:\sigao\documents`, run `Install-SigaoServer.ps1` again so
-the SQL login is mapped into the restored database, then deploy.
+```powershell
+.\Import-SigaoReferenceData.ps1
+```
+
+It is refused on a database that already has directions (it would overwrite the names edited in *Administration >
+Organisation*); `-Force` re-applies the package's values anyway.
+
+### Existing database (already on the server, or moved there)
+
+When the server's SQL Server already holds a SIGAO database (a copy of an earlier one, at an older migration level),
+keep it: no `New-SigaoAdmin.ps1`, no `Import-SigaoReferenceData.ps1`, the users and their passwords stay.
+
+1. **Prerequisites** without SQL Server: `.\Install-SigaoPrerequisites.ps1 -SkipSqlServer` (sqlcmd is still installed).
+2. **Documents first.** Copy the *contents* of the old `uploads\documents` folder (the GUID sub-folders) into
+   `D:\sigao\documents`, before any deployment. The database stores `/uploads/documents/<folder>/<file>`, which the API
+   reads as `D:\sigao\documents\<folder>\<file>`. The first migration gives every older document a version with the
+   SHA-256 of its file, once and for all: a file not in place then keeps a version without a hash.
+3. **Install** with that database's name: `.\Install-SigaoServer.ps1 ... -SqlServer '<instance>' -Database <name>`. An
+   existing database is kept; the script only adds the `NT SERVICE\SigaoApi` login as reader/writer. Run it again after
+   any restore of the database.
+4. **Deploy** as in step 4, **without** `-SkipBackup`: it backs up the database and the documents, lists the pending
+   migrations, and **stops before changing anything** if document files of the database are missing from
+   `D:\sigao\documents` (the dry run names the first one). Copy them and deploy again, or add `-AllowMissingDocuments`
+   to go on without them. Then it applies the migrations and rebuilds what the newer schema adds from the history
+   (stage transitions marked « reconstitué », document versions, archives of dossiers past contractualisation).
+5. Users sign in again (new JWT key on this server); their accounts and passwords are unchanged.
+
+What to check in the dry-run output of step 4: `Database has N migration(s) applied, M pending`. N must not be 0 on an
+existing database: 0 means the copy has no `__EFMigrationsHistory` table (database created without EF migrations),
+and the migration would fail on the first table that already exists (rolled back, nothing changed); ask for help
+before going on. "migrations this build does not know" means the database was migrated by a newer release.
+
+Rehearsed on a copy of a database at 18 of 26 migrations: 8 applied in under a second, 31 stage moves rebuilt, a
+second run changed nothing.
+
+To move a database from another machine first: back it up there with `Backup-SigaoDatabase.ps1`, restore it on the
+server with `Restore-SigaoDatabase.ps1 -TargetDatabase SIGAO_DB -ReplaceExisting` (see `DEPLOYMENT.md` section 5),
+then follow the steps above.
 
 Check from a user workstation: `https://<site>/api/health?deep=1` answers 200, sign in, open a dossier, preview a
 document, and send a password-reset e-mail to yourself.

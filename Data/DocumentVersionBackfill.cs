@@ -58,5 +58,31 @@ namespace sigao.api.Data
                 missing.Count, withoutFile, lost);
             return new Outcome(missing.Count, withoutFile, lost);
         }
+
+        /// <summary>
+        /// Before migrating (dry run): how many documents still to be versioned have no file in the document storage. The
+        /// real run hashes each file once and for all, so a file not in place yet (an existing database moved to a new
+        /// server before its documents folder) would leave its version without a SHA-256 for good. Reads only Url, so it
+        /// also runs on a schema from before versioning (<paramref name="versionsTableExists"/> false: every document).
+        /// The deployment script stops on the warning it logs.
+        /// </summary>
+        public static async Task<int> CountMissingFilesAsync(AppDbContext db, IFileStorageService storage, ILogger logger, bool versionsTableExists, CancellationToken ct = default)
+        {
+            var documents = db.Documents.IgnoreQueryFilters().AsNoTracking();
+            if (versionsTableExists) documents = documents.Where(d => !db.DocumentVersions.Any(v => v.DocumentId == d.Id));
+            var urls = await documents.Select(d => d.Url).ToListAsync(ct);
+
+            var missing = new List<string>();
+            foreach (var url in urls)
+            {
+                if (!await storage.FileExistsAsync(url)) missing.Add(url);
+            }
+            if (missing.Count > 0)
+            {
+                logger.LogWarning("Document versions: {Missing} of {Count} document file(s) to version not found in the document storage (first: {Url}). Copy the documents folder in place before migrating, or their versions are recorded without a SHA-256.",
+                    missing.Count, urls.Count, missing[0]);
+            }
+            return missing.Count;
+        }
     }
 }
