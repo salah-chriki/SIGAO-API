@@ -10,7 +10,7 @@ namespace sigao.api.Repositories
         {
         }
 
-        
+
 
         public async Task<IEnumerable<ProjectHistory>> GetByProjectAsync(string projectId)
         {

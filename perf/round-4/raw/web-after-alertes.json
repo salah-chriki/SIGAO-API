@@ -1,0 +1,120 @@
+{
+  "label": "after-alertes",
+  "alertes": [
+    {
+      "listMs": 1478,
+      "shown": 150,
+      "dom": 3095,
+      "longTasksLoadMs": 69,
+      "worstInteractionMs": 64,
+      "interactions": 19
+    },
+    {
+      "listMs": 1420,
+      "shown": 150,
+      "dom": 3097,
+      "longTasksLoadMs": 66,
+      "worstInteractionMs": 32,
+      "interactions": 17
+    },
+    {
+      "listMs": 1446,
+      "shown": 150,
+      "dom": 3097,
+      "longTasksLoadMs": 66,
+      "worstInteractionMs": 40,
+      "interactions": 17
+    }
+  ],
+  "dashboardSM": [
+    {
+      "settledMs": 1138,
+      "totalBytes": 2534029,
+      "largest": [
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 2151361
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 191083
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 165002
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 14364
+        }
+      ],
+      "bell": "Notifications, 2568 non lues"
+    },
+    {
+      "settledMs": 1132,
+      "totalBytes": 2332044,
+      "largest": [
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 2151361
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 165002
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 14364
+        },
+        {
+          "url": "/api/auth/validate",
+          "action": "",
+          "bytes": 540
+        }
+      ],
+      "bell": "Notifications, 2568 non lues"
+    },
+    {
+      "settledMs": 1032,
+      "totalBytes": 217666,
+      "largest": [
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 191083
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 14364
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 10902
+        },
+        {
+          "url": "/api/auth/validate",
+          "action": "",
+          "bytes": 540
+        }
+      ],
+      "bell": "Notifications, 2568 non lues"
+    }
+  ],
+  "summary": {
+    "alertesListMs": 1446,
+    "alertesWorstInteractionMs": 40,
+    "alertesLongTasksMs": 66,
+    "alertesDom": 3097,
+    "smDashboardSettledMs": 1132,
+    "smDashboardBytes": 2332044
+  }
+}

@@ -1,0 +1,29 @@
+table|seeks|scans|lookups|writes|reads_per_write
+-----|-----|-----|-------|------|---------------
+Users|42137|8080|1941|333|156.6
+UserProjectAccess|20665|458|20665|4|10447.0
+Divisions|11747|12381|0|0|NULL
+Directions|18140|4047|0|0|NULL
+Projects|5317|5114|0|5|2086.2
+Daos|3059|2717|3059|3|2945.0
+Lots|4054|69|3349|3|2490.7
+ProjectMasters|705|4410|0|2|2557.5
+UserPermissions|55|4798|55|0|NULL
+Notifications|2400|1|2399|4|1200.0
+Documents|2148|2|705|5|571.0
+ProjectHistories|1385|19|1385|13|214.5
+Revisions|1386|0|705|3|697.0
+Bids|705|1|705|2|705.5
+Markets|1385|16|0|2|700.5
+MarketContracts|1385|10|0|1|1395.0
+__EFMigrationsHistory|102|0|0|3|34.0
+impact_pct|user_seeks|table|equality_columns|inequality_columns|includes
+----------|----------|-----|----------------|------------------|--------
+60|2399|[SIGAO_DB_PERF_R2].[dbo].[Notifications]|[UserId]|NULL|[ActorId], [ProjectId], [Message], [IsRead], [CreatedAt], [UpdatedAt]
+15|1636|[SIGAO_DB_PERF_R2].[dbo].[Projects]|[DivisionId]|NULL|[ProjectMasterId], [InitiatorId], [DirectionId], [CreatedAt], [UpdatedAt]
+7|1636|[SIGAO_DB_PERF_R2].[dbo].[Projects]|NULL|[DivisionId]|[ProjectMasterId], [InitiatorId], [DirectionId], [CreatedAt], [UpdatedAt]
+21|553|[SIGAO_DB_PERF_R2].[dbo].[Projects]|[DivisionId]|NULL|[InitiatorId], [DirectionId], [CreatedAt]
+12|328|[SIGAO_DB_PERF_R2].[dbo].[Projects]|[DirectionId]|NULL|[ProjectMasterId], [InitiatorId], [DivisionId], [CreatedAt], [UpdatedAt]
+20|127|[SIGAO_DB_PERF_R2].[dbo].[Projects]|[DirectionId]|NULL|[InitiatorId], [DivisionId], [CreatedAt]
+99|1|[SIGAO_DB_PERF_R2].[dbo].[ProjectHistories]|NULL|[Timestamp]|NULL
+83|1|[SIGAO_DB_PERF_R2].[dbo].[Daos]|NULL|[Reference]|NULL

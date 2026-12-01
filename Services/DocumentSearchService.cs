@@ -1,7 +1,6 @@
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
-using sigao.api.Models;
 
 namespace sigao.api.Services
 {
@@ -26,20 +25,18 @@ namespace sigao.api.Services
         /// </summary>
         /// <param name="request">Search request with filters and pagination</param>
         /// <param name="userId">ID of the user performing the search</param>
+        /// <param name="withinProjectIds">The projects the caller may see; null = no restriction (Admin)</param>
         /// <returns>Search results with documents and pagination info</returns>
-        public async Task<DocumentSearchResult> SearchDocumentsAsync(DocumentSearchRequest request, string userId)
+        public async Task<DocumentSearchResult> SearchDocumentsAsync(DocumentSearchRequest request, string userId, IReadOnlyCollection<string>? withinProjectIds)
         {
-            if (request == null)
-            {
-                throw new ArgumentNullException(nameof(request));
-            }
+            ArgumentNullException.ThrowIfNull(request);
 
             if (string.IsNullOrWhiteSpace(userId))
             {
                 throw new ArgumentException("User ID cannot be null or empty", nameof(userId));
             }
 
-            _logger.LogInformation("Searching documents for user {UserId} with filters: Search='{Search}', Category={Category}, ProjectId={ProjectId}, Limit={Limit}, Offset={Offset}",
+            _logger.LogDebug("Searching documents for user {UserId} with filters: Search='{Search}', Category={Category}, ProjectId={ProjectId}, Limit={Limit}, Offset={Offset}",
                 userId, request.Search, request.Category, request.ProjectId, request.Limit, request.Offset);
 
             try
@@ -53,7 +50,8 @@ namespace sigao.api.Services
                     offset: request.Offset,
                     limit: request.Limit,
                     sortBy: request.SortBy,
-                    sortOrder: request.SortOrder
+                    sortOrder: request.SortOrder,
+                    withinProjectIds: withinProjectIds
                 );
 
                 // Convert documents to DTOs
@@ -87,7 +85,7 @@ namespace sigao.api.Services
                     Filters = appliedFilters
                 };
 
-                _logger.LogInformation("Document search completed for user {UserId}. Found {TotalCount} documents, returning {ReturnedCount} documents",
+                _logger.LogDebug("Document search completed for user {UserId}. Found {TotalCount} documents, returning {ReturnedCount} documents",
                     userId, totalCount, documentDtos.Count());
 
                 return result;
@@ -105,7 +103,7 @@ namespace sigao.api.Services
         /// <returns>List of document category information</returns>
         public async Task<IEnumerable<DocumentCategoryInfo>> GetDocumentCategoriesAsync()
         {
-            _logger.LogInformation("Retrieving document categories");
+            _logger.LogDebug("Retrieving document categories");
 
             try
             {
@@ -121,7 +119,7 @@ namespace sigao.api.Services
                     .OrderBy(c => c.Order)
                     .ToList();
 
-                _logger.LogInformation("Retrieved {CategoryCount} document categories", categories.Count);
+                _logger.LogDebug("Retrieved {CategoryCount} document categories", categories.Count);
 
                 return await Task.FromResult(categories);
             }

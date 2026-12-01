@@ -1,0 +1,4 @@
+label=phase3/D1-ctrl-2 v2=0 reps=5 journeys=J2
+api=d55b122 web=c780a60
+started=2026-11-08T08:55:21Z
+finished=2026-11-08T08:56:26Z

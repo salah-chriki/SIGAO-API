@@ -1,6 +1,4 @@
-using Microsoft.Extensions.Logging;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 using sigao.api.DTOs;
 
 namespace sigao.api.Services
@@ -54,14 +52,14 @@ namespace sigao.api.Services
         /// Validates if a user can perform a document operation based on workflow context
         /// </summary>
         public async Task<WorkflowPermissionResult> ValidateDocumentOperationAsync(
-            string documentId, 
-            string userId, 
-            DocumentOperation operation, 
+            string documentId,
+            string userId,
+            DocumentOperation operation,
             string? workflowStep = null)
         {
             try
             {
-                _logger.LogDebug("Validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}, step {WorkflowStep}", 
+                _logger.LogDebug("Validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}, step {WorkflowStep}",
                     userId, documentId, operation, workflowStep);
 
                 // Basic validation
@@ -115,16 +113,16 @@ namespace sigao.api.Services
                 // Validate operation based on workflow step and user role
                 var result = await ValidateOperationByWorkflowAsync(document, user, operation, currentStep);
 
-                _logger.LogDebug("Workflow permission validation result for user {UserId}: {IsAllowed} - {Reason}", 
+                _logger.LogDebug("Workflow permission validation result for user {UserId}: {IsAllowed} - {Reason}",
                     userId, result.IsAllowed, result.Reason);
 
                 return result;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}", 
+                _logger.LogError(ex, "Error validating workflow permission for user {UserId}, document {DocumentId}, operation {Operation}",
                     userId, documentId, operation);
-                
+
                 return new WorkflowPermissionResult
                 {
                     IsAllowed = false,
@@ -138,14 +136,14 @@ namespace sigao.api.Services
         /// Validates if a user can transition a document to a specific workflow step
         /// </summary>
         public async Task<WorkflowPermissionResult> ValidateWorkflowTransitionAsync(
-            string documentId, 
-            string userId, 
-            string fromStep, 
+            string documentId,
+            string userId,
+            string fromStep,
             string toStep)
         {
             try
             {
-                _logger.LogDebug("Validating workflow transition for user {UserId}, document {DocumentId}, from {FromStep} to {ToStep}", 
+                _logger.LogDebug("Validating workflow transition for user {UserId}, document {DocumentId}, from {FromStep} to {ToStep}",
                     userId, documentId, fromStep, toStep);
 
                 // Basic validation
@@ -193,19 +191,19 @@ namespace sigao.api.Services
                 }
 
                 // Check if user has permission for this specific transition
-                var canTransition = await CanUserPerformTransitionAsync(user, fromStep, toStep, documentId);
-                
+                var (allowed, reason) = await CanUserPerformTransitionAsync(user, fromStep, toStep);
+
                 return new WorkflowPermissionResult
                 {
-                    IsAllowed = canTransition.allowed,
-                    Reason = canTransition.reason,
-                    ErrorCode = canTransition.allowed ? null : "TRANSITION_NOT_ALLOWED"
+                    IsAllowed = allowed,
+                    Reason = reason,
+                    ErrorCode = allowed ? null : "TRANSITION_NOT_ALLOWED"
                 };
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error validating workflow transition for user {UserId}, document {DocumentId}", userId, documentId);
-                
+
                 return new WorkflowPermissionResult
                 {
                     IsAllowed = false,
@@ -256,7 +254,7 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting available workflow steps for document {DocumentId} and user {UserId}", documentId, userId);
-                return Enumerable.Empty<WorkflowStepInfo>();
+                return [];
             }
         }
 
@@ -296,7 +294,7 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting workflow rules for role {Role}", role);
-                return Enumerable.Empty<WorkflowValidationRule>();
+                return [];
             }
         }
 
@@ -309,7 +307,7 @@ namespace sigao.api.Services
             {
                 // In a real implementation, this would check the document's workflow state
                 // For now, we'll use a simple heuristic based on document properties
-                
+
                 // Check if document is in a project and get project status
                 if (!string.IsNullOrEmpty(document.DocumentableId) && document.DocumentableType == "Project")
                 {
@@ -317,10 +315,10 @@ namespace sigao.api.Services
                     if (project != null)
                     {
                         // Map project stage to workflow step (Stage is now on Dao)
-                        return project.Dao.Stage switch
+                        return project.Dao?.Stage switch
                         {
                             "ELABORATION" => WorkflowSteps.Draft,
-                            "VALIDATION_SM" => WorkflowSteps.Review,
+                            "EXAMEN_SM" => WorkflowSteps.Review,
                             "VALIDATION_CE" => WorkflowSteps.Approval,
                             "VALIDATION_ESTIMATION_SB" => WorkflowSteps.Approval,
                             "READY_FOR_PUBLICATION" => WorkflowSteps.Approval,
@@ -346,9 +344,9 @@ namespace sigao.api.Services
         /// Validates operation based on workflow step and user role
         /// </summary>
         private async Task<WorkflowPermissionResult> ValidateOperationByWorkflowAsync(
-            Document document, 
-            User user, 
-            DocumentOperation operation, 
+            Document document,
+            User user,
+            DocumentOperation operation,
             string workflowStep)
         {
             // Check basic permissions first
@@ -387,11 +385,11 @@ namespace sigao.api.Services
             };
         }
 
-        private WorkflowPermissionResult ValidateDraftStepOperation(User user, DocumentOperation operation)
+        private static WorkflowPermissionResult ValidateDraftStepOperation(User user, DocumentOperation operation)
         {
             // In draft step, document owners and managers can perform most operations
             var allowedRoles = new[] { Roles.Admin, Roles.Manager, Roles.User };
-            
+
             if (!allowedRoles.Contains(user.Role))
             {
                 return new WorkflowPermissionResult
@@ -409,13 +407,13 @@ namespace sigao.api.Services
             };
         }
 
-        private WorkflowPermissionResult ValidateReviewStepOperation(User user, DocumentOperation operation)
+        private static WorkflowPermissionResult ValidateReviewStepOperation(User user, DocumentOperation operation)
         {
             // In review step, only reviewers, managers, and admins can modify
-            if (operation == DocumentOperation.Update || operation == DocumentOperation.Delete)
+            if (operation is DocumentOperation.Update or DocumentOperation.Delete)
             {
                 var allowedRoles = new[] { Roles.Admin, Roles.Manager, Roles.Reviewer };
-                
+
                 if (!allowedRoles.Contains(user.Role))
                 {
                     return new WorkflowPermissionResult
@@ -434,13 +432,13 @@ namespace sigao.api.Services
             };
         }
 
-        private WorkflowPermissionResult ValidateApprovalStepOperation(User user, DocumentOperation operation)
+        private static WorkflowPermissionResult ValidateApprovalStepOperation(User user, DocumentOperation operation)
         {
             // In approval step, only approvers, managers, and admins can modify
-            if (operation == DocumentOperation.Update || operation == DocumentOperation.Delete)
+            if (operation is DocumentOperation.Update or DocumentOperation.Delete)
             {
                 var allowedRoles = new[] { Roles.Admin, Roles.Manager, Roles.Approver };
-                
+
                 if (!allowedRoles.Contains(user.Role))
                 {
                     return new WorkflowPermissionResult
@@ -459,13 +457,13 @@ namespace sigao.api.Services
             };
         }
 
-        private WorkflowPermissionResult ValidatePublishedStepOperation(User user, DocumentOperation operation)
+        private static WorkflowPermissionResult ValidatePublishedStepOperation(User user, DocumentOperation operation)
         {
             // Published documents have restricted modification
-            if (operation == DocumentOperation.Update || operation == DocumentOperation.Delete)
+            if (operation is DocumentOperation.Update or DocumentOperation.Delete)
             {
                 var allowedRoles = new[] { Roles.Admin, Roles.Manager };
-                
+
                 if (!allowedRoles.Contains(user.Role))
                 {
                     return new WorkflowPermissionResult
@@ -484,10 +482,10 @@ namespace sigao.api.Services
             };
         }
 
-        private WorkflowPermissionResult ValidateArchivedStepOperation(User user, DocumentOperation operation)
+        private static WorkflowPermissionResult ValidateArchivedStepOperation(User user, DocumentOperation operation)
         {
             // Archived documents are read-only except for admins
-            if (operation == DocumentOperation.Update || operation == DocumentOperation.Delete)
+            if (operation is DocumentOperation.Update or DocumentOperation.Delete)
             {
                 if (user.Role != Roles.Admin)
                 {
@@ -507,42 +505,41 @@ namespace sigao.api.Services
             };
         }
 
-        private bool IsValidWorkflowTransition(string fromStep, string toStep)
+        private static bool IsValidWorkflowTransition(string fromStep, string toStep)
         {
             // Define valid workflow transitions
             var validTransitions = new Dictionary<string, string[]>
             {
-                [WorkflowSteps.Draft] = new[] { WorkflowSteps.Review, WorkflowSteps.Archived },
-                [WorkflowSteps.Review] = new[] { WorkflowSteps.Draft, WorkflowSteps.Approval, WorkflowSteps.Archived },
-                [WorkflowSteps.Approval] = new[] { WorkflowSteps.Review, WorkflowSteps.Published, WorkflowSteps.Archived },
-                [WorkflowSteps.Published] = new[] { WorkflowSteps.Archived },
-                [WorkflowSteps.Archived] = new[] { WorkflowSteps.Draft } // Only admins can unarchive
+                [WorkflowSteps.Draft] = [WorkflowSteps.Review, WorkflowSteps.Archived],
+                [WorkflowSteps.Review] = [WorkflowSteps.Draft, WorkflowSteps.Approval, WorkflowSteps.Archived],
+                [WorkflowSteps.Approval] = [WorkflowSteps.Review, WorkflowSteps.Published, WorkflowSteps.Archived],
+                [WorkflowSteps.Published] = [WorkflowSteps.Archived],
+                [WorkflowSteps.Archived] = [WorkflowSteps.Draft] // Only admins can unarchive
             };
 
             return validTransitions.ContainsKey(fromStep) && validTransitions[fromStep].Contains(toStep);
         }
 
-        private async Task<(bool allowed, string reason)> CanUserPerformTransitionAsync(User user, string fromStep, string toStep, string documentId)
+        private static async Task<(bool allowed, string reason)> CanUserPerformTransitionAsync(User user, string fromStep, string toStep)
         {
             // Define role-based transition permissions
             var transitionPermissions = new Dictionary<(string from, string to), string[]>
             {
-                [(WorkflowSteps.Draft, WorkflowSteps.Review)] = new[] { Roles.Admin, Roles.Manager, Roles.User },
-                [(WorkflowSteps.Review, WorkflowSteps.Draft)] = new[] { Roles.Admin, Roles.Manager, Roles.Reviewer },
-                [(WorkflowSteps.Review, WorkflowSteps.Approval)] = new[] { Roles.Admin, Roles.Manager, Roles.Reviewer },
-                [(WorkflowSteps.Approval, WorkflowSteps.Review)] = new[] { Roles.Admin, Roles.Manager, Roles.Approver },
-                [(WorkflowSteps.Approval, WorkflowSteps.Published)] = new[] { Roles.Admin, Roles.Manager, Roles.Approver },
-                [(WorkflowSteps.Published, WorkflowSteps.Archived)] = new[] { Roles.Admin, Roles.Manager },
-                [(WorkflowSteps.Archived, WorkflowSteps.Draft)] = new[] { Roles.Admin }
+                [(WorkflowSteps.Draft, WorkflowSteps.Review)] = [Roles.Admin, Roles.Manager, Roles.User],
+                [(WorkflowSteps.Review, WorkflowSteps.Draft)] = [Roles.Admin, Roles.Manager, Roles.Reviewer],
+                [(WorkflowSteps.Review, WorkflowSteps.Approval)] = [Roles.Admin, Roles.Manager, Roles.Reviewer],
+                [(WorkflowSteps.Approval, WorkflowSteps.Review)] = [Roles.Admin, Roles.Manager, Roles.Approver],
+                [(WorkflowSteps.Approval, WorkflowSteps.Published)] = [Roles.Admin, Roles.Manager, Roles.Approver],
+                [(WorkflowSteps.Published, WorkflowSteps.Archived)] = [Roles.Admin, Roles.Manager],
+                [(WorkflowSteps.Archived, WorkflowSteps.Draft)] = [Roles.Admin]
             };
 
             var transitionKey = (fromStep, toStep);
-            if (!transitionPermissions.ContainsKey(transitionKey))
+            if (!transitionPermissions.TryGetValue(transitionKey, out var allowedRoles))
             {
                 return (false, $"Transition from {fromStep} to {toStep} is not defined");
             }
 
-            var allowedRoles = transitionPermissions[transitionKey];
             if (!allowedRoles.Contains(user.Role))
             {
                 return (false, $"Role {user.Role} cannot perform transition from {fromStep} to {toStep}");
@@ -551,29 +548,29 @@ namespace sigao.api.Services
             return await Task.FromResult((true, $"User with role {user.Role} can perform transition from {fromStep} to {toStep}"));
         }
 
-        private IEnumerable<string> GetAvailableTransitions(string currentStep, string userRole)
+        private static List<string> GetAvailableTransitions(string currentStep, string userRole)
         {
             var transitions = new List<string>();
 
             // Add all possible transitions from current step
             var allTransitions = new Dictionary<string, string[]>
             {
-                [WorkflowSteps.Draft] = new[] { WorkflowSteps.Review },
-                [WorkflowSteps.Review] = new[] { WorkflowSteps.Draft, WorkflowSteps.Approval },
-                [WorkflowSteps.Approval] = new[] { WorkflowSteps.Review, WorkflowSteps.Published },
-                [WorkflowSteps.Published] = new[] { WorkflowSteps.Archived },
-                [WorkflowSteps.Archived] = userRole == Roles.Admin ? new[] { WorkflowSteps.Draft } : new string[0]
+                [WorkflowSteps.Draft] = [WorkflowSteps.Review],
+                [WorkflowSteps.Review] = [WorkflowSteps.Draft, WorkflowSteps.Approval],
+                [WorkflowSteps.Approval] = [WorkflowSteps.Review, WorkflowSteps.Published],
+                [WorkflowSteps.Published] = [WorkflowSteps.Archived],
+                [WorkflowSteps.Archived] = userRole == Roles.Admin ? [WorkflowSteps.Draft] : []
             };
 
-            if (allTransitions.ContainsKey(currentStep))
+            if (allTransitions.TryGetValue(currentStep, out var next))
             {
-                transitions.AddRange(allTransitions[currentStep]);
+                transitions.AddRange(next);
             }
 
             return transitions;
         }
 
-        private string GetWorkflowStepDisplayName(string step)
+        private static string GetWorkflowStepDisplayName(string step)
         {
             return step switch
             {
@@ -586,7 +583,7 @@ namespace sigao.api.Services
             };
         }
 
-        private string GetWorkflowStepDescription(string step)
+        private static string GetWorkflowStepDescription(string step)
         {
             return step switch
             {
@@ -599,7 +596,7 @@ namespace sigao.api.Services
             };
         }
 
-        private string GetRequiredRoleForStep(string step)
+        private static string GetRequiredRoleForStep(string step)
         {
             return step switch
             {
@@ -612,88 +609,88 @@ namespace sigao.api.Services
             };
         }
 
-        private IEnumerable<WorkflowValidationRule> GetAdminWorkflowRules()
+        private static IEnumerable<WorkflowValidationRule> GetAdminWorkflowRules()
         {
-            return new[]
-            {
+            return
+            [
                 new WorkflowValidationRule
                 {
                     RuleName = "AdminFullAccess",
                     Description = "Administrators have full access to all workflow operations",
                     AllowedOperations = Enum.GetValues<DocumentOperation>(),
-                    AllowedSteps = new[] { WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published, WorkflowSteps.Archived }
+                    AllowedSteps = [WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published, WorkflowSteps.Archived]
                 }
-            };
+            ];
         }
 
-        private IEnumerable<WorkflowValidationRule> GetManagerWorkflowRules()
+        private static IEnumerable<WorkflowValidationRule> GetManagerWorkflowRules()
         {
-            return new[]
-            {
+            return
+            [
                 new WorkflowValidationRule
                 {
                     RuleName = "ManagerAccess",
                     Description = "Managers can perform most operations except on archived documents",
                     AllowedOperations = Enum.GetValues<DocumentOperation>(),
-                    AllowedSteps = new[] { WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published }
+                    AllowedSteps = [WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published]
                 }
-            };
+            ];
         }
 
-        private IEnumerable<WorkflowValidationRule> GetReviewerWorkflowRules()
+        private static IEnumerable<WorkflowValidationRule> GetReviewerWorkflowRules()
         {
-            return new[]
-            {
+            return
+            [
                 new WorkflowValidationRule
                 {
                     RuleName = "ReviewerAccess",
                     Description = "Reviewers can read all documents and modify documents in review",
-                    AllowedOperations = new[] { DocumentOperation.Read, DocumentOperation.Update },
-                    AllowedSteps = new[] { WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published }
+                    AllowedOperations = [DocumentOperation.Read, DocumentOperation.Update],
+                    AllowedSteps = [WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published]
                 }
-            };
+            ];
         }
 
-        private IEnumerable<WorkflowValidationRule> GetApproverWorkflowRules()
+        private static IEnumerable<WorkflowValidationRule> GetApproverWorkflowRules()
         {
-            return new[]
-            {
+            return
+            [
                 new WorkflowValidationRule
                 {
                     RuleName = "ApproverAccess",
                     Description = "Approvers can read all documents and modify documents in approval",
-                    AllowedOperations = new[] { DocumentOperation.Read, DocumentOperation.Update },
-                    AllowedSteps = new[] { WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published }
+                    AllowedOperations = [DocumentOperation.Read, DocumentOperation.Update],
+                    AllowedSteps = [WorkflowSteps.Draft, WorkflowSteps.Review, WorkflowSteps.Approval, WorkflowSteps.Published]
                 }
-            };
+            ];
         }
 
-        private IEnumerable<WorkflowValidationRule> GetUserWorkflowRules()
+        private static IEnumerable<WorkflowValidationRule> GetUserWorkflowRules()
         {
-            return new[]
-            {
+            return
+            [
                 new WorkflowValidationRule
                 {
                     RuleName = "UserAccess",
                     Description = "Users can modify their own documents in draft state",
                     AllowedOperations = Enum.GetValues<DocumentOperation>(),
-                    AllowedSteps = new[] { WorkflowSteps.Draft }
+                    AllowedSteps = [WorkflowSteps.Draft]
                 }
-            };
+            ];
         }
 
-        private IEnumerable<WorkflowValidationRule> GetDefaultWorkflowRules()
+        private static IEnumerable<WorkflowValidationRule> GetDefaultWorkflowRules()
         {
-            return new[]
-            {
+            return
+            [
                 new WorkflowValidationRule
                 {
                     RuleName = "DefaultAccess",
                     Description = "Default users have read-only access",
-                    AllowedOperations = new[] { DocumentOperation.Read },
-                    AllowedSteps = new[] { WorkflowSteps.Published }
+                    AllowedOperations = [DocumentOperation.Read],
+                    AllowedSteps = [WorkflowSteps.Published]
                 }
-            };
+            ];
         }
     }
 }

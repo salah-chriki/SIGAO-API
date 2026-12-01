@@ -1,0 +1,120 @@
+{
+  "label": "before-alertes",
+  "alertes": [
+    {
+      "listMs": 4320,
+      "shown": 5188,
+      "dom": 96008,
+      "longTasksLoadMs": 2197,
+      "worstInteractionMs": 392,
+      "interactions": 15
+    },
+    {
+      "listMs": 3511,
+      "shown": 5188,
+      "dom": 96007,
+      "longTasksLoadMs": 2183,
+      "worstInteractionMs": 320,
+      "interactions": 15
+    },
+    {
+      "listMs": 3278,
+      "shown": 5188,
+      "dom": 96012,
+      "longTasksLoadMs": 2028,
+      "worstInteractionMs": 352,
+      "interactions": 15
+    }
+  ],
+  "dashboardSM": [
+    {
+      "settledMs": 1454,
+      "totalBytes": 2342946,
+      "largest": [
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 2151361
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 165002
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 14364
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 10902
+        }
+      ],
+      "bell": "Notifications, 2568 non lues"
+    },
+    {
+      "settledMs": 1161,
+      "totalBytes": 2534028,
+      "largest": [
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 2151361
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 191082
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 165002
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 14364
+        }
+      ],
+      "bell": "Notifications, 2568 non lues"
+    },
+    {
+      "settledMs": 1130,
+      "totalBytes": 2534029,
+      "largest": [
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 2151361
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 191083
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 165002
+        },
+        {
+          "url": "/dashboard",
+          "action": "server action",
+          "bytes": 14364
+        }
+      ],
+      "bell": "Notifications, 2568 non lues"
+    }
+  ],
+  "summary": {
+    "alertesListMs": 3511,
+    "alertesWorstInteractionMs": 352,
+    "alertesLongTasksMs": 2183,
+    "alertesDom": 96008,
+    "smDashboardSettledMs": 1161,
+    "smDashboardBytes": 2534028
+  }
+}

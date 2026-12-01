@@ -1,9 +1,13 @@
 using sigao.api.Models;
-
 namespace sigao.api.Interfaces
 {
     public interface IDocumentRepository : IRepository<Document>
     {
+        /// <summary>Every file the document has had, oldest first (DocumentVersions).</summary>
+        Task<IReadOnlyList<DocumentVersion>> GetVersionsAsync(string documentId);
+        /// <summary>Display names of the given users (accounts that no longer exist are left out).</summary>
+        Task<Dictionary<string, string>> GetUserNamesAsync(IEnumerable<string> userIds);
+
         // Core polymorphic query methods
         Task<IEnumerable<Document>> GetDocumentsByDocumentableIdAsync(string documentableId);
         Task<IEnumerable<Document>> GetDocumentsByDocumentableTypeAsync(string documentableType);
@@ -14,7 +18,6 @@ namespace sigao.api.Interfaces
 
         // Specific helper methods for different entity types
         Task<IEnumerable<Document>> GetDaoDocumentsAsync(string projectId);
-        Task<int> GetDaoDocumentCountAsync(string projectId);
         Task<Dictionary<string, int>> GetDaoDocumentCountsAsync(IEnumerable<string> projectIds);
         Task<IEnumerable<Document>> GetProjectDocumentsAsync(string projectId);
 
@@ -37,7 +40,8 @@ namespace sigao.api.Interfaces
             int offset,
             int limit,
             string sortBy,
-            string sortOrder);
+            string sortOrder,
+            IReadOnlyCollection<string>? withinProjectIds = null);
 
         // Bulk operation methods
         Task<IEnumerable<Document>> GetDocumentsByIdsAsync(IEnumerable<string> documentIds);

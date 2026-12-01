@@ -1,0 +1,4 @@
+mode=stepped label=stepped-baseline
+api=dde6a97 web=856c347 k6=k6.exe v2.3.0 (commit/e088784614, go1.26.8, windows/amd64)
+started=2026-11-08T07:40:11Z
+finished=2026-11-08T07:53:18Z

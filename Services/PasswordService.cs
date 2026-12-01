@@ -1,8 +1,6 @@
-using BCrypt.Net;
 using Microsoft.Extensions.Options;
 using sigao.api.Interfaces;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace sigao.api.Services
 {

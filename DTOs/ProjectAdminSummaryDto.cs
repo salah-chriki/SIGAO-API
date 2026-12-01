@@ -1,5 +1,3 @@
-using sigao.api.Models;
-
 namespace sigao.api.DTOs
 {
     public class ProjectSummaryDto
@@ -28,6 +26,21 @@ namespace sigao.api.DTOs
         // Project master reference
         public string? ProjectMasterId { get; set; }
         public object ProjectMaster { get; set; } = new object();
+
+        // Paged /daos list only (GET /projects/summary?page=…): the roles the dossier waits on (DaoFollowUp.RolesWaitedOn,
+        // = task-inbox rolesWaitedOn) and its last workflow activity (task-inbox lastActivity). The page used to load the
+        // dashboards' whole slim list to work these out for its 25 rows (32 MB for Admin, perf/round-3). Left out of the
+        // unpaged summary's JSON.
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? WaitingOn { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public DateTime? LastActivityAt { get; set; }
+
+        /// <summary>Who holds the dossier now, since when, and its total duration (DossierHoldService).</summary>
+        public FollowUpDto? FollowUp { get; set; }
+
+        /// <summary>The latest recorded action, with who did it (draft saves excluded).</summary>
+        public LastActionDto? LastAction { get; set; }
     }
 
     public class DaoSummaryDto

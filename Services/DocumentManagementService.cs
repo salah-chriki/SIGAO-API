@@ -1,6 +1,5 @@
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 using sigao.api.Mappers;
 using sigao.api.Exceptions;
 
@@ -14,20 +13,17 @@ namespace sigao.api.Services
         private readonly IDocumentRepository _documentRepository;
         private readonly IFileStorageService _fileStorageService;
         private readonly IPermissionService _permissionService;
-        private readonly IDocumentService _documentService;
         private readonly ILogger<DocumentManagementService> _logger;
 
         public DocumentManagementService(
             IDocumentRepository documentRepository,
             IFileStorageService fileStorageService,
             IPermissionService permissionService,
-            IDocumentService documentService,
             ILogger<DocumentManagementService> logger)
         {
             _documentRepository = documentRepository;
             _fileStorageService = fileStorageService;
             _permissionService = permissionService;
-            _documentService = documentService;
             _logger = logger;
         }
 
@@ -183,7 +179,7 @@ namespace sigao.api.Services
                 if (document == null)
                 {
                     _logger.LogWarning("Document {DocumentId} not found for update", documentId);
-                    throw new InvalidOperationException("Document not found");
+                    throw new KeyNotFoundException($"Document with ID '{documentId}' not found");
                 }
 
                 // Validate user permissions - this will throw DocumentOwnershipException if denied
@@ -233,7 +229,7 @@ namespace sigao.api.Services
             }
             catch (DocumentOwnershipException ex)
             {
-                _logger.LogWarning("Ownership validation failed for document {DocumentId} update by user {UserId}: {ErrorCode} - {Message}", 
+                _logger.LogWarning("Ownership validation failed for document {DocumentId} update by user {UserId}: {ErrorCode} - {Message}",
                     documentId, userId, ex.ErrorCode, ex.Message);
                 throw; // Re-throw to be handled by controller
             }
@@ -241,6 +237,10 @@ namespace sigao.api.Services
             {
                 _logger.LogWarning(ex, "Validation error updating document {DocumentId} metadata", documentId);
                 throw;
+            }
+            catch (KeyNotFoundException)
+            {
+                throw; // answered 404 by the controller
             }
             catch (InvalidOperationException ex)
             {
@@ -254,7 +254,7 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task<DocumentDeletionResult> DeleteDocumentAsync(string documentId, string userId)
+        public async Task<DocumentDeletionResult> DeleteDocumentAsync(string documentId, string userId, string? reason = null)
         {
             try
             {
@@ -305,7 +305,7 @@ namespace sigao.api.Services
                 }
                 catch (DocumentOwnershipException ex)
                 {
-                    _logger.LogWarning("Ownership validation failed for document {DocumentId} deletion by user {UserId}: {ErrorCode} - {Message}", 
+                    _logger.LogWarning("Ownership validation failed for document {DocumentId} deletion by user {UserId}: {ErrorCode} - {Message}",
                         documentId, userId, ex.ErrorCode, ex.Message);
                     return new DocumentDeletionResult
                     {
@@ -319,26 +319,12 @@ namespace sigao.api.Services
                 }
 
                 var documentName = document.Name;
-                var filePath = document.Url;
 
-                // Delete the database record first
-                await _documentRepository.DeleteAsync(documentId);
-                _logger.LogDebug("Deleted document {DocumentId} from database", documentId);
-
-                // Delete the physical file
-                var fileDeleted = false;
-                if (!string.IsNullOrWhiteSpace(filePath))
-                {
-                    fileDeleted = await _fileStorageService.DeleteFileAsync(filePath);
-                    if (fileDeleted)
-                    {
-                        _logger.LogDebug("Deleted physical file for document {DocumentId} at path {FilePath}", documentId, filePath);
-                    }
-                    else
-                    {
-                        _logger.LogWarning("Could not delete physical file for document {DocumentId} at path {FilePath}", documentId, filePath);
-                    }
-                }
+                // Withdrawn, not deleted: the row, every version's file and the reading records stay (an archive must
+                // show what was in the dossier and who read it); the query filter takes it out of the dossier.
+                document.Withdraw(userId, reason);
+                await _documentRepository.UpdateAsync(document);
+                _logger.LogDebug("Withdrew document {DocumentId}", documentId);
 
                 _logger.LogInformation("Successfully deleted document {DocumentId} by user {UserId}", documentId, userId);
 
@@ -348,7 +334,7 @@ namespace sigao.api.Services
                     DocumentId = documentId,
                     DocumentName = documentName,
                     DeletionTimestamp = DateTime.UtcNow,
-                    Details = fileDeleted ? "Document and file deleted successfully" : "Document deleted, but physical file could not be removed"
+                    Details = "Document withdrawn; its files and reading records are kept"
                 };
             }
             catch (Exception ex)
@@ -440,9 +426,6 @@ namespace sigao.api.Services
                 _logger.LogDebug("Replacing file for document {DocumentId}. Original file: {OriginalUrl}, New file: {NewFileName} ({NewFileSize} bytes)",
                     documentId, document.Url, newFile.FileName, newFile.Length);
 
-                // Store the old file path for cleanup
-                var oldFilePath = document.Url;
-
                 // Extract directory path from the existing document URL to maintain the same structure
                 var directoryPath = ExtractDirectoryPathFromUrl(document.Url, document.DocumentableId);
 
@@ -451,6 +434,9 @@ namespace sigao.api.Services
                 if (!storageResult.Success)
                 {
                     _logger.LogError("Failed to store new file for document {DocumentId}: {ErrorMessage}", documentId, storageResult.ErrorMessage);
+                    // a refused file (format, size, name) is the caller's to fix: answered 400 with the reason
+                    if (FileStorageService.IsFileRefusal(storageResult.ErrorCode))
+                        throw new ArgumentException(storageResult.ErrorMessage);
                     throw new InvalidOperationException($"Failed to store new file: {storageResult.ErrorMessage}");
                 }
 
@@ -459,8 +445,12 @@ namespace sigao.api.Services
 
                 // Update document properties with new file information
                 document.Url = newFileUrl;
+                // The name carries the format (preview and the downloaded file's name): a .docx replacing a .pdf
+                // must not stay "x.pdf". The base name the user chose is kept.
+                document.Name = WithExtensionOf(document.Name, newFile.FileName);
                 document.Size = newFile.Length;
-                document.Type = newFile.ContentType;
+                document.Type = _fileStorageService.AcceptedMimeType(newFile.FileName, newFile.ContentType) ?? newFile.ContentType;
+                document.FileVersion += 1; // earlier reading records were for the old file (the version row is written on save)
                 document.UpdatedAt = DateTime.UtcNow;
 
                 // Save the updated document
@@ -468,26 +458,8 @@ namespace sigao.api.Services
                 _logger.LogInformation("Successfully updated document {DocumentId} with new file. New URL: {NewUrl}, Size: {NewSize} bytes",
                     documentId, newFileUrl, newFile.Length);
 
-                // Try to clean up the old file (don't fail if this doesn't work)
-                if (!string.IsNullOrWhiteSpace(oldFilePath))
-                {
-                    try
-                    {
-                        var oldFileDeleted = await _fileStorageService.DeleteFileAsync(oldFilePath);
-                        if (oldFileDeleted)
-                        {
-                            _logger.LogDebug("Successfully deleted old file {OldFilePath} for document {DocumentId}", oldFilePath, documentId);
-                        }
-                        else
-                        {
-                            _logger.LogWarning("Could not delete old file {OldFilePath} for document {DocumentId}", oldFilePath, documentId);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "Error deleting old file {OldFilePath} for document {DocumentId}. Continuing with operation.", oldFilePath, documentId);
-                    }
-                }
+                // The earlier file stays where it is: its DocumentVersion row (written with this save) points at it,
+                // and reading records and review decisions about it must keep their bytes.
 
                 _logger.LogInformation("Successfully replaced file for document {DocumentId} by user {UserId}", documentId, userId);
 
@@ -496,7 +468,7 @@ namespace sigao.api.Services
             }
             catch (DocumentOwnershipException ex)
             {
-                _logger.LogWarning("Ownership validation failed for file replacement of document {DocumentId} by user {UserId}: {ErrorCode} - {Message}", 
+                _logger.LogWarning("Ownership validation failed for file replacement of document {DocumentId} by user {UserId}: {ErrorCode} - {Message}",
                     documentId, userId, ex.ErrorCode, ex.Message);
                 throw; // Re-throw to be handled by controller
             }
@@ -522,41 +494,59 @@ namespace sigao.api.Services
             }
         }
 
+        /// <summary>The document name with the extension of the uploaded file (unchanged when they already match or the
+        /// upload has none).</summary>
+        /// <summary>
+        /// Each piece of the dossier is one document whose file has versions (2026-11-17); « Autre » alone gathers several
+        /// files. Same rule as SIGAO-3 lib/document-categories.ts holdsOneDocument.
+        /// </summary>
+        public static bool HoldsOneDocument(DocumentCategory category) => category != DocumentCategory.Autre;
+
+        public static string WithExtensionOf(string name, string? uploadedFileName)
+        {
+            var newExt = Path.GetExtension(uploadedFileName ?? string.Empty);
+            if (string.IsNullOrEmpty(newExt)) return name;
+            var oldExt = Path.GetExtension(name);
+            if (string.Equals(oldExt, newExt, StringComparison.OrdinalIgnoreCase)) return name;
+            var baseName = string.IsNullOrEmpty(oldExt) ? name : name[..^oldExt.Length];
+            return baseName + newExt.ToLowerInvariant();
+        }
+
         /// <summary>
         /// Validates the update request for business rules
         /// </summary>
         /// <param name="request">The update request to validate</param>
         /// <exception cref="ArgumentException">Thrown when validation fails</exception>
-        private void ValidateUpdateRequest(UpdateDocumentRequest request)
+        private static void ValidateUpdateRequest(UpdateDocumentRequest request)
         {
             // Validate name if provided
             if (!string.IsNullOrWhiteSpace(request.Name))
             {
                 if (request.Name.Length > 255)
                 {
-                    throw new ArgumentException("Document name cannot exceed 255 characters", nameof(request.Name));
+                    throw new ArgumentException("Document name cannot exceed 255 characters", nameof(request));
                 }
 
                 // Check for invalid characters in file name
                 var invalidChars = Path.GetInvalidFileNameChars();
                 if (request.Name.IndexOfAny(invalidChars) >= 0)
                 {
-                    throw new ArgumentException("Document name contains invalid characters", nameof(request.Name));
+                    throw new ArgumentException("Document name contains invalid characters", nameof(request));
                 }
             }
 
             // Validate description if provided
             if (request.Description != null && request.Description.Length > 1000)
             {
-                throw new ArgumentException("Description cannot exceed 1000 characters", nameof(request.Description));
+                throw new ArgumentException("Description cannot exceed 1000 characters", nameof(request));
             }
 
             // Validate category if provided
             if (request.Category.HasValue)
             {
-                if (!Enum.IsDefined(typeof(DocumentCategory), request.Category.Value))
+                if (!Enum.IsDefined(request.Category.Value))
                 {
-                    throw new ArgumentException("Invalid document category", nameof(request.Category));
+                    throw new ArgumentException("Invalid document category", nameof(request));
                 }
             }
         }
@@ -578,11 +568,11 @@ namespace sigao.api.Services
                     var uploadsIndex = filePath.IndexOf("uploads", StringComparison.OrdinalIgnoreCase);
                     if (uploadsIndex >= 0)
                     {
-                        var pathFromUploads = filePath.Substring(uploadsIndex).Replace('\\', '/');
+                        var pathFromUploads = filePath[uploadsIndex..].Replace('\\', '/');
                         return $"/{pathFromUploads}";
                     }
                 }
-                
+
                 // Otherwise, construct the proper path for the static file endpoint
                 return $"/uploads/documents/{fileName}";
             }
@@ -606,17 +596,17 @@ namespace sigao.api.Services
             {
                 // Remove the leading slash if present
                 var cleanUrl = documentUrl.TrimStart('/');
-                
+
                 // Check if it follows the expected pattern uploads/documents/{path}
                 if (cleanUrl.StartsWith("uploads/documents/", StringComparison.OrdinalIgnoreCase))
                 {
-                    var pathAfterDocuments = cleanUrl.Substring("uploads/documents/".Length);
-                    
+                    var pathAfterDocuments = cleanUrl["uploads/documents/".Length..];
+
                     // If there's a filename at the end, remove it to get just the directory path
                     if (pathAfterDocuments.Contains('/'))
                     {
                         var lastSlashIndex = pathAfterDocuments.LastIndexOf('/');
-                        var directoryPath = pathAfterDocuments.Substring(0, lastSlashIndex);
+                        var directoryPath = pathAfterDocuments[..lastSlashIndex];
                         return directoryPath;
                     }
                     else
@@ -626,7 +616,7 @@ namespace sigao.api.Services
                         return documentableId;
                     }
                 }
-                
+
                 // Fallback to using the documentable ID if we can't extract a proper path
                 // This maintains backward compatibility
                 _logger.LogWarning("Could not extract directory path from URL: {DocumentUrl}. Using DocumentableId instead.", documentUrl);

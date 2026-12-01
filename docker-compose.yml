@@ -6,15 +6,19 @@ services:
     container_name: sqlserver_dev
     environment:
       - ACCEPT_EULA=Y
-      - SA_PASSWORD=Admin@@1234
+      # never a literal here: export SA_PASSWORD (or put it in an untracked .env next to this file)
+      - SA_PASSWORD=${SA_PASSWORD:?Set SA_PASSWORD before starting SQL Server}
       - MSSQL_PID=Developer
     ports:
-      - "1433:1433"
+      # loopback only: the development database is not for the network
+      - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver_data:/var/opt/mssql
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P admin -Q 'SELECT 1'"]
+      # SQL Server 2022 images ship sqlcmd under mssql-tools18 (-C: trust the self-signed certificate);
+      # the password is the container's own SA_PASSWORD ($$ escapes compose interpolation)
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3

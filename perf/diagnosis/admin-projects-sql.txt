@@ -1,0 +1,12 @@
+== /api/projects: 5 slowest requests (Admin-sized)
+  server 4,061 ms | 5 SQL cmds, execute total 134 ms (3%) | longest: 99ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 17ms SELECT [l].[Id], [l].[AwardedBidId], [l], 13ms SELECT [r].[Id], [r].[Comment], [r].[Cre
+  server 2,715 ms | 5 SQL cmds, execute total 179 ms (7%) | longest: 141ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 21ms SELECT [l].[Id], [l].[AwardedBidId], [l], 15ms SELECT [r].[Id], [r].[Comment], [r].[Cre
+  server 2,551 ms | 5 SQL cmds, execute total 207 ms (8%) | longest: 155ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 34ms SELECT [r].[Id], [r].[Comment], [r].[Cre, 16ms SELECT [l].[Id], [l].[AwardedBidId], [l]
+  server 2,537 ms | 5 SQL cmds, execute total 150 ms (6%) | longest: 107ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 28ms SELECT [l].[Id], [l].[AwardedBidId], [l], 13ms SELECT [r].[Id], [r].[Comment], [r].[Cre
+  server 2,448 ms | 5 SQL cmds, execute total 105 ms (4%) | longest: 81ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 15ms SELECT [l].[Id], [l].[AwardedBidId], [l], 6ms SELECT [r].[Id], [r].[Comment], [r].[Cre
+== /api/projects/summary: 5 slowest requests (Admin-sized)
+  server 2,076 ms | 5 SQL cmds, execute total 113 ms (5%) | longest: 87ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 15ms SELECT [l].[Id], [l].[AwardedBidId], [l], 9ms SELECT [d].[DocumentableId] AS [ProjectI
+  server 1,952 ms | 5 SQL cmds, execute total 107 ms (5%) | longest: 85ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 15ms SELECT [l].[Id], [l].[AwardedBidId], [l], 5ms SELECT [d].[DocumentableId] AS [ProjectI
+  server 1,943 ms | 5 SQL cmds, execute total 131 ms (7%) | longest: 103ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 16ms SELECT [l].[Id], [l].[AwardedBidId], [l], 10ms SELECT [d].[DocumentableId] AS [ProjectI
+  server 1,857 ms | 5 SQL cmds, execute total 157 ms (8%) | longest: 122ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 19ms SELECT [l].[Id], [l].[AwardedBidId], [l], 10ms SELECT [d].[DocumentableId] AS [ProjectI
+  server 1,849 ms | 5 SQL cmds, execute total 98 ms (5%) | longest: 75ms SELECT [p].[Id], [p].[CreatedAt], [p].[D, 14ms SELECT [l].[Id], [l].[AwardedBidId], [l], 7ms SELECT [d].[DocumentableId] AS [ProjectI

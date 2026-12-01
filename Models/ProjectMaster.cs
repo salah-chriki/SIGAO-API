@@ -13,5 +13,5 @@ public class ProjectMaster : BaseEntity
     public string PassationMode { get; set; } = string.Empty;
     public bool IsPpm { get; set; }
 
-    public ICollection<Project> Projects { get; set; } = new List<Project>();
-} 
+    public ICollection<Project> Projects { get; set; } = [];
+}

@@ -1,5 +1,3 @@
-using System.Threading.Tasks;
-
 namespace sigao.api.Interfaces
 {
     public interface IEmailService

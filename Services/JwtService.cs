@@ -9,6 +9,9 @@ namespace sigao.api.Services
 {
     public class JwtService : IJwtService
     {
+        /// <summary>Claim carrying the token's issue time in Unix milliseconds.</summary>
+        public const string IssuedAtMillisecondsClaim = "iat_ms";
+
         private readonly IConfiguration _configuration;
         private readonly ILogger<JwtService> _logger;
         private readonly string _secretKey;
@@ -20,7 +23,7 @@ namespace sigao.api.Services
         {
             _configuration = configuration;
             _logger = logger;
-            
+
             _secretKey = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey not configured");
             _issuer = _configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("JWT Issuer not configured");
             _audience = _configuration["Jwt:Audience"] ?? throw new InvalidOperationException("JWT Audience not configured");
@@ -38,6 +41,7 @@ namespace sigao.api.Services
             {
                 var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secretKey));
                 var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+                var issuedAt = DateTimeOffset.UtcNow;
 
                 var claims = new List<Claim>
                 {
@@ -45,7 +49,12 @@ namespace sigao.api.Services
                     new(ClaimTypes.Email, user.Email),
                     new(ClaimTypes.Name, user.FullName),
                     new(ClaimTypes.Role, user.Role),
-                    new("IsActive", user.IsActive.ToString())
+                    new("IsActive", user.IsActive.ToString()),
+                    new(JwtRegisteredClaimNames.Iat, issuedAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
+                    // issue time in milliseconds, compared with User.SessionsValidFrom on every request (Program.cs):
+                    // "iat" counts whole seconds, which cannot tell a token issued just before a sign-out from one
+                    // issued just after it
+                    new(IssuedAtMillisecondsClaim, issuedAt.ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
                 };
 
                 // Add division claim if user has a division
@@ -75,7 +84,7 @@ namespace sigao.api.Services
                 );
 
                 var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-                
+
                 _logger.LogInformation("JWT token generated for user {UserId}", user.Id);
                 return tokenString;
             }
@@ -106,10 +115,10 @@ namespace sigao.api.Services
                 };
 
                 var principal = tokenHandler.ValidateToken(token, validationParameters, out SecurityToken validatedToken);
-                
+
                 // Ensure the token is a JWT token
-                if (validatedToken is not JwtSecurityToken jwtToken || 
-                    !jwtToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
+                if (validatedToken is not JwtSecurityToken jwtToken ||
+                    !jwtToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.OrdinalIgnoreCase))
                 {
                     _logger.LogWarning("Invalid JWT token format or algorithm");
                     return null;
@@ -139,7 +148,7 @@ namespace sigao.api.Services
             try
             {
                 var tokenHandler = new JwtSecurityTokenHandler();
-                
+
                 if (!tokenHandler.CanReadToken(token))
                 {
                     return true;

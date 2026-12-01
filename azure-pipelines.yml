@@ -1,0 +1,200 @@
+# PROPOSED (perf engagement Phase 7, perf/REPORT.md); no pipeline uses this file yet.
+# Create it in Azure DevOps: Pipelines → New pipeline → this repository → Existing YAML file → /azure-pipelines.yml.
+#
+# Stage Checks (every PR, Microsoft-hosted): API build + the layer rules (perf/scripts/check_api_layers.py).
+# Stage Security (every PR, Microsoft-hosted; audit/REPORT-2026-11-14.md §4): the whole API test suite against SQL
+# Server LocalDB (it holds the security regression tests: tests/Sigao.Api.Tests/Security), the NuGet vulnerability
+# audit (fails on any advisory), a gitleaks scan of the full history (fails on any secret not triaged in
+# .gitleaksignore) and Semgrep (C# and secrets rulesets plus audit/semgrep/sigao-security.yml; fails on any finding).
+# Stage Perf (nightly + on demand, self-hosted Windows agent shaped like production: one box with SQL Server
+# Express, as in perf/PHASE0.md): rebuilds SIGAO_DB_PERF, starts the Release API and the SIGAO-3 production build,
+# then runs the contract/equivalence checks, the API latency budget (k6, 50 VUs), the Lighthouse LCP and
+# accessibility budgets, and the e2e accessibility suite (axe, WCAG 2.1 AA).
+#
+# Prerequisites for the Perf stage:
+# - an agent pool "SIGAO-Perf" whose agent has SQL Server Express (instance .\SQLEXPRESS01 with SIGAO_DB_MULTI_LOT,
+#   the generator's source), sqlcmd, the .NET SDK, Node 22, Python 3, k6, dotnet-counters and Git Bash;
+# - a variable group "sigao-perf" with the secret PERF_PASSWORD (the perf users' password, never in the repo);
+# - the SIGAO-3 repository reachable as below (change `type`/`name` if it lives on GitHub: type github + endpoint).
+
+trigger:
+  branches:
+    include: [main, dev, test]
+pr:
+  branches:
+    include: [main, dev, test]
+schedules:
+  - cron: '0 2 * * 1-5'
+    displayName: nightly perf budgets
+    branches:
+      include: [dev]
+    always: true
+
+resources:
+  repositories:
+    - repository: web
+      type: git
+      name: SIGAO/SIGAO-3
+      ref: refs/heads/dev
+
+stages:
+  - stage: Checks
+    pool:
+      vmImage: ubuntu-latest
+    jobs:
+      - job: build_and_layers
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              version: '10.x'
+          - script: dotnet build sigao.api.csproj -c Release
+            displayName: API build
+          - script: python3 -I perf/scripts/check_api_layers.py .
+            displayName: Layer rules (controllers off AppDbContext, no new layer-skipping references)
+
+  - stage: Security
+    dependsOn: []
+    jobs:
+      - job: api_tests
+        displayName: API tests (security regression suites included)
+        pool:
+          vmImage: windows-latest # SQL Server LocalDB is installed on Microsoft's Windows images
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              version: '10.x'
+          - pwsh: sqllocaldb start MSSQLLocalDB
+            displayName: Start SQL Server LocalDB
+          - pwsh: dotnet restore sigao.api.csproj -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low "-p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904"
+            displayName: NuGet vulnerability audit (direct and transitive)
+          - pwsh: dotnet test tests/Sigao.Api.Tests --logger trx --results-directory "$(Agent.TempDirectory)/tests"
+            displayName: dotnet test
+            env:
+              # the suite creates, migrates and drops this database (ApiFactory)
+              SIGAO_TEST_DB: Server=(localdb)\MSSQLLocalDB;Database=SIGAO_DB_CLEANUP_TEST_CI;Trusted_Connection=True;TrustServerCertificate=True
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: '$(Agent.TempDirectory)/tests/*.trx'
+
+      - job: secrets
+        displayName: Secret scan (gitleaks, full history) and static analysis (Semgrep)
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - checkout: self
+            fetchDepth: 0
+          - script: |
+              docker run --rm -v "$(Build.SourcesDirectory):/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 \
+                git /repo --redact --no-banner --report-format sarif --report-path /repo/gitleaks.sarif
+            displayName: gitleaks
+          - script: |
+              docker run --rm -v "$(Build.SourcesDirectory):/src" -w /src semgrep/semgrep:1.185.0 \
+                semgrep scan --metrics=off --error --config p/csharp --config p/secrets \
+                --config audit/semgrep/sigao-security.yml \
+                --exclude bin --exclude obj --exclude tests --exclude Migrations --exclude perf \
+                --sarif --output semgrep.sarif .
+            displayName: Semgrep
+          - publish: $(Build.SourcesDirectory)/gitleaks.sarif
+            artifact: gitleaks
+            condition: always()
+          - publish: $(Build.SourcesDirectory)/semgrep.sarif
+            artifact: semgrep
+            condition: always()
+
+  - stage: Perf
+    dependsOn: Checks
+    condition: and(succeeded(), or(eq(variables['Build.Reason'], 'Schedule'), eq(variables['Build.Reason'], 'Manual')))
+    pool: SIGAO-Perf
+    variables:
+      - group: sigao-perf
+    jobs:
+      - job: budgets
+        timeoutInMinutes: 60
+        steps:
+          - checkout: self
+            path: s/SIGAO-API
+          - checkout: web
+            path: s/SIGAO-3
+
+          - bash: perf/datagen/run.sh
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-API
+            displayName: Rebuild SIGAO_DB_PERF (5,000 projects, 400 users, seed 1)
+
+          - pwsh: |
+              $api = "$(Pipeline.Workspace)/s/SIGAO-API"
+              $docs = "$api/uploads/documents"
+              dotnet build "$api/sigao.api.csproj" -c Release
+              # Production refuses the committed Jwt:SecretKey (audit SEC-02): a throwaway key per run.
+              # The auth rate limit (10/min per client IP) is lifted: k6's setup logs in up to 100 users, and the
+              # contract and Lighthouse checks several more, all from the agent's one IP.
+              $jwtKey = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+              Start-Process dotnet -ArgumentList @("run", "--project", "$api/sigao.api.csproj", "-c", "Release", "--no-build",
+                "--no-launch-profile", "--", "--urls", "http://localhost:5010", "--environment", "Production", "--Jwt:SecretKey=$jwtKey",
+                "--ConnectionStrings:DefaultConnection=Server=.\SQLEXPRESS01;Database=SIGAO_DB_PERF;Trusted_Connection=True;TrustServerCertificate=True",
+                "--DocumentManagement:StoragePath=$docs", "--FileStorage:StoragePath=$docs",
+                "--Security:AuthRateLimitPerMinute=100000") -RedirectStandardOutput "$(Agent.TempDirectory)/api.log"
+              $web = "$(Pipeline.Workspace)/s/SIGAO-3"
+              # the same API address at build time (the /api rewrite) and at start (SIGAO-3 src/instrumentation.ts checks it)
+              $env:API_URL = "http://localhost:5010/api"
+              npm ci --prefix $web
+              npm run build --prefix $web
+              Start-Process npm -ArgumentList @("--prefix", $web, "run", "start") -RedirectStandardOutput "$(Agent.TempDirectory)/web.log"
+              foreach ($url in "http://localhost:5010/health/ready", "http://localhost:3000/api/health") {
+                for ($i = 0; $i -lt 60; $i++) {
+                  try { Invoke-WebRequest $url -UseBasicParsing -SkipHttpErrorCheck | Out-Null; break } catch { Start-Sleep 2 }
+                }
+              }
+            displayName: Start the Release API and the web production build
+
+          - bash: perf/ci/contract-check.sh "$(Build.ArtifactStagingDirectory)/contract"
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-API
+            env: { PERF_PASSWORD: $(PERF_PASSWORD) }
+            displayName: Contract and equivalence (152 responses, paged summary, pending actions)
+
+          - bash: perf/ci/api-budget.sh "$(Build.ArtifactStagingDirectory)/api-budget"
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-API
+            env: { PERF_PASSWORD: $(PERF_PASSWORD), K6: k6 }
+            displayName: API latency budget (p95 <= 300 ms at 50 VUs)
+
+          - bash: npm run check:lighthouse -- "$(Build.ArtifactStagingDirectory)/lighthouse"
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-3
+            env: { PERF_PASSWORD: $(PERF_PASSWORD) }
+            displayName: Lighthouse budgets, LCP and accessibility score (/login, /daos, /dashboard, /dao/<id>)
+
+          # axe WCAG 2.1 AA on each role's pages with real data; fails on violations not in e2e/a11y-baseline.json.
+          # The perf users stand in for the e2e test users (one per role, same password as the Lighthouse step).
+          - bash: |
+              npx playwright install chromium
+              npm run test:a11y
+              # the Content-Security-Policy sweep: every role's pages and the document previews, no violation
+              npx playwright test e2e/scenarios/content-security-policy.spec.ts --project=chromium
+            workingDirectory: $(Pipeline.Workspace)/s/SIGAO-3
+            env:
+              CI: 'true'
+              E2E_BASE_URL: http://localhost:3000
+              E2E_API_URL: http://localhost:5010/api
+              TEST_USER_ST_EMAIL: perf.st.0001@sigao.test
+              TEST_USER_SM_EMAIL: perf.sm.0017@sigao.test
+              TEST_USER_CE_EMAIL: perf.ce.0001@sigao.test
+              TEST_USER_SB_EMAIL: perf.sb.0001@sigao.test
+              TEST_USER_SOR_EMAIL: perf.sor.0001@sigao.test
+              TEST_USER_TP_EMAIL: perf.tp.0001@sigao.test
+              TEST_USER_ADMIN_EMAIL: admin@onssa.gov.ma
+              TEST_USER_ST_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_SM_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_CE_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_SB_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_SOR_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_TP_PASSWORD: $(PERF_PASSWORD)
+              TEST_USER_ADMIN_PASSWORD: $(PERF_PASSWORD)
+            displayName: Accessibility e2e (axe WCAG 2.1 AA, fails on new violations)
+
+          - publish: $(Pipeline.Workspace)/s/SIGAO-3/playwright-report
+            artifact: a11y-report
+            condition: always()
+
+          - publish: $(Build.ArtifactStagingDirectory)
+            artifact: perf-budgets
+            condition: always()

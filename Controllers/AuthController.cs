@@ -1,10 +1,10 @@
+using sigao.api.Logging;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
-using Serilog;
-using Microsoft.Extensions.Configuration;
+using sigao.api.Services;
 
 namespace sigao.api.Controllers
 {
@@ -41,34 +41,36 @@ namespace sigao.api.Controllers
         /// <param name="request">Login credentials</param>
         /// <returns>JWT token and user information</returns>
         [HttpPost("login")]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> Login([FromBody] AuthenticationRequest request)
         {
             try
             {
                 if (!ModelState.IsValid)
                 {
-                    _logger.LogWarning("Login attempt with invalid model state for email: {Email}", request?.Email);
+                    _logger.LogWarning("Login attempt with invalid model state for email: {Email}", request.Email);
                     return BadRequest(ModelState);
                 }
 
                 var response = await _authenticationService.AuthenticateAsync(request);
-                
-                _logger.LogInformation("User {Email} logged in successfully", request.Email);
+
+                // The outcome is logged once, as a security event, by AuthenticationService
+                _logger.LogDebug("User {Email} logged in successfully", request.Email);
                 return Ok(response);
             }
             catch (UnauthorizedAccessException ex)
             {
-                _logger.LogWarning("Login failed for email {Email}: {Message}", request?.Email, ex.Message);
+                _logger.LogDebug("Login refused for email {Email}: {Message}", request.Email, ex.Message);
                 return Unauthorized(new { message = ex.Message });
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("Login failed due to validation error for email {Email}: {Message}", request?.Email, ex.Message);
+                _logger.LogWarning("Login failed due to validation error for email {Email}: {Message}", request.Email, ex.Message);
                 return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error during login for email: {Email}", request?.Email);
+                _logger.LogError(ex, "Unexpected error during login for email: {Email}", request.Email);
                 return StatusCode(500, new { message = "An unexpected error occurred during login" });
             }
         }
@@ -91,8 +93,8 @@ namespace sigao.api.Controllers
                 }
 
                 await _authenticationService.LogoutAsync(userId);
-                
-                _logger.LogInformation("User {UserId} logged out successfully", userId);
+
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.Logout, "User {UserId} logged out", userId);
                 return Ok(new { message = "Logged out successfully" });
             }
             catch (Exception ex)
@@ -109,6 +111,7 @@ namespace sigao.api.Controllers
         /// <returns>Success response</returns>
         [HttpPost("change-password")]
         [Authorize]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
         {
             try
@@ -155,24 +158,27 @@ namespace sigao.api.Controllers
         /// <returns>Success response</returns>
         [HttpPost("forgot-password")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
         {
             try
             {
                 if (!ModelState.IsValid)
                 {
-                    _logger.LogWarning("Password reset request with invalid model state for email: {Email}", request?.Email);
+                    _logger.LogWarning("Password reset request with invalid model state for email: {Email}", request.Email);
                     return BadRequest(ModelState);
                 }
 
+                // The e-mail is queued (PasswordResetMailer): a mail server failure or delay happens after this
+                // answer, so it can't tell the caller whether the address has an account
                 await _authenticationService.RequestPasswordResetAsync(request.Email);
-                
+
                 // We always return success for security reasons (don't reveal if email exists)
                 return Ok(new { message = "If your email is registered, you will receive a password reset link shortly." });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error during password reset request for email: {Email}", request?.Email);
+                _logger.LogError(ex, "Unexpected error during password reset request for email: {Email}", request.Email);
                 return StatusCode(500, new { message = "An unexpected error occurred during password reset request" });
             }
         }
@@ -184,6 +190,7 @@ namespace sigao.api.Controllers
         /// <returns>Success response</returns>
         [HttpPost("reset-password-with-token")]
         [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
         public async Task<IActionResult> ResetPasswordWithToken([FromBody] ResetPasswordTokenRequest request)
         {
             try
@@ -220,22 +227,26 @@ namespace sigao.api.Controllers
         /// Creates a new user account (Admin only)
         /// </summary>
         /// <param name="request">User creation details</param>
+        /// <param name="guard">Decides whether the caller may create this account</param>
         /// <returns>Created user information</returns>
         [HttpPost("create-user")]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
+        [Authorize]
+        public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request, [FromServices] IUserManagementGuard guard)
         {
             try
             {
+                // Admin, or a user manager within their limits (UserManagementGuard)
+                if (await guard.RefusalAsync(User, null, request.Role, request.Permissions) is { } reason)
+                    return StatusCode(403, new { message = reason });
                 if (!ModelState.IsValid)
                 {
-                    _logger.LogWarning("User creation attempt with invalid model state for email: {Email}", request?.Email);
+                    _logger.LogWarning("User creation attempt with invalid model state for email: {Email}", request.Email);
                     return BadRequest(ModelState);
                 }
 
                 var adminUserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var userId = await _authenticationService.CreateUserAsync(request);
-                
+
                 // Get the created user details to return
                 var userDto = await _userService.GetByIdWithDetailsAsync(userId);
                 if (userDto == null)
@@ -244,22 +255,23 @@ namespace sigao.api.Controllers
                     return StatusCode(500, new { message = "User created but could not retrieve details" });
                 }
 
-                _logger.LogInformation("User {Email} created successfully by admin {AdminUserId}", request.Email, adminUserId);
+                await guard.AuditAsync(UserAuditOperations.Create, userId, request.Email, new { role = request.Role, request.DirectionId, request.DivisionId, permissions = request.Permissions });
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.UserAdministration, "User {Email} created by admin {AdminUserId}", request.Email, adminUserId);
                 return CreatedAtAction(nameof(GetUser), new { id = userId }, userDto);
             }
             catch (InvalidOperationException ex)
             {
-                _logger.LogWarning("User creation failed for email {Email}: {Message}", request?.Email, ex.Message);
+                _logger.LogWarning("User creation failed for email {Email}: {Message}", request.Email, ex.Message);
                 return Conflict(new { message = ex.Message });
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("User creation failed due to validation error for email {Email}: {Message}", request?.Email, ex.Message);
+                _logger.LogWarning("User creation failed due to validation error for email {Email}: {Message}", request.Email, ex.Message);
                 return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error during user creation for email: {Email}", request?.Email);
+                _logger.LogError(ex, "Unexpected error during user creation for email: {Email}", request.Email);
                 return StatusCode(500, new { message = "An unexpected error occurred during user creation" });
             }
         }
@@ -268,16 +280,19 @@ namespace sigao.api.Controllers
         /// Resets a user's password (Admin only)
         /// </summary>
         /// <param name="request">User ID and new password</param>
+        /// <param name="guard">Decides whether the caller may manage this account</param>
         /// <returns>Success response</returns>
         [HttpPost("reset-password")]
-        [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+        [Authorize]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, [FromServices] IUserManagementGuard guard)
         {
             try
             {
+                if (await guard.RefusalAsync(User, request.UserId, null, null) is { } reason)
+                    return StatusCode(403, new { message = reason });
                 if (!ModelState.IsValid)
                 {
-                    _logger.LogWarning("Password reset attempt with invalid model state for user: {UserId}", request?.UserId);
+                    _logger.LogWarning("Password reset attempt with invalid model state for user: {UserId}", request.UserId);
                     return BadRequest(ModelState);
                 }
 
@@ -289,17 +304,18 @@ namespace sigao.api.Controllers
                     return BadRequest(new { message = "Password reset failed" });
                 }
 
-                _logger.LogInformation("Password reset successfully for user {UserId} by admin {AdminUserId}", request.UserId, adminUserId);
+                await guard.AuditAsync(UserAuditOperations.PasswordReset, request.UserId, null);
+                _logger.LogSecurityEvent(LogLevel.Information, SecurityEvents.UserAdministration, "Password reset for user {UserId} by admin {AdminUserId}", request.UserId, adminUserId);
                 return Ok(new { message = "Password reset successfully" });
             }
             catch (ArgumentException ex)
             {
-                _logger.LogWarning("Password reset failed due to validation error for user {UserId}: {Message}", request?.UserId, ex.Message);
+                _logger.LogWarning("Password reset failed due to validation error for user {UserId}: {Message}", request.UserId, ex.Message);
                 return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error during password reset for user: {UserId}", request?.UserId);
+                _logger.LogError(ex, "Unexpected error during password reset for user: {UserId}", request.UserId);
                 return StatusCode(500, new { message = "An unexpected error occurred during password reset" });
             }
         }
@@ -331,8 +347,8 @@ namespace sigao.api.Controllers
                 var passwordExpirationDays = _configuration.GetValue<int>("Authentication:PasswordExpirationDays", 90);
                 var passwordExpirationWarningDays = _configuration.GetValue<int>("Authentication:PasswordExpirationWarningDays", 7);
 
-                var daysUntilExpiration = user.PasswordLastChangedAt.HasValue ? 
-                    passwordExpirationDays - (DateTime.UtcNow - user.PasswordLastChangedAt.Value).TotalDays : 
+                var daysUntilExpiration = user.PasswordLastChangedAt.HasValue ?
+                    passwordExpirationDays - (DateTime.UtcNow - user.PasswordLastChangedAt.Value).TotalDays :
                     passwordExpirationDays;
 
                 var response = new PasswordStatusResponse
@@ -348,7 +364,7 @@ namespace sigao.api.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error during password status check for user: {UserId}", 
+                _logger.LogError(ex, "Unexpected error during password status check for user: {UserId}",
                     User.FindFirst(ClaimTypes.NameIdentifier)?.Value);
                 return StatusCode(500, new { message = "An unexpected error occurred during password status check" });
             }
@@ -384,7 +400,7 @@ namespace sigao.api.Controllers
             try
             {
                 var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                 var email = User.FindFirst(ClaimTypes.Email)?.Value;
+                var email = User.FindFirst(ClaimTypes.Email)?.Value;
                 var role = User.FindFirst(ClaimTypes.Role)?.Value;
                 if (string.IsNullOrEmpty(userId))
                 {
@@ -434,8 +450,8 @@ namespace sigao.api.Controllers
                     return Unauthorized(new { message = "User not found" });
                 }
 
-                return Ok(new 
-                { 
+                return Ok(new
+                {
                     valid = true,
                     user = userDto
                 });

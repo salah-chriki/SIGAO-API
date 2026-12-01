@@ -1,0 +1,5 @@
+mode=stepped label=D3-stepped-extended
+api=d55b122 web=754e3b3 k6=k6.exe v2.3.0 (commit/e088784614, go1.26.8, windows/amd64)
+started=2026-11-08T09:20:17Z
+steps=100,150,200,300,400,600
+finished=2026-11-08T09:32:31Z

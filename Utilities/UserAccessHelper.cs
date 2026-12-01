@@ -8,11 +8,14 @@ namespace sigao.api.Utilities
         public static async Task<(List<string> DirectionIds, List<string> DivisionIds)> GetUserAccessListsAsync(AppDbContext context, string userId)
         {
             // Get all access records for the user
+            // read-only: callers only need the id lists, and tracking these rows made EF fix them up into
+            // User.ProjectAccesses of users loaded later in the same request, changing those responses
             var userAccessList = await context.UserProjectAccess
+                .AsNoTracking()
                 .Where(ua => ua.UserId == userId)
                 .ToListAsync();
 
-            if (!userAccessList.Any())
+            if (userAccessList.Count == 0)
                 return (new List<string>(), new List<string>());
 
             // Build a list of direction and division IDs the user has access to

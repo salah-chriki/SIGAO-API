@@ -8,7 +8,7 @@ namespace sigao.api.Models
         public string ExecutionTimeframe { get; set; } = string.Empty;
         public DateTime SubmissionDate { get; set; }
         public string Observations { get; set; } = string.Empty;
-        
+
         // FK to Lot
         public string LotId { get; set; } = string.Empty;
         public Lot? Lot { get; set; }

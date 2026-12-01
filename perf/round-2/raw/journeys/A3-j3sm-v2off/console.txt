@@ -1,0 +1,6 @@
+J3 SM rep 0: load-dao-detail=1242ms consult-documents=433ms transmit-to-ce=765ms
+J3 SM rep 1: load-dao-detail=588ms consult-documents=410ms transmit-to-ce=560ms
+J3 SM rep 2: load-dao-detail=579ms consult-documents=340ms transmit-to-ce=545ms
+J3 SM rep 3: load-dao-detail=563ms consult-documents=348ms transmit-to-ce=542ms
+J3 SM rep 4: load-dao-detail=566ms consult-documents=270ms transmit-to-ce=543ms
+J3 SM rep 5: load-dao-detail=541ms consult-documents=357ms transmit-to-ce=546ms

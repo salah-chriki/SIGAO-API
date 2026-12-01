@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using sigao.api.Interfaces;
+using sigao.api.Logging;
 using sigao.api.Models;
 
 namespace sigao.api.Services
@@ -9,11 +9,13 @@ namespace sigao.api.Services
     {
         private readonly FileStorageOptions _options;
         private readonly ILogger<FileStorageService> _logger;
+        private readonly IMalwareScanner? _scanner;
 
-        public FileStorageService(IOptions<FileStorageOptions> options, ILogger<FileStorageService> logger)
+        public FileStorageService(IOptions<FileStorageOptions> options, ILogger<FileStorageService> logger, IMalwareScanner? scanner = null)
         {
             _options = options.Value;
             _logger = logger;
+            _scanner = scanner;
         }
 
         public async Task<FileStorageResult> StoreFileAsync(IFormFile file, string directory)
@@ -25,18 +27,35 @@ namespace sigao.api.Services
             {
                 // Comprehensive validation with detailed error messages
                 var validationResult = ValidateFileForStorage(file);
-                if (!validationResult.Success)
+                if (!validationResult.Success || file == null)
                 {
                     _logger.LogWarning("File validation failed for {FileName}: {ErrorMessage}", fileName, validationResult.ErrorMessage);
                     return validationResult;
+                }
+                if (await ValidateContentAsync(file) is { } contentRefusal)
+                {
+                    return contentRefusal;
                 }
 
                 // Generate unique filename
                 var uniqueFileName = GenerateUniqueFileName(file.FileName);
                 _logger.LogDebug("Generated unique filename: {UniqueFileName} for original: {OriginalFileName}", uniqueFileName, file.FileName);
-                
-                // Create directory path with error handling
+
+                // Create directory path with error handling. The folder comes from the request (the DAO id): it must
+                // stay inside the storage root, as Path.Combine follows "..", and drops the root for a rooted path (audit SEC-04)
                 var directoryPath = Path.Combine(_options.StoragePath, directory);
+                var storageRoot = Path.GetFullPath(_options.StoragePath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                if (string.IsNullOrWhiteSpace(directory) || Path.IsPathRooted(directory)
+                    || !Path.GetFullPath(directoryPath).TrimEnd(Path.DirectorySeparatorChar).Equals(storageRoot + directory.Trim('/', '\\').Replace('/', Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogWarning("Rejected storage folder {Directory} outside the storage root", directory);
+                    return new FileStorageResult
+                    {
+                        Success = false,
+                        ErrorMessage = "Invalid storage folder",
+                        ErrorCode = "INVALID_STORAGE_FOLDER"
+                    };
+                }
                 try
                 {
                     Directory.CreateDirectory(directoryPath);
@@ -72,7 +91,7 @@ namespace sigao.api.Services
                 var driveInfo = new DriveInfo(driveRoot!);
                 if (driveInfo.AvailableFreeSpace < file.Length * 2) // Require 2x file size for safety
                 {
-                    _logger.LogError("Insufficient disk space. Available: {AvailableSpace}, Required: {RequiredSpace}", 
+                    _logger.LogError("Insufficient disk space. Available: {AvailableSpace}, Required: {RequiredSpace}",
                         driveInfo.AvailableFreeSpace, file.Length * 2);
                     return new FileStorageResult
                     {
@@ -163,7 +182,7 @@ namespace sigao.api.Services
         /// <summary>
         /// Comprehensive file validation with detailed error reporting
         /// </summary>
-        private FileStorageResult ValidateFileForStorage(IFormFile file)
+        private FileStorageResult ValidateFileForStorage(IFormFile? file)
         {
             if (file == null)
             {
@@ -180,7 +199,7 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = "File is empty (0 bytes)",
+                    ErrorMessage = "Le fichier est vide (0 octet).",
                     ErrorCode = "EMPTY_FILE"
                 };
             }
@@ -190,7 +209,7 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = "File name is required",
+                    ErrorMessage = "Le fichier n'a pas de nom.",
                     ErrorCode = "MISSING_FILENAME"
                 };
             }
@@ -202,18 +221,18 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = $"File name contains invalid characters: {string.Join(", ", invalidChars.Where(c => file.FileName.Contains(c)))}",
+                    ErrorMessage = $"Le nom du fichier contient des caractères interdits : {string.Join(" ", invalidChars.Where(c => file.FileName.Contains(c) && !char.IsControl(c)))}",
                     ErrorCode = "INVALID_FILENAME_CHARACTERS"
                 };
             }
 
             // Validate file type
-            if (!IsValidFileType(file.ContentType))
+            if (AcceptedMimeType(file.FileName, file.ContentType) == null)
             {
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = $"File type '{file.ContentType}' is not allowed. Allowed types: {string.Join(", ", _options.AllowedMimeTypes)}",
+                    ErrorMessage = $"Le format du fichier « {file.FileName} » n'est pas accepté. Formats acceptés : PDF, Word (.doc, .docx), Excel (.xls, .xlsx).",
                     ErrorCode = "INVALID_FILE_TYPE"
                 };
             }
@@ -224,7 +243,7 @@ namespace sigao.api.Services
                 return new FileStorageResult
                 {
                     Success = false,
-                    ErrorMessage = $"File size ({FormatFileSize(file.Length)}) exceeds maximum allowed size ({FormatFileSize(_options.MaxFileSize)})",
+                    ErrorMessage = $"Fichier trop volumineux : {FormatFileSize(file.Length)} (maximum {FormatFileSize(_options.MaxFileSize)}).",
                     ErrorCode = "FILE_TOO_LARGE"
                 };
             }
@@ -235,15 +254,15 @@ namespace sigao.api.Services
         /// <summary>
         /// Formats file size in human-readable format
         /// </summary>
-        private string FormatFileSize(long bytes)
+        private static string FormatFileSize(long bytes)
         {
-            string[] sizes = { "B", "KB", "MB", "GB" };
+            string[] sizes = ["B", "KB", "MB", "GB"];
             double len = bytes;
             int order = 0;
             while (len >= 1024 && order < sizes.Length - 1)
             {
                 order++;
-                len = len / 1024;
+                len /= 1024;
             }
             return $"{len:0.##} {sizes[order]}";
         }
@@ -253,7 +272,7 @@ namespace sigao.api.Services
             try
             {
                 var actualPath = ConvertUrlToFilePath(filePath);
-                
+
                 if (await FileExistsAsync(filePath))
                 {
                     File.Delete(actualPath);
@@ -280,6 +299,15 @@ namespace sigao.api.Services
         /// </summary>
         private string ConvertUrlToFilePath(string urlOrPath)
         {
+            // A URL built from the configured storage folder ("/" + StoragePath + "/…"), whatever that folder is
+            var storage = _options.StoragePath.Replace('\\', '/').Trim('/');
+            var trimmed = urlOrPath.Replace('\\', '/').TrimStart('/');
+            if (storage.Length > 0 && !Path.IsPathRooted(_options.StoragePath)
+                && trimmed.StartsWith(storage + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.Combine(_options.StoragePath, trimmed[(storage.Length + 1)..]);
+            }
+
             // If it's already a file system path, return as-is
             if (!urlOrPath.StartsWith("/uploads/documents", StringComparison.OrdinalIgnoreCase))
             {
@@ -288,9 +316,9 @@ namespace sigao.api.Services
 
             // Convert URL to file system path
             // Remove the "/uploads/documents" prefix and convert to file system path
-            var relativePath = urlOrPath.Substring("/uploads/documents".Length).TrimStart('/');
+            var relativePath = urlOrPath["/uploads/documents".Length..].TrimStart('/');
             var filePath = Path.Combine(_options.StoragePath, relativePath);
-            
+
             return filePath;
         }
 
@@ -300,8 +328,75 @@ namespace sigao.api.Services
             var nameWithoutExtension = Path.GetFileNameWithoutExtension(originalFileName);
             var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var guid = Guid.NewGuid().ToString("N")[..8]; // First 8 characters of GUID
-            
+
             return $"{nameWithoutExtension}_{timestamp}_{guid}{extension}";
+        }
+
+        /// <summary>
+        /// The MIME type a file is accepted under, or null when it is refused. The extension decides (the declared
+        /// type comes from the browser: it is empty for Word and Excel files on a workstation without Office, and
+        /// anything a caller cares to send). A declared type, when there is one, must be an allowed one too.
+        /// </summary>
+        public string? AcceptedMimeType(string? fileName, string? contentType)
+        {
+            var byExtension = GetMimeType(fileName ?? string.Empty);
+            if (!IsValidFileType(byExtension)) return null;
+            if (string.IsNullOrWhiteSpace(contentType) || contentType.Equals("application/octet-stream", StringComparison.OrdinalIgnoreCase))
+                return byExtension;
+            return IsValidFileType(contentType) ? byExtension : null;
+        }
+
+        /// <summary>Refusals caused by the file itself (the caller answers 400 / 413, not 500).</summary>
+        public static bool IsFileRefusal(string? errorCode) => errorCode is "NULL_FILE" or "EMPTY_FILE" or "MISSING_FILENAME"
+            or "INVALID_FILENAME_CHARACTERS" or "INVALID_FILE_TYPE" or "FILE_TOO_LARGE" or "INVALID_FILE_CONTENT" or "MALWARE_DETECTED";
+
+        /// <summary>
+        /// The content must be what the extension says (FileSignatures), and, when virus scanning is on, the
+        /// antivirus must find nothing (IMalwareScanner). Null when the file passes, else the refusal. Runs before
+        /// anything is written to disk (security audit 2026-11-14).
+        /// </summary>
+        private async Task<FileStorageResult?> ValidateContentAsync(IFormFile file)
+        {
+            var extension = Path.GetExtension(file.FileName);
+            var scanning = _scanner?.Enabled == true;
+            // the size is already capped (MaxFileSize): the whole file is read only when it is scanned
+            var bytes = new byte[scanning ? file.Length : Math.Min(file.Length, Utilities.FileSignatures.HeadLength)];
+            await using (var stream = file.OpenReadStream())
+            {
+                await stream.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false);
+            }
+
+            if (!Utilities.FileSignatures.Matches(extension, bytes.AsSpan(0, (int)Math.Min(bytes.Length, Utilities.FileSignatures.HeadLength))))
+            {
+                _logger.LogWarning("Upload {FileName} refused: its content is not a {Extension} file", file.FileName, extension);
+                return new FileStorageResult
+                {
+                    Success = false,
+                    ErrorMessage = $"Le contenu du fichier « {file.FileName} » ne correspond pas à son extension ({extension}). Enregistrez-le à nouveau dans ce format, puis réessayez.",
+                    ErrorCode = "INVALID_FILE_CONTENT"
+                };
+            }
+
+            switch (scanning ? _scanner!.Scan(bytes, file.FileName) : MalwareScanResult.NotScanned)
+            {
+                case MalwareScanResult.Detected:
+                    _logger.LogSecurityEvent(LogLevel.Warning, SecurityEvents.MalwareDetected, "Upload {FileName} refused: the antivirus reported a threat", file.FileName);
+                    return new FileStorageResult
+                    {
+                        Success = false,
+                        ErrorMessage = $"L'antivirus a détecté une menace dans « {file.FileName} » : le fichier n'a pas été enregistré.",
+                        ErrorCode = "MALWARE_DETECTED"
+                    };
+                case MalwareScanResult.Unavailable:
+                    return new FileStorageResult
+                    {
+                        Success = false,
+                        ErrorMessage = "L'analyse antivirus est indisponible : le fichier n'a pas été enregistré. Réessayez plus tard.",
+                        ErrorCode = "VIRUS_SCAN_UNAVAILABLE"
+                    };
+                default:
+                    return null;
+            }
         }
 
         public bool IsValidFileType(string contentType)
@@ -328,7 +423,7 @@ namespace sigao.api.Services
                 }
 
                 var actualPath = ConvertUrlToFilePath(filePath);
-                
+
                 if (!await FileExistsAsync(filePath))
                 {
                     _logger.LogWarning("File not found: {FilePath} (Actual: {ActualPath})", filePath, actualPath);
@@ -355,7 +450,7 @@ namespace sigao.api.Services
                 }
 
                 var actualPath = ConvertUrlToFilePath(filePath);
-                
+
                 if (!await FileExistsAsync(filePath))
                 {
                     return null;
@@ -378,7 +473,7 @@ namespace sigao.api.Services
             }
 
             var extension = Path.GetExtension(filePath).ToLowerInvariant();
-            
+
             return extension switch
             {
                 ".pdf" => "application/pdf",
@@ -484,15 +579,15 @@ namespace sigao.api.Services
                 // Basic content validation - check for executable headers
                 using var stream = file.OpenReadStream();
                 var buffer = new byte[Math.Min(1024, file.Length)];
-                await stream.ReadAsync(buffer, 0, buffer.Length);
+                await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false);
 
                 // Check for common executable signatures
                 var executableSignatures = new byte[][]
                 {
-                    new byte[] { 0x4D, 0x5A }, // PE executable (MZ)
-                    new byte[] { 0x7F, 0x45, 0x4C, 0x46 }, // ELF executable
-                    new byte[] { 0xCA, 0xFE, 0xBA, 0xBE }, // Mach-O executable
-                    new byte[] { 0xFE, 0xED, 0xFA, 0xCE }, // Mach-O executable (reverse)
+                    [0x4D, 0x5A], // PE executable (MZ)
+                    [0x7F, 0x45, 0x4C, 0x46], // ELF executable
+                    [0xCA, 0xFE, 0xBA, 0xBE], // Mach-O executable
+                    [0xFE, 0xED, 0xFA, 0xCE], // Mach-O executable (reverse)
                 };
 
                 foreach (var signature in executableSignatures)
@@ -551,13 +646,13 @@ namespace sigao.api.Services
 
                 if (start < 0 || start >= fileLength || end < start || end >= fileLength)
                 {
-                    _logger.LogWarning("Invalid range requested for file {FilePath}: {Start}-{End} (File size: {FileSize})", 
+                    _logger.LogWarning("Invalid range requested for file {FilePath}: {Start}-{End} (File size: {FileSize})",
                         filePath, start, end, fileLength);
                     return null;
                 }
 
                 var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                
+
                 if (start > 0)
                 {
                     stream.Seek(start, SeekOrigin.Begin);
@@ -591,7 +686,7 @@ namespace sigao.api.Services
 
             // Check for path traversal patterns
             var dangerousPatterns = new[] { "..", "~", "\\", "//" };
-            
+
             foreach (var pattern in dangerousPatterns)
             {
                 if (filePath.Contains(pattern, StringComparison.OrdinalIgnoreCase))
@@ -661,9 +756,9 @@ namespace sigao.api.Services
                     return string.Empty;
                 }
 
-                using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using var stream = new FileStream(ConvertUrlToFilePath(filePath), FileMode.Open, FileAccess.Read, FileShare.Read);
                 using var sha256 = System.Security.Cryptography.SHA256.Create();
-                
+
                 var hashBytes = await sha256.ComputeHashAsync(stream);
                 return Convert.ToHexString(hashBytes);
             }
@@ -717,10 +812,10 @@ namespace sigao.api.Services
         public override bool CanSeek => false;
         public override bool CanWrite => false;
         public override long Length => _maxLength;
-        public override long Position 
-        { 
-            get => _position; 
-            set => throw new NotSupportedException(); 
+        public override long Position
+        {
+            get => _position;
+            set => throw new NotSupportedException();
         }
 
         public override void Flush() => _baseStream.Flush();

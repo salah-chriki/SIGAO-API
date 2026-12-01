@@ -1,7 +1,8 @@
+using sigao.api.Models;
+using sigao.api.Utilities;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
 using sigao.api.DTOs;
-using sigao.api.Repositories;
 
 namespace sigao.api.Services
 {
@@ -11,32 +12,29 @@ namespace sigao.api.Services
         private readonly IPasswordService _passwordService;
         private readonly IUserProjectAccessService _userProjectAccessService;
         private readonly IUserPermissionService _userPermissionService;
-        private readonly IProjectService _projectService;
         private readonly ILogger<UserService> _logger;
         public UserService(
             IUserRepository repository,
             IPasswordService passwordService,
             IUserProjectAccessService userProjectAccessService,
             IUserPermissionService userPermissionService,
-            IProjectService projectService,
             ILogger<UserService> logger)
         {
             _repository = repository;
             _passwordService = passwordService;
             _userProjectAccessService = userProjectAccessService;
             _userPermissionService = userPermissionService;
-            _projectService = projectService;
             _logger = logger;
         }
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
-            _logger.LogInformation("Retrieving all users");
+            _logger.LogDebug("Retrieving all users");
             try
             {
                 var users = await _repository.GetAllAsync();
                 var userDtos = UserMapper.ToDtos(users);
-                _logger.LogInformation("Successfully retrieved {UserCount} users", userDtos.Count());
+                _logger.LogDebug("Successfully retrieved {UserCount} users", userDtos.Count());
                 return userDtos;
             }
             catch (Exception ex)
@@ -61,17 +59,25 @@ namespace sigao.api.Services
             if (string.IsNullOrWhiteSpace(createUserRequest.FullName))
                 throw new ArgumentException("Full name is required");
 
+            // Stored trimmed, the e-mail in lower case: " Jean@ONSSA.gov.ma" and "jean@onssa.gov.ma" are one account
+            createUserRequest.FullName = createUserRequest.FullName.Trim();
+            createUserRequest.Email = createUserRequest.Email.Trim().ToLowerInvariant();
+
             // Check if email already exists (no need for details here, just checking existence)
             var existing = await _repository.GetByEmailAsync(createUserRequest.Email);
             if (existing != null)
                 throw new InvalidOperationException("User with this email already exists");
+
+            // the same password rules as every other way of setting one (POST /api/auth/create-user, resets)
+            if (!_passwordService.ValidatePasswordComplexity(createUserRequest.Password))
+                throw new ArgumentException("Password does not meet complexity requirements");
 
             var user = new User
             {
                 FullName = createUserRequest.FullName,
                 Email = createUserRequest.Email,
                 PasswordHash = _passwordService.HashPassword(createUserRequest.Password),
-                Role = createUserRequest.Role,
+                Role = UserRoles.Require(createUserRequest.Role),
                 DirectionId = createUserRequest.DirectionId,
                 DivisionId = createUserRequest.DivisionId,
                 IsActive = true
@@ -81,7 +87,7 @@ namespace sigao.api.Services
 
             await _userPermissionService.SyncPermissionsForRoleAsync(
                 created.Id,
-                createUserRequest.Role,
+                user.Role,
                 createUserRequest.Permissions);
 
             // Sync user project access if provided
@@ -95,9 +101,7 @@ namespace sigao.api.Services
 
         public async Task UpdateAsync(string id, User user)
         {
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"User with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"User with id {id} not found");
 
             // Update properties
             existing.FullName = user.FullName;
@@ -111,39 +115,52 @@ namespace sigao.api.Services
             await _repository.UpdateAsync(existing);
         }
 
-        public async Task UpdateAsync(string id, UpdateUserRequest updateUserRequest)
+        public async Task UpdateAsync(string id, UpdateUserRequest updateUserRequest, bool callerIsAdmin)
         {
             _logger.LogInformation("Updating user with ID: {UserId}", id);
 
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"User with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"User with id {id} not found");
+            updateUserRequest.FullName = updateUserRequest.FullName.Trim();
+            updateUserRequest.Email = updateUserRequest.Email.Trim().ToLowerInvariant();
+            if (updateUserRequest.FullName.Length < 2)
+                throw new ArgumentException("Full name must be at least 2 characters long");
 
             // Check if email is being changed and if it already exists (no need for details here, just checking existence)
-            if (existing.Email != updateUserRequest.Email)
+            if (!string.Equals(existing.Email, updateUserRequest.Email, StringComparison.OrdinalIgnoreCase))
             {
                 var emailExists = await _repository.GetByEmailAsync(updateUserRequest.Email);
                 if (emailExists != null)
                     throw new InvalidOperationException("User with this email already exists");
             }
 
-            // Update properties
+            // Update properties. Role, status, organisation, permissions and data scope are administrator-only:
+            // a user editing their own profile can change their name and e-mail and nothing else.
             existing.FullName = updateUserRequest.FullName;
             existing.Email = updateUserRequest.Email;
-            existing.Role = updateUserRequest.Role;
-            existing.IsActive = updateUserRequest.IsActive;
-            existing.DirectionId = updateUserRequest.DirectionId;
-            existing.DivisionId = updateUserRequest.DivisionId;
+            if (callerIsAdmin)
+            {
+                existing.Role = UserRoles.Require(updateUserRequest.Role);
+                if (updateUserRequest.IsActive.HasValue) existing.IsActive = updateUserRequest.IsActive.Value;
+                existing.DirectionId = updateUserRequest.DirectionId;
+                existing.DivisionId = updateUserRequest.DivisionId;
+            }
             existing.UpdatedAt = DateTime.UtcNow;
 
             await _repository.UpdateAsync(existing);
 
-            await _userPermissionService.SyncPermissionsForRoleAsync(
-                id,
-                updateUserRequest.Role,
-                updateUserRequest.Permissions);
+            if (callerIsAdmin && updateUserRequest.Permissions != null)
+            {
+                await _userPermissionService.SyncPermissionsForRoleAsync(
+                    id,
+                    existing.Role,
+                    updateUserRequest.Permissions);
+            }
 
-            await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
+            // An omitted list leaves the user's data scope as it is (it used to wipe it)
+            if (callerIsAdmin && updateUserRequest.ProjectAccesses != null)
+            {
+                await _userProjectAccessService.SyncUserProjectAccessAsync(id, updateUserRequest.ProjectAccesses);
+            }
 
             _logger.LogInformation("Successfully updated user {UserId}", id);
         }
@@ -181,6 +198,40 @@ namespace sigao.api.Services
             return UserMapper.ToDtos(users);
         }
 
+        // The /users page's filters, applied on the server to the list GetAll serves (same scope, same order)
+        public async Task<PagedResultDto<UserListItemDto>> GetPageAsync(string? userId, UserPageQuery query)
+        {
+            // the same users, in the same order, as GetAllWithDetailsAsync / GetAllWithDetailsByUserAccessAsync serve
+            var users = string.IsNullOrWhiteSpace(userId)
+                ? await _repository.GetAllWithDetailsAsync()
+                : await _repository.GetAllWithDetailsByUserAccessAsync(userId);
+
+            var now = DateTime.UtcNow;
+            var status = PageRequest.IsAny(query.Status) ? null : query.Status!.Trim();
+            var words = SearchText.Words(query.Search);
+            // filtered on the mapped values: the DTO's direction is the division's when the user has one
+            var matching = users
+                .Select(u => (User: u, Dto: UserMapper.ToDto(u, new UserListItemDto
+                {
+                    AccountStatus = AccountStatus.Of(u, now),
+                    LastLoginAt = u.LastLoginAt,
+                })))
+                .Where(x => SearchText.Matches(words, x.Dto.FullName, x.Dto.Email))
+                .Where(x => PageRequest.Accepts(query.Role, x.Dto.Role))
+                .Where(x => PageRequest.Accepts(query.DirectionId, x.Dto.DirectionId))
+                .Where(x => PageRequest.Accepts(query.DivisionId, x.Dto.DivisionId))
+                .Where(x => status == null || AccountStatus.Is(x.User, status, now))
+                .Select(x => x.Dto)
+                .ToList();
+
+            var (page, pageSize) = PageRequest.Normalize(query.Page, query.PageSize);
+            return new PagedResultDto<UserListItemDto>
+            {
+                Items = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+                Total = matching.Count
+            };
+        }
+
         public async Task<IEnumerable<UserDto>> GetAllWithDetailsByUserAccessAsync(string userId)
         {
             if (string.IsNullOrWhiteSpace(userId))
@@ -202,13 +253,13 @@ namespace sigao.api.Services
             if (string.IsNullOrWhiteSpace(projectId))
                 throw new ArgumentException("projectId is required", nameof(projectId));
 
-            _logger.LogInformation("Retrieving users with access to project {ProjectId}", projectId);
+            _logger.LogDebug("Retrieving users with access to project {ProjectId}", projectId);
 
             try
             {
                 var users = await _repository.GetUsersWithAccessToProjectAsync(projectId);
                 var userDtos = UserMapper.ToDtos(users);
-                _logger.LogInformation("Successfully retrieved {UserCount} users with access to project {ProjectId}", userDtos.Count(), projectId);
+                _logger.LogDebug("Successfully retrieved {UserCount} users with access to project {ProjectId}", userDtos.Count(), projectId);
                 return userDtos;
             }
             catch (KeyNotFoundException)

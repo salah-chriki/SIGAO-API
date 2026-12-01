@@ -15,10 +15,12 @@ namespace sigao.api.DTOs
         [Required(ErrorMessage = "Role is required")]
         public string Role { get; set; } = string.Empty;
 
-        public bool IsActive { get; set; } = true;
+        // null = leave unchanged (a client that omitted it used to re-activate a deactivated account)
+        public bool? IsActive { get; set; }
         public string? DirectionId { get; set; }
         public string? DivisionId { get; set; }
-        public IEnumerable<string> Permissions { get; set; } = new List<string>();
-        public IEnumerable<UserProjectAccessDto> ProjectAccesses { get; set; } = new List<UserProjectAccessDto>();
+        // null = leave unchanged. Only an administrator may change them (UsersController.Update).
+        public IEnumerable<string>? Permissions { get; set; }
+        public IEnumerable<UserProjectAccessDto>? ProjectAccesses { get; set; }
     }
 }

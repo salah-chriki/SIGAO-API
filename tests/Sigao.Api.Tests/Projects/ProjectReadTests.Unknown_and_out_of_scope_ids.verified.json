@@ -1,0 +1,39 @@
+﻿{
+  "ST in A, project in B: GET {id}": {
+    "status": "403 Forbidden",
+    "body": null
+  },
+  "unknown id: GET {id}": {
+    "status": "404 NotFound",
+    "body": "Project with id does-not-exist not found"
+  },
+  "ST in A, project in B: GET {id}/full": {
+    "status": "403 Forbidden",
+    "body": null
+  },
+  "unknown id: GET {id}/full": {
+    "status": "404 NotFound",
+    "body": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+      "title": "Not Found",
+      "status": 404,
+      "traceId": "<trace>"
+    }
+  },
+  "ST in A, project in B: GET {id}/details": {
+    "status": "403 Forbidden",
+    "body": null
+  },
+  "unknown id: GET {id}/details": {
+    "status": "404 NotFound",
+    "body": "Project with id does-not-exist not found"
+  },
+  "ST in A, project in B: GET {id}/dao-detail": {
+    "status": "403 Forbidden",
+    "body": null
+  },
+  "unknown id: GET {id}/dao-detail": {
+    "status": "404 NotFound",
+    "body": "Project with id does-not-exist not found"
+  }
+}

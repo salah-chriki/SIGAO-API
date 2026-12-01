@@ -1,0 +1,30 @@
+== table rows, size, index reads/scans/writes since DB rebuild (journeys smoke + stepped k6 + 50-VU profile run)
+tbl|row_count|size_mb|reads|scans|writes
+---|---------|-------|-----|-----|------
+UserProjectAccess|407|.9|116818|990|4
+Users|416|.8|108784|49023|939
+Divisions|46|.1|79890|45222|0
+Directions|26|.1|73853|19771|0
+Lots|11075|11.4|50444|107|3
+ProjectHistories|114113|163.3|33661|103|4
+Bids|35402|16.5|33644|86|2
+Projects|5003|5.4|23930|23573|5
+ProjectMasters|3503|2.9|23890|23890|2
+Daos|5003|4.9|16888|16888|2
+Markets|6683|1.2|16869|90|1
+MarketContracts|6683|1.1|16865|86|1
+UserPermissions|0|.1|14363|14051|0
+Revisions|4221|3.5|14053|0|3
+Notifications|104090|143.0|14052|1|4
+Documents|34056|31.0|8037|1|4
+AuditLogs|0|.0|NULL|NULL|NULL
+
+== missing-index DMV suggestions
+tbl|equality_columns|inequality_columns|included_columns|user_seeks|impact_pct
+---|----------------|------------------|----------------|----------|----------
+Notifications|[UserId]|NULL|[ActorId], [ProjectId], [Message], [IsRead], [CreatedAt], [UpdatedAt]|6648|74
+Projects|[DivisionId]|NULL|[ProjectMasterId], [InitiatorId], [DirectionId], [CreatedAt], [UpdatedAt]|14537|17
+Projects|NULL|[DivisionId]|[ProjectMasterId], [InitiatorId], [DirectionId], [CreatedAt], [UpdatedAt]|14537|8
+Projects|[DirectionId]|NULL|[ProjectMasterId], [InitiatorId], [DivisionId], [CreatedAt], [UpdatedAt]|2242|14
+Projects|NULL|[DirectionId]|[ProjectMasterId], [InitiatorId], [DivisionId], [CreatedAt], [UpdatedAt]|2242|7
+ProjectHistories|NULL|[Timestamp]|NULL|1|98

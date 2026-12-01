@@ -1,0 +1,394 @@
+﻿{
+  "Admin": {
+    "status": 200,
+    "rows": [
+      {
+        "id": "id_6",
+        "name": "Pending CONTRACTING",
+        "stage": "CONTRACTING",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending CONTRACTING",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "CONTRACTING",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": [
+          {
+            "id": "id_10",
+            "reference": "M-PA1/2026",
+            "stage": "CONTRACTING",
+            "awardedAmount": 0,
+            "contract": {
+              "signedByST": true,
+              "signedByHolder": null,
+              "marketApproved": null,
+              "budgetApproved": true,
+              "marketVisa": null,
+              "approvalNotified": null,
+              "prestataireSigned": null,
+              "finalGuaranteeUrl": null
+            }
+          },
+          {
+            "id": "id_11",
+            "reference": "M-PA2/2026",
+            "stage": "CONTRACTING",
+            "awardedAmount": 0,
+            "contract": {
+              "signedByST": false,
+              "signedByHolder": null,
+              "marketApproved": null,
+              "budgetApproved": null,
+              "marketVisa": null,
+              "approvalNotified": null,
+              "prestataireSigned": null,
+              "finalGuaranteeUrl": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "id_2",
+        "name": "Pending EXAMEN_SM",
+        "stage": "EXAMEN_SM",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending EXAMEN_SM",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "EXAMEN_SM",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_8",
+        "name": "Pending LIQUIDATION",
+        "stage": "LIQUIDATION",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending LIQUIDATION",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "LIQUIDATION",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_7",
+        "name": "Pending RECEPTION",
+        "stage": "RECEPTION",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending RECEPTION",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "RECEPTION",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_5",
+        "name": "Pending TENDERING",
+        "stage": "TENDERING",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending TENDERING",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "TENDERING",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_3",
+        "name": "Pending VALIDATION_CE",
+        "stage": "VALIDATION_CE",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending VALIDATION_CE",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "VALIDATION_CE",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_4",
+        "name": "Pending VALIDATION_ESTIMATION_SB",
+        "stage": "VALIDATION_ESTIMATION_SB",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending VALIDATION_ESTIMATION_SB",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "VALIDATION_ESTIMATION_SB",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      }
+    ]
+  },
+  "ST in A (projects are in B)": {
+    "status": 200,
+    "rows": []
+  },
+  "ST in B": {
+    "status": 200,
+    "rows": [
+      {
+        "id": "id_6",
+        "name": "Pending CONTRACTING",
+        "stage": "CONTRACTING",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending CONTRACTING",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "CONTRACTING",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": [
+          {
+            "id": "id_10",
+            "reference": "M-PA1/2026",
+            "stage": "CONTRACTING",
+            "awardedAmount": 0,
+            "contract": {
+              "signedByST": true,
+              "signedByHolder": null,
+              "marketApproved": null,
+              "budgetApproved": true,
+              "marketVisa": null,
+              "approvalNotified": null,
+              "prestataireSigned": null,
+              "finalGuaranteeUrl": null
+            }
+          },
+          {
+            "id": "id_11",
+            "reference": "M-PA2/2026",
+            "stage": "CONTRACTING",
+            "awardedAmount": 0,
+            "contract": {
+              "signedByST": false,
+              "signedByHolder": null,
+              "marketApproved": null,
+              "budgetApproved": null,
+              "marketVisa": null,
+              "approvalNotified": null,
+              "prestataireSigned": null,
+              "finalGuaranteeUrl": null
+            }
+          }
+        ]
+      },
+      {
+        "id": "id_2",
+        "name": "Pending EXAMEN_SM",
+        "stage": "EXAMEN_SM",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending EXAMEN_SM",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "EXAMEN_SM",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_8",
+        "name": "Pending LIQUIDATION",
+        "stage": "LIQUIDATION",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending LIQUIDATION",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "LIQUIDATION",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_7",
+        "name": "Pending RECEPTION",
+        "stage": "RECEPTION",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending RECEPTION",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "RECEPTION",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_5",
+        "name": "Pending TENDERING",
+        "stage": "TENDERING",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending TENDERING",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "TENDERING",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_3",
+        "name": "Pending VALIDATION_CE",
+        "stage": "VALIDATION_CE",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending VALIDATION_CE",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "VALIDATION_CE",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      },
+      {
+        "id": "id_4",
+        "name": "Pending VALIDATION_ESTIMATION_SB",
+        "stage": "VALIDATION_ESTIMATION_SB",
+        "directionId": "dir-b",
+        "dao": {
+          "title": "Pending VALIDATION_ESTIMATION_SB",
+          "reference": null,
+          "estimatedBudget": 300000.0000,
+          "revisions": []
+        },
+        "history": [
+          {
+            "timestamp": "<now>",
+            "action": "STAGE_CHANGED",
+            "stage": "VALIDATION_ESTIMATION_SB",
+            "actionDate": "<now>",
+            "endDate": null
+          }
+        ],
+        "markets": []
+      }
+    ]
+  },
+  "no access rows": {
+    "status": 200,
+    "rows": []
+  }
+}

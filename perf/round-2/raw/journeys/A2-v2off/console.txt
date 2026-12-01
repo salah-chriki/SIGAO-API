@@ -1,0 +1,54 @@
+J1 ADMIN rep 0: load-login=59ms submit-to-dashboard=1386ms
+J1 ADMIN rep 1: load-login=60ms submit-to-dashboard=1028ms
+J1 ADMIN rep 2: load-login=61ms submit-to-dashboard=990ms
+J1 ADMIN rep 3: load-login=50ms submit-to-dashboard=967ms
+J1 ADMIN rep 4: load-login=52ms submit-to-dashboard=964ms
+J1 ADMIN rep 5: load-login=52ms submit-to-dashboard=1001ms
+J1 SM rep 0: load-login=52ms submit-to-dashboard=734ms
+J1 SM rep 1: load-login=56ms submit-to-dashboard=645ms
+J1 SM rep 2: load-login=50ms submit-to-dashboard=601ms
+J1 SM rep 3: load-login=52ms submit-to-dashboard=693ms
+J1 SM rep 4: load-login=52ms submit-to-dashboard=597ms
+J1 SM rep 5: load-login=56ms submit-to-dashboard=615ms
+J1 ST rep 0: load-login=53ms submit-to-dashboard=519ms
+J1 ST rep 1: load-login=63ms submit-to-dashboard=559ms
+J1 ST rep 2: load-login=62ms submit-to-dashboard=622ms
+J1 ST rep 3: load-login=51ms submit-to-dashboard=497ms
+J1 ST rep 4: load-login=53ms submit-to-dashboard=509ms
+J1 ST rep 5: load-login=52ms submit-to-dashboard=508ms
+J2 ADMIN rep 0: load-daos=549ms type-search=683ms filter-stage=589ms
+J2 ADMIN rep 1: load-daos=425ms type-search=686ms filter-stage=673ms
+J2 ADMIN rep 2: load-daos=415ms type-search=642ms filter-stage=554ms
+J2 ADMIN rep 3: load-daos=436ms type-search=655ms filter-stage=516ms
+J2 ADMIN rep 4: load-daos=437ms type-search=668ms filter-stage=543ms
+J2 ADMIN rep 5: load-daos=406ms type-search=652ms filter-stage=552ms
+J2 SM rep 0: load-daos=291ms type-search=674ms filter-stage=332ms
+J2 SM rep 1: load-daos=344ms type-search=682ms filter-stage=358ms
+J2 SM rep 2: load-daos=267ms type-search=660ms filter-stage=335ms
+J2 SM rep 3: load-daos=323ms type-search=655ms filter-stage=339ms
+J2 SM rep 4: load-daos=342ms type-search=669ms filter-stage=360ms
+J2 SM rep 5: load-daos=306ms type-search=705ms filter-stage=336ms
+J2 ST rep 0: load-daos=239ms type-search=646ms filter-stage=321ms
+J2 ST rep 1: load-daos=272ms type-search=659ms filter-stage=381ms
+J2 ST rep 2: load-daos=236ms type-search=647ms filter-stage=334ms
+J2 ST rep 3: load-daos=223ms type-search=632ms filter-stage=330ms
+J2 ST rep 4: load-daos=234ms type-search=650ms filter-stage=351ms
+J2 ST rep 5: load-daos=238ms type-search=649ms filter-stage=338ms
+J3 ADMIN rep 0: load-dao-detail=739ms
+J3 ADMIN rep 1: load-dao-detail=582ms
+J3 ADMIN rep 2: load-dao-detail=554ms
+J3 ADMIN rep 3: load-dao-detail=613ms
+J3 ADMIN rep 4: load-dao-detail=564ms
+J3 ADMIN rep 5: load-dao-detail=570ms
+J3 SM rep 0: load-dao-detail=576ms consult-documents=431ms transmit-to-ce=1132ms
+J3 SM rep 1: load-dao-detail=574ms consult-documents=393ms transmit-to-ce=967ms
+J3 SM rep 2: load-dao-detail=549ms consult-documents=343ms transmit-to-ce=971ms
+J3 SM rep 3: load-dao-detail=556ms consult-documents=349ms transmit-to-ce=944ms
+J3 SM rep 4: load-dao-detail=559ms consult-documents=262ms transmit-to-ce=969ms
+J3 SM rep 5: load-dao-detail=568ms consult-documents=347ms transmit-to-ce=958ms
+J4 ST rep 0: load-dao-detail=544ms upload-document=191ms
+J4 ST rep 1: load-dao-detail=568ms upload-document=189ms
+J4 ST rep 2: load-dao-detail=556ms upload-document=152ms
+J4 ST rep 3: load-dao-detail=546ms upload-document=143ms
+J4 ST rep 4: load-dao-detail=532ms upload-document=128ms
+J4 ST rep 5: load-dao-detail=606ms upload-document=143ms

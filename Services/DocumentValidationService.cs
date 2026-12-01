@@ -10,14 +10,14 @@ namespace sigao.api.Services
         private readonly ILogger<DocumentValidationService> _logger;
 
         // Define valid entity types that can have documents
-        private static readonly HashSet<string> ValidDocumentableTypes = new()
-        {
+        private static readonly HashSet<string> ValidDocumentableTypes =
+        [
             nameof(Dao),
             nameof(Project),
             nameof(User),
             nameof(ProjectMaster),
             nameof(Notification)
-        };
+        ];
 
         public DocumentValidationService(
             IProjectRepository projectRepository,
@@ -71,7 +71,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error validating entity existence for {DocumentableType} with ID: {DocumentableId}", 
+                _logger.LogError(ex, "Error validating entity existence for {DocumentableType} with ID: {DocumentableId}",
                     documentableType, documentableId);
                 return false;
             }
@@ -116,10 +116,10 @@ namespace sigao.api.Services
         /// <returns>Collection of valid entity type names</returns>
         public IEnumerable<string> GetValidDocumentableTypes()
         {
-            return ValidDocumentableTypes.ToList();
+            return [.. ValidDocumentableTypes];
         }
 
-        private void ValidateBasicProperties(Document document, DocumentValidationResult result)
+        private static void ValidateBasicProperties(Document document, DocumentValidationResult result)
         {
             if (string.IsNullOrWhiteSpace(document.Name))
             {
@@ -144,7 +144,7 @@ namespace sigao.api.Services
                 result.AddError("Document size must be greater than zero");
             }
 
-            if (!Enum.IsDefined(typeof(DocumentCategory), document.Category))
+            if (!Enum.IsDefined(document.Category))
             {
                 result.AddError($"Invalid document category: {document.Category}");
             }
@@ -195,12 +195,12 @@ namespace sigao.api.Services
             }
         }
 
-        private async Task<bool> ValidateNotificationEntityAsync(string notificationId)
+        private Task<bool> ValidateNotificationEntityAsync(string notificationId)
         {
             // For now, we'll return true as notification validation would require INotificationRepository
             // This can be enhanced when proper notification repository is available
             _logger.LogWarning("Notification entity validation not fully implemented for ID: {NotificationId}", notificationId);
-            return true;
+            return Task.FromResult(true);
         }
     }
 
@@ -209,9 +209,9 @@ namespace sigao.api.Services
     /// </summary>
     public class DocumentValidationResult
     {
-        private readonly List<string> _errors = new();
+        private readonly List<string> _errors = [];
 
-        public bool IsValid => !_errors.Any();
+        public bool IsValid => _errors.Count == 0;
         public IReadOnlyList<string> Errors => _errors.AsReadOnly();
 
         public void AddError(string error)

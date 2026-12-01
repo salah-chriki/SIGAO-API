@@ -34,18 +34,20 @@ namespace sigao.api.Services
             if (dao == null)
             {
                 _logger.LogWarning("No Dao found for project {ProjectId}", projectId);
-                return Enumerable.Empty<Market>();
+                return [];
             }
 
-            // Get awarded lots (lots with AwardedBidId set)
+            // Awarded lots that have no market yet. Without the second condition a repeated request (double click,
+            // retry after a timeout) created a second market for the same lots and re-linked them to it, leaving the
+            // first market, and whatever its contract already recorded, orphaned.
             var awardedLots = dao.Lots
-                .Where(l => !string.IsNullOrEmpty(l.AwardedBidId))
+                .Where(l => !string.IsNullOrEmpty(l.AwardedBidId) && string.IsNullOrEmpty(l.MarketId))
                 .ToList();
 
-            if (!awardedLots.Any())
+            if (awardedLots.Count == 0)
             {
                 _logger.LogInformation("No awarded lots found for project {ProjectId}", projectId);
-                return Enumerable.Empty<Market>();
+                return [];
             }
 
             // Get the awarded bid for each lot to determine grouping by TaxId
@@ -72,7 +74,7 @@ namespace sigao.api.Services
                 var firstAwardedBid = group.First().AwardedBid!;
 
                 // Generate Market reference
-                var marketReference = GenerateMarketReference(projectId, taxId, lotsInGroup);
+                var marketReference = GenerateMarketReference(projectId, lotsInGroup);
 
                 // Create Market
                 var market = new Market
@@ -95,15 +97,15 @@ namespace sigao.api.Services
                 }
 
                 createdMarkets.Add(market);
-                _logger.LogInformation("Created Market {MarketId} with {LotCount} lots for TaxId {TaxId}", 
+                _logger.LogInformation("Created Market {MarketId} with {LotCount} lots for TaxId {TaxId}",
                     market.Id, lotsInGroup.Count, taxId);
             }
 
             await _context.SaveChangesAsync();
-            
-            _logger.LogInformation("Created {MarketCount} markets for project {ProjectId}", 
+
+            _logger.LogInformation("Created {MarketCount} markets for project {ProjectId}",
                 createdMarkets.Count, projectId);
-            
+
             return createdMarkets;
         }
 
@@ -129,12 +131,12 @@ namespace sigao.api.Services
                 .FirstOrDefaultAsync(m => m.Id == marketId);
         }
 
-        private string GenerateMarketReference(string projectId, string taxId, List<Lot> lots)
+        private static string GenerateMarketReference(string projectId, List<Lot> lots)
         {
             var year = DateTime.UtcNow.Year;
-            var projectShort = projectId.Length > 8 ? projectId.Substring(0, 8) : projectId;
+            var projectShort = projectId.Length > 8 ? projectId[..8] : projectId;
             var lotNumbers = string.Join("-", lots.Select(l => l.LotNumber));
-            
+
             return $"MARKET-{projectShort}-{year}-{lotNumbers}";
         }
     }

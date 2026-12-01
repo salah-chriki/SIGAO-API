@@ -54,4 +54,4 @@ namespace sigao.api.Mappers
             return projectMasters.Select(ToSummaryDto);
         }
     }
-} 
+}

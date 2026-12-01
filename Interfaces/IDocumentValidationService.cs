@@ -1,4 +1,3 @@
-using sigao.api.Models;
 using sigao.api.Services;
 
 namespace sigao.api.Interfaces

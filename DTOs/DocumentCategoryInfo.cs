@@ -34,6 +34,6 @@ namespace sigao.api.DTOs
         /// <summary>
         /// List of available document categories
         /// </summary>
-        public IEnumerable<DocumentCategoryInfo> Categories { get; set; } = new List<DocumentCategoryInfo>();
+        public IEnumerable<DocumentCategoryInfo> Categories { get; set; } = [];
     }
 }

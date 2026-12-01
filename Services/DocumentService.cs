@@ -1,6 +1,5 @@
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 
 namespace sigao.api.Services
 {
@@ -11,7 +10,7 @@ namespace sigao.api.Services
         private readonly ILogger<DocumentService> _logger;
 
         public DocumentService(
-            IDocumentRepository documentRepository, 
+            IDocumentRepository documentRepository,
             IDocumentValidationService validationService,
             ILogger<DocumentService> logger)
         {
@@ -24,10 +23,10 @@ namespace sigao.api.Services
         {
             // Validate the request first (before logging to avoid null reference)
             await ValidateDocumentRequestAsync(request);
-            
-            _logger.LogInformation("Creating document with name: {DocumentName} for DAO: {DaoId} by user: {UploadedBy}", 
+
+            _logger.LogInformation("Creating document with name: {DocumentName} for DAO: {DaoId} by user: {UploadedBy}",
                 request.Name, request.DaoId, request.UploadedBy);
-            
+
             try
             {
                 var document = new Document
@@ -47,15 +46,15 @@ namespace sigao.api.Services
                 if (!validationResult.IsValid)
                 {
                     var errorMessage = $"Document validation failed: {validationResult.GetErrorsAsString()}";
-                    _logger.LogWarning("Document validation failed for {DocumentName}: {ValidationErrors}", 
+                    _logger.LogWarning("Document validation failed for {DocumentName}: {ValidationErrors}",
                         request.Name, validationResult.GetErrorsAsString());
                     throw new ArgumentException(errorMessage);
                 }
 
                 var createdDocument = await _documentRepository.AddAsync(document);
-                _logger.LogInformation("Successfully created document with ID: {DocumentId} for DAO: {DaoId} by user: {UploadedBy}", 
+                _logger.LogInformation("Successfully created document with ID: {DocumentId} for DAO: {DaoId} by user: {UploadedBy}",
                     createdDocument.Id, request.DaoId, request.UploadedBy);
-                
+
                 return createdDocument;
             }
             catch (ArgumentException)
@@ -72,22 +71,19 @@ namespace sigao.api.Services
 
         public async Task<IEnumerable<Document>> CreateDocumentsAsync(IEnumerable<CreateDocumentRequest> requests)
         {
-            if (requests == null)
-            {
-                throw new ArgumentNullException(nameof(requests));
-            }
+            ArgumentNullException.ThrowIfNull(requests);
 
             var requestList = requests.ToList();
             _logger.LogInformation("Creating {DocumentCount} documents", requestList.Count);
-            
-            if (!requestList.Any())
+
+            if (requestList.Count == 0)
             {
                 _logger.LogInformation("No documents to create, returning empty collection");
-                return Enumerable.Empty<Document>();
+                return [];
             }
 
             var createdDocuments = new List<Document>();
-            
+
             try
             {
                 foreach (var (request, index) in requestList.Select((req, idx) => (req, idx)))
@@ -103,11 +99,11 @@ namespace sigao.api.Services
                         throw new InvalidOperationException($"Failed to create document at index {index}: {ex.Message}", ex);
                     }
                 }
-                
+
                 _logger.LogInformation("Successfully created {DocumentCount} documents", createdDocuments.Count);
                 return createdDocuments;
             }
-            catch (Exception ex) when (!(ex is InvalidOperationException))
+            catch (Exception ex) when (ex is not InvalidOperationException)
             {
                 _logger.LogError(ex, "Unexpected error occurred while creating multiple documents");
                 throw new InvalidOperationException("Failed to create multiple documents", ex);
@@ -121,8 +117,8 @@ namespace sigao.api.Services
                 throw new ArgumentException("Document ID cannot be null or empty", nameof(id));
             }
 
-            _logger.LogInformation("Retrieving document with ID: {DocumentId}", id);
-            
+            _logger.LogDebug("Retrieving document with ID: {DocumentId}", id);
+
             try
             {
                 var document = await _documentRepository.GetByIdAsync(id);
@@ -134,7 +130,7 @@ namespace sigao.api.Services
                 {
                     _logger.LogDebug("Successfully retrieved document: {DocumentId} - {DocumentName}", document.Id, document.Name);
                 }
-                
+
                 return document;
             }
             catch (Exception ex)
@@ -151,16 +147,16 @@ namespace sigao.api.Services
                 throw new ArgumentException("DAO ID cannot be null or empty", nameof(daoId));
             }
 
-            _logger.LogInformation("Retrieving documents for DAO: {DaoId}", daoId);
-            
+            _logger.LogDebug("Retrieving documents for DAO: {DaoId}", daoId);
+
             try
             {
                 // Use the new polymorphic repository method for Dao documents
                 var documents = await _documentRepository.GetDaoDocumentsAsync(daoId);
                 var documentList = documents.ToList();
-                
-                _logger.LogInformation("Retrieved {DocumentCount} documents for DAO: {DaoId}", documentList.Count, daoId);
-                
+
+                _logger.LogDebug("Retrieved {DocumentCount} documents for DAO: {DaoId}", documentList.Count, daoId);
+
                 return documentList;
             }
             catch (Exception ex)
@@ -170,7 +166,8 @@ namespace sigao.api.Services
             }
         }
 
-        public async Task DeleteAsync(string id)
+        /// <summary>Withdraws the document (it is never deleted: see Document.Withdraw).</summary>
+        public async Task DeleteAsync(string id, string? userId = null, string? reason = null)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -178,7 +175,7 @@ namespace sigao.api.Services
             }
 
             _logger.LogInformation("Attempting to delete document with ID: {DocumentId}", id);
-            
+
             try
             {
                 // Get document details for logging before deletion
@@ -189,12 +186,13 @@ namespace sigao.api.Services
                     throw new KeyNotFoundException($"Document with ID '{id}' not found");
                 }
 
-                _logger.LogInformation("Deleting document: {DocumentName} (ID: {DocumentId}) associated with {DocumentableType}: {DocumentableId}", 
+                _logger.LogInformation("Deleting document: {DocumentName} (ID: {DocumentId}) associated with {DocumentableType}: {DocumentableId}",
                     document.Name, id, document.DocumentableType, document.DocumentableId);
 
-                await _documentRepository.DeleteAsync(id);
-                
-                _logger.LogInformation("Successfully deleted document: {DocumentName} (ID: {DocumentId})", document.Name, id);
+                document.Withdraw(userId ?? string.Empty, reason);
+                await _documentRepository.UpdateAsync(document);
+
+                _logger.LogInformation("Successfully withdrew document: {DocumentName} (ID: {DocumentId})", document.Name, id);
             }
             catch (KeyNotFoundException)
             {
@@ -244,16 +242,16 @@ namespace sigao.api.Services
                 throw new ArgumentException("Entity type cannot be null or empty", nameof(entityType));
             }
 
-            _logger.LogInformation("Retrieving documents for entity: {EntityType} with ID: {EntityId}", entityType, entityId);
-            
+            _logger.LogDebug("Retrieving documents for entity: {EntityType} with ID: {EntityId}", entityType, entityId);
+
             try
             {
                 var documents = await _documentRepository.GetByDocumentableAsync(entityId, entityType);
                 var documentList = documents.ToList();
-                
-                _logger.LogInformation("Retrieved {DocumentCount} documents for {EntityType}: {EntityId}", 
+
+                _logger.LogDebug("Retrieved {DocumentCount} documents for {EntityType}: {EntityId}",
                     documentList.Count, entityType, entityId);
-                
+
                 return documentList;
             }
             catch (Exception ex)
@@ -275,14 +273,14 @@ namespace sigao.api.Services
                 throw new ArgumentException("Project ID cannot be null or empty", nameof(projectId));
             }
 
-            _logger.LogInformation("Retrieving Dao documents for project: {ProjectId}", projectId);
+            _logger.LogDebug("Retrieving Dao documents for project: {ProjectId}", projectId);
 
             try
             {
                 var documents = await _documentRepository.GetDaoDocumentsAsync(projectId);
                 var documentList = documents.ToList();
 
-                _logger.LogInformation("Retrieved {DocumentCount} Dao documents for project: {ProjectId}",
+                _logger.LogDebug("Retrieved {DocumentCount} Dao documents for project: {ProjectId}",
                     documentList.Count, projectId);
 
                 return documentList;
@@ -295,42 +293,12 @@ namespace sigao.api.Services
         }
 
         /// <summary>
-        /// Gets the count of documents associated with a Dao entity (using project ID)
-        /// </summary>
-        /// <param name="projectId">The project ID that the Dao belongs to</param>
-        /// <returns>Count of Dao documents</returns>
-        public async Task<int> GetDaoDocumentCountAsync(string projectId)
-        {
-            if (string.IsNullOrWhiteSpace(projectId))
-            {
-                throw new ArgumentException("Project ID cannot be null or empty", nameof(projectId));
-            }
-
-            _logger.LogInformation("Retrieving Dao document count for project: {ProjectId}", projectId);
-
-            try
-            {
-                var count = await _documentRepository.GetDaoDocumentCountAsync(projectId);
-
-                _logger.LogInformation("Retrieved {DocumentCount} Dao documents for project: {ProjectId}",
-                    count, projectId);
-
-                return count;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error occurred while retrieving Dao document count for project: {ProjectId}", projectId);
-                throw new InvalidOperationException($"Failed to retrieve Dao document count for project '{projectId}'", ex);
-            }
-        }
-
-        /// <summary>
         /// Gets Dao document counts for many projects in one query; projects without documents are absent
         /// </summary>
         public async Task<Dictionary<string, int>> GetDaoDocumentCountsAsync(IEnumerable<string> projectIds)
         {
             var counts = await _documentRepository.GetDaoDocumentCountsAsync(projectIds);
-            _logger.LogInformation("Retrieved Dao document counts for {ProjectCount} projects", counts.Count);
+            _logger.LogDebug("Retrieved Dao document counts for {ProjectCount} projects", counts.Count);
             return counts;
         }
 
@@ -346,16 +314,16 @@ namespace sigao.api.Services
                 throw new ArgumentException("Project ID cannot be null or empty", nameof(projectId));
             }
 
-            _logger.LogInformation("Retrieving Project documents for project: {ProjectId}", projectId);
-            
+            _logger.LogDebug("Retrieving Project documents for project: {ProjectId}", projectId);
+
             try
             {
                 var documents = await _documentRepository.GetProjectDocumentsAsync(projectId);
                 var documentList = documents.ToList();
-                
-                _logger.LogInformation("Retrieved {DocumentCount} Project documents for project: {ProjectId}", 
+
+                _logger.LogDebug("Retrieved {DocumentCount} Project documents for project: {ProjectId}",
                     documentList.Count, projectId);
-                
+
                 return documentList;
             }
             catch (Exception ex)
@@ -377,7 +345,7 @@ namespace sigao.api.Services
         /// <param name="documentableType">Type of the entity this document belongs to</param>
         /// <param name="uploadedBy">ID of the user uploading the document</param>
         /// <returns>Created document</returns>
-        public async Task<Document> CreateDocumentAsync(string name, string url, long size, DocumentCategory category, 
+        public async Task<Document> CreateDocumentAsync(string name, string url, long size, DocumentCategory category,
             string? type, string documentableId, string documentableType, string uploadedBy)
         {
             if (string.IsNullOrWhiteSpace(uploadedBy))
@@ -385,9 +353,9 @@ namespace sigao.api.Services
                 throw new ArgumentException("UploadedBy user ID cannot be null or empty", nameof(uploadedBy));
             }
 
-            _logger.LogInformation("Creating document with name: {DocumentName} for {DocumentableType}: {DocumentableId} by user: {UploadedBy}", 
+            _logger.LogInformation("Creating document with name: {DocumentName} for {DocumentableType}: {DocumentableId} by user: {UploadedBy}",
                 name, documentableType, documentableId, uploadedBy);
-            
+
             try
             {
                 var document = new Document
@@ -407,15 +375,15 @@ namespace sigao.api.Services
                 if (!validationResult.IsValid)
                 {
                     var errorMessage = $"Document validation failed: {validationResult.GetErrorsAsString()}";
-                    _logger.LogWarning("Document validation failed for {DocumentName}: {ValidationErrors}", 
+                    _logger.LogWarning("Document validation failed for {DocumentName}: {ValidationErrors}",
                         name, validationResult.GetErrorsAsString());
                     throw new ArgumentException(errorMessage);
                 }
 
                 var createdDocument = await _documentRepository.AddAsync(document);
-                _logger.LogInformation("Successfully created document with ID: {DocumentId} for {DocumentableType}: {DocumentableId} by user: {UploadedBy}", 
+                _logger.LogInformation("Successfully created document with ID: {DocumentId} for {DocumentableType}: {DocumentableId} by user: {UploadedBy}",
                     createdDocument.Id, documentableType, documentableId, uploadedBy);
-                
+
                 return createdDocument;
             }
             catch (ArgumentException)
@@ -425,7 +393,7 @@ namespace sigao.api.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred while creating document for {DocumentableType}: {DocumentableId}", 
+                _logger.LogError(ex, "Error occurred while creating document for {DocumentableType}: {DocumentableId}",
                     documentableType, documentableId);
                 throw new InvalidOperationException($"Failed to create document '{name}' for {documentableType} '{documentableId}'", ex);
             }
@@ -441,7 +409,7 @@ namespace sigao.api.Services
         /// <param name="category">New document category</param>
         /// <param name="type">New document MIME type</param>
         /// <returns>Updated document</returns>
-        public async Task<Document> UpdateDocumentAsync(string documentId, string name, string url, long size, 
+        public async Task<Document> UpdateDocumentAsync(string documentId, string name, string url, long size,
             DocumentCategory category, string? type)
         {
             if (string.IsNullOrWhiteSpace(documentId))
@@ -450,7 +418,7 @@ namespace sigao.api.Services
             }
 
             _logger.LogInformation("Updating document with ID: {DocumentId}", documentId);
-            
+
             try
             {
                 // Get existing document
@@ -471,7 +439,7 @@ namespace sigao.api.Services
                 existingDocument.Category = category;
                 existingDocument.Type = type;
                 existingDocument.UpdatedAt = DateTime.UtcNow;
-                
+
                 // Ensure ownership cannot be modified during update
                 existingDocument.UploadedBy = originalUploadedBy;
 
@@ -480,15 +448,15 @@ namespace sigao.api.Services
                 if (!validationResult.IsValid)
                 {
                     var errorMessage = $"Document validation failed: {validationResult.GetErrorsAsString()}";
-                    _logger.LogWarning("Document update validation failed for {DocumentId}: {ValidationErrors}", 
+                    _logger.LogWarning("Document update validation failed for {DocumentId}: {ValidationErrors}",
                         documentId, validationResult.GetErrorsAsString());
                     throw new ArgumentException(errorMessage);
                 }
 
                 await _documentRepository.UpdateAsync(existingDocument);
-                _logger.LogInformation("Successfully updated document with ID: {DocumentId} (ownership preserved: {UploadedBy})", 
+                _logger.LogInformation("Successfully updated document with ID: {DocumentId} (ownership preserved: {UploadedBy})",
                     documentId, originalUploadedBy ?? "null");
-                
+
                 return existingDocument;
             }
             catch (KeyNotFoundException)
@@ -513,10 +481,7 @@ namespace sigao.api.Services
         /// </summary>
         private async Task ValidateDocumentRequestAsync(CreateDocumentRequest request)
         {
-            if (request == null)
-            {
-                throw new ArgumentNullException(nameof(request));
-            }
+            ArgumentNullException.ThrowIfNull(request);
 
             var validationErrors = new List<string>();
 
@@ -544,7 +509,7 @@ namespace sigao.api.Services
                 validationErrors.Add("Document type (MIME type) is required");
             }
 
-            if (!Enum.IsDefined(typeof(DocumentCategory), request.Category))
+            if (!Enum.IsDefined(request.Category))
             {
                 validationErrors.Add($"Invalid document category: {request.Category}");
             }
@@ -569,10 +534,10 @@ namespace sigao.api.Services
                 }
             }
 
-            if (validationErrors.Any())
+            if (validationErrors.Count != 0)
             {
                 var errorMessage = $"Document validation failed: {string.Join("; ", validationErrors)}";
-                _logger.LogWarning("Document validation failed for {DocumentName}: {ValidationErrors}", 
+                _logger.LogWarning("Document validation failed for {DocumentName}: {ValidationErrors}",
                     request.Name ?? "Unknown", string.Join(", ", validationErrors));
                 throw new ArgumentException(errorMessage);
             }

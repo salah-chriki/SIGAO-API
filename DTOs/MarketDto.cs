@@ -7,9 +7,9 @@ namespace sigao.api.DTOs
         public string Stage { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
-        
+
         public ContractDto? Contract { get; set; }
-        public ICollection<LotDto> Lots { get; set; } = new List<LotDto>();
+        public ICollection<LotDto> Lots { get; set; } = [];
     }
 }
 

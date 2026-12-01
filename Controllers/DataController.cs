@@ -36,49 +36,47 @@ namespace sigao.api.Controllers
         [HttpGet("all")]
         public async Task<IActionResult> GetAllData()
         {
-            try
+            var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+            var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            IEnumerable<Direction> directions;
+            IEnumerable<Division> divisions;
+            IEnumerable<ProjectMasterDto> projectMasters;
+            IEnumerable<ProjectDto> projects;
+
+            if (currentUserRole == "Admin")
             {
-                var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
-                var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-                IEnumerable<Direction> directions;
-                IEnumerable<Division> divisions;
-                IEnumerable<ProjectMasterDto> projectMasters;
-                IEnumerable<ProjectDto> projects;
-
-                if (currentUserRole == "Admin")
-                {
-                    directions = await _directionService.GetAllAsync();
-                    divisions = await _divisionService.GetAllAsync();
-                    projectMasters = await _projectMasterService.GetAllAsync();
-                    projects = await _projectService.GetAllAsync();
-                }
-                else
-                {
-                    directions = await _directionService.GetAllAsync(currentUserId ?? "");
-                    divisions = await _divisionService.GetAllAsync(currentUserId ?? "");
-                    projectMasters = await _projectMasterService.GetAllAsync(currentUserId ?? "");
-                    projects = await _projectService.GetAllAsync(currentUserId ?? "");
-                }
-
-                var users = await _userService.GetAllAsync();
-                var notifications = await _notificationService.GetAllAsync();
-
-                // Return a flat array combining all data
-                var allData = new List<object>();
-                allData.AddRange(directions);
-                allData.AddRange(divisions);
-                allData.AddRange(users);
-                allData.AddRange(projectMasters);
-                allData.AddRange(projects);
-                allData.AddRange(notifications);
-
-                return Ok(allData);
+                directions = await _directionService.GetAllAsync();
+                divisions = await _divisionService.GetAllAsync();
+                projectMasters = await _projectMasterService.GetAllAsync();
+                projects = await _projectService.GetAllAsync();
             }
-            catch (Exception ex)
+            else
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                directions = await _directionService.GetAllAsync(currentUserId ?? "");
+                divisions = await _divisionService.GetAllAsync(currentUserId ?? "");
+                projectMasters = await _projectMasterService.GetAllAsync(currentUserId ?? "");
+                projects = await _projectService.GetAllAsync(currentUserId ?? "");
             }
+
+            // The same scope as GET /api/users and GET /api/notifications/my-notifications (audit SEC-07)
+            var users = currentUserRole == "Admin"
+                ? await _userService.GetAllAsync()
+                : await _userService.GetAllWithDetailsByUserAccessAsync(currentUserId ?? "");
+            var notifications = currentUserRole == "Admin"
+                ? await _notificationService.GetAllAsync()
+                : await _notificationService.GetByUserWithProjectAccessAsync(currentUserId ?? "");
+
+            // Return a flat array combining all data
+            var allData = new List<object>();
+            allData.AddRange(directions);
+            allData.AddRange(divisions);
+            allData.AddRange(users);
+            allData.AddRange(projectMasters);
+            allData.AddRange(projects);
+            allData.AddRange(notifications);
+
+            return Ok(allData);
         }
     }
 }

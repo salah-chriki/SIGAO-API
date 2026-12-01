@@ -1,0 +1,112 @@
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\Users\Salah Eddine\Desktop\prod-sigao\SIGAO-3\package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles: 
+   * C:\Users\Salah Eddine\Desktop\prod-sigao\SIGAO-3\.perf-wt-r1\package-lock.json
+
+   ▲ Next.js 15.5.29
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · optimizePackageImports
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 15.0s
+   Skipping validation of types
+   Skipping linting
+   Collecting page data ...
+   Generating static pages (0/28) ...
+ ⚠ Unsupported metadata viewport is configured in metadata export in /logout. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+(node:24092) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ⚠ Unsupported metadata viewport is configured in metadata export in /session-expired. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /profile. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /daos. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /_not-found. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+   Generating static pages (7/28) 
+ ⚠ Unsupported metadata viewport is configured in metadata export in /unauthorized. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /login. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /users. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /dashboard. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /users/reset-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /reports. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /dao/new. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /projects-cadres. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /overview. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /users/manage. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+(node:19436) Warning: `--localstorage-file` was provided without a valid path
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ⚠ Unsupported metadata viewport is configured in metadata export in /. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /change-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /reset-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+ ⚠ Unsupported metadata viewport is configured in metadata export in /forgot-password. Please move it to viewport export instead.
+Read more: https://nextjs.org/docs/app/api-reference/functions/generate-viewport
+   Generating static pages (14/28) 
+   Generating static pages (21/28) 
+ ✓ Generating static pages (28/28)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size  First Load JS
+┌ ○ /                                         1.22 kB         133 kB
+├ ○ /_not-found                               1.04 kB         105 kB
+├ ƒ /api/auth/change-password                   154 B         104 kB
+├ ƒ /api/auth/forgot-password                   154 B         104 kB
+├ ƒ /api/auth/reset-password-with-token         154 B         104 kB
+├ ƒ /api/auth/validate                          154 B         104 kB
+├ ƒ /api/documents/[documentId]/download        154 B         104 kB
+├ ƒ /api/documents/[documentId]/replace-file    154 B         104 kB
+├ ƒ /api/documents/dao/[daoId]                  154 B         104 kB
+├ ƒ /api/documents/upload                       154 B         104 kB
+├ ƒ /api/users/me                               154 B         104 kB
+├ ○ /change-password                          1.27 kB         136 kB
+├ ƒ /dao/[id]                                 4.34 kB         153 kB
+├ ○ /dao/new                                  18.8 kB         221 kB
+├ ○ /daos                                     6.38 kB         204 kB
+├ ○ /dashboard                                18.8 kB         200 kB
+├ ○ /forgot-password                          7.13 kB         124 kB
+├ ○ /login                                     3.6 kB         157 kB
+├ ○ /logout                                   2.02 kB         128 kB
+├ ○ /overview                                 2.84 kB         192 kB
+├ ○ /profile                                  7.05 kB         133 kB
+├ ○ /projects-cadres                          7.09 kB         212 kB
+├ ƒ /projects-cadres/[id]                     15.8 kB         176 kB
+├ ○ /reports                                  10.3 kB         191 kB
+├ ○ /reset-password                           1.32 kB         136 kB
+├ ○ /session-expired                          1.13 kB         133 kB
+├ ○ /unauthorized                             4.08 kB         120 kB
+├ ○ /users                                    12.8 kB         185 kB
+├ ○ /users/manage                              5.6 kB         175 kB
+└ ○ /users/reset-password                     8.37 kB         173 kB
++ First Load JS shared by all                  104 kB
+  ├ chunks/3131-3ebb797ad7db96af.js           46.8 kB
+  ├ chunks/c7879cf7-18706f15017fe57e.js       54.3 kB
+  └ other shared chunks (total)               2.88 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+npm notice
+npm notice New minor version of npm available! 11.11.1 -> 11.21.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.21.2
+npm notice To update run: npm install -g npm@11.21.2
+npm notice

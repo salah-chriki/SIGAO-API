@@ -48,3 +48,14 @@ _ReSharper*/
 !README.md
 
 uploads/
+# Verify snapshot runs that did not match (only *.verified.* are committed)
+*.received.*
+
+# Mutation testing (Stryker.NET)
+StrykerOutput/
+
+# Local environment secrets
+.env
+
+# Serilog runtime output
+logs/

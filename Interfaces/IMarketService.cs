@@ -14,12 +14,12 @@ namespace sigao.api.Interfaces
         /// Groups lots by awarded bidder's TaxId.
         /// </summary>
         Task<IEnumerable<Market>> CreateMarketsForProjectAsync(string projectId);
-        
+
         /// <summary>
         /// Gets all markets for a project.
         /// </summary>
         Task<IEnumerable<Market>> GetMarketsForProjectAsync(string projectId);
-        
+
         /// <summary>
         /// Gets a market by ID.
         /// </summary>

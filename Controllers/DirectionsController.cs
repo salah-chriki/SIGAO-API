@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using sigao.api.Interfaces;
-using sigao.api.DTOs;
-using sigao.api.Models;
 using sigao.api.Attributes;
 
 namespace sigao.api.Controllers
@@ -22,83 +20,56 @@ namespace sigao.api.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            try
-            {
-                var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
-                var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+            var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
-                IEnumerable<Direction> directions;
-                if (currentUserRole == "Admin")
-                {
-                    directions = await _directionService.GetAllAsync();
-                }
-                else
-                {
-                    directions = await _directionService.GetAllAsync(currentUserId ?? "");
-                }
-
-                return Ok(directions);
-            }
-            catch (Exception ex)
+            IEnumerable<Direction> directions;
+            if (currentUserRole == "Admin")
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                directions = await _directionService.GetAllAsync();
             }
+            else
+            {
+                directions = await _directionService.GetAllAsync(currentUserId ?? "");
+            }
+
+            return Ok(directions);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(string id)
         {
-            try
-            {
-                var direction = await _directionService.GetByIdAsync(id);
-                return direction == null ? NotFound() : Ok(direction);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var direction = await _directionService.GetByIdAsync(id);
+            return direction == null ? NotFound() : Ok(direction);
         }
 
         [HttpGet("abbreviation/{abbreviation}")]
         public async Task<IActionResult> GetByAbbreviation(string abbreviation)
         {
-            try
-            {
-                var direction = await _directionService.GetByAbbreviationAsync(abbreviation);
-                return direction == null ? NotFound() : Ok(direction);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var direction = await _directionService.GetByAbbreviationAsync(abbreviation);
+            return direction == null ? NotFound() : Ok(direction);
         }
 
         [HttpGet("{id}/divisions")]
         public async Task<IActionResult> GetWithDivisions(string id)
         {
-            try
-            {
-                var direction = await _directionService.GetWithDivisionsAsync(id);
-                return direction == null ? NotFound() : Ok(direction);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var direction = await _directionService.GetWithDivisionsAsync(id);
+            return direction == null ? NotFound() : Ok(direction);
         }
 
         [HttpGet("{id}/users")]
         public async Task<IActionResult> GetWithUsers(string id)
         {
-            try
+            var direction = await _directionService.GetWithUsersAsync(id);
+            if (direction == null) return NotFound();
+            // Members (names, e-mails, roles) only for a direction in the caller's scope, as divisions/{id}/users
+            // does (audit SEC-01b; this twin was missed)
+            if (User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value != "Admin"
+                && !(await _directionService.GetAllAsync(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "")).Any(d => d.Id == id))
             {
-                var direction = await _directionService.GetWithUsersAsync(id);
-                return direction == null ? NotFound() : Ok(direction);
+                return Forbid();
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            return Ok(direction);
         }
 
         [HttpPost]
@@ -117,10 +88,6 @@ namespace sigao.api.Controllers
             catch (InvalidOperationException ex)
             {
                 return Conflict(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
 
@@ -141,18 +108,16 @@ namespace sigao.api.Controllers
             {
                 return BadRequest(ex.Message);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
         }
 
         [HttpDelete("{id}")]
         [RequireRole("Admin")]
-        public async Task<IActionResult> Delete(string id)
+        public async Task<IActionResult> Delete(string id, [FromServices] sigao.api.Data.AppDbContext db)
         {
             try
             {
+                // refused while dossiers, users, divisions or accesses still refer to it (Utilities/OrganisationUsage)
+                if (await sigao.api.Utilities.OrganisationUsage.DirectionInUseAsync(db, id) is { } inUse) return Conflict(inUse);
                 await _directionService.DeleteAsync(id);
                 return NoContent();
             }
@@ -160,10 +125,6 @@ namespace sigao.api.Controllers
             {
                 return NotFound(ex.Message);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
         }
     }
-} 
+}

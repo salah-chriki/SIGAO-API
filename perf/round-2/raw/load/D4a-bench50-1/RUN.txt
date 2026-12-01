@@ -1,0 +1,4 @@
+mode=bench label=D4a-bench50-1
+api=16f278b web=754e3b3 k6=k6.exe v2.3.0 (commit/e088784614, go1.26.8, windows/amd64)
+started=2026-11-08T09:39:08Z
+finished=2026-11-08T09:43:16Z

@@ -1,0 +1,12 @@
+J2 ADMIN rep 0: load-daos=1116ms type-search=687ms filter-stage=384ms open-project-filter=439ms
+J2 ADMIN rep 1: load-daos=492ms type-search=686ms filter-stage=372ms open-project-filter=531ms
+J2 ADMIN rep 2: load-daos=433ms type-search=680ms filter-stage=369ms open-project-filter=448ms
+J2 ADMIN rep 3: load-daos=448ms type-search=687ms filter-stage=368ms open-project-filter=449ms
+J2 ADMIN rep 4: load-daos=390ms type-search=686ms filter-stage=356ms open-project-filter=451ms
+J2 ADMIN rep 5: load-daos=407ms type-search=689ms filter-stage=357ms open-project-filter=493ms
+J2 SM rep 0: load-daos=420ms type-search=621ms filter-stage=345ms open-project-filter=60ms
+J2 SM rep 1: load-daos=319ms type-search=633ms filter-stage=333ms open-project-filter=68ms
+J2 SM rep 2: load-daos=272ms type-search=609ms filter-stage=327ms open-project-filter=54ms
+J2 SM rep 3: load-daos=265ms type-search=606ms filter-stage=326ms open-project-filter=60ms
+J2 SM rep 4: load-daos=275ms type-search=626ms filter-stage=315ms open-project-filter=62ms
+J2 SM rep 5: load-daos=283ms type-search=625ms filter-stage=311ms open-project-filter=56ms

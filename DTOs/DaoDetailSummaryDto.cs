@@ -17,7 +17,7 @@ namespace sigao.api.DTOs
         public Contract? Contract { get; set; }
         public object? Execution { get; set; } // Using object since Execution is commented out
         public object? Payment { get; set; } // Using object since Payment is commented out
-        public ICollection<ProjectHistory> History { get; set; } = new List<ProjectHistory>();
+        public ICollection<ProjectHistory> History { get; set; } = [];
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         public string? ProjectMasterId { get; set; }

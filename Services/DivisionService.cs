@@ -41,14 +41,20 @@ namespace sigao.api.Services
             if (existing != null)
                 throw new InvalidOperationException("Division with this abbreviation already exists");
 
-            return await _repository.AddAsync(division);
+            // Only the division's own fields: the controller binds the entity, and EF would insert a posted
+            // "users" or "direction" graph along with it (security audit 2026-11-14, mass assignment)
+            return await _repository.AddAsync(new Division
+            {
+                Name = division.Name,
+                Abbreviation = division.Abbreviation,
+                DirectionId = division.DirectionId,
+                Type = division.Type,
+            });
         }
 
         public async Task UpdateAsync(string id, Division division)
         {
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"Division with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"Division with id {id} not found");
 
             // Update properties
             existing.Name = division.Name;

@@ -1,9 +1,8 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
+using System.Globalization;
+using sigao.api.Exceptions;
 using sigao.api.Interfaces;
 using System.Net;
 using System.Net.Mail;
-using System.Threading.Tasks;
 
 namespace sigao.api.Services
 {
@@ -18,7 +17,7 @@ namespace sigao.api.Services
             _logger = logger;
         }
 
-        public async Task SendPasswordResetEmailAsync(string email, string resetToken)
+        public async Task SendPasswordResetEmailAsync(string email, string token)
         {
             try
             {
@@ -32,16 +31,16 @@ namespace sigao.api.Services
                     return;
                 }
 
-                var smtpClient = new SmtpClient(smtpSettings["Host"] ?? "localhost")
+                using var smtpClient = new SmtpClient(smtpSettings["Host"] ?? "localhost")
                 {
-                    Port = int.Parse(smtpSettings["Port"] ?? "25"),
+                    Port = int.Parse(smtpSettings["Port"] ?? "25", CultureInfo.InvariantCulture),
                     Credentials = new NetworkCredential(
-                        smtpSettings["Username"] ?? "", 
+                        smtpSettings["Username"] ?? "",
                         smtpSettings["Password"] ?? ""),
                     EnableSsl = bool.Parse(smtpSettings["EnableSsl"] ?? "false")
                 };
 
-                var mailMessage = new MailMessage
+                using var mailMessage = new MailMessage
                 {
                     From = new MailAddress(fromEmail, fromName),
                     Subject = "Réinitialisation de votre mot de passe SIGAO",
@@ -53,11 +52,11 @@ namespace sigao.api.Services
                 // last alternate view is the client's preferred one (HTML), while
                 // the text/plain view improves accessibility and deliverability.
                 mailMessage.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(
-                    GeneratePasswordResetEmailText(resetToken),
+                    GeneratePasswordResetEmailText(token),
                     System.Text.Encoding.UTF8,
                     "text/plain"));
                 mailMessage.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(
-                    GeneratePasswordResetEmailBody(resetToken),
+                    GeneratePasswordResetEmailBody(token),
                     System.Text.Encoding.UTF8,
                     "text/html"));
 
@@ -66,10 +65,10 @@ namespace sigao.api.Services
                 await smtpClient.SendMailAsync(mailMessage);
                 _logger.LogInformation("Password reset email sent successfully to {Email}", email);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to send password reset email to {Email}", email);
-                throw new System.Exception("Failed to send password reset email", ex);
+                throw new EmailDeliveryException("Failed to send password reset email", ex);
             }
         }
 

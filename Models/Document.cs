@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 public class Document : BaseEntity
 {
@@ -34,6 +33,27 @@ public class Document : BaseEntity
     // Ownership tracking
     [MaxLength(450)]
     public string? UploadedBy { get; set; }
+
+    /// <summary>Bumped each time the file itself is replaced, so a reading record belongs to one version of the file.</summary>
+    public int FileVersion { get; set; } = 1;
+
+    // Withdrawal replaces deletion (document versions, step 2): the row, its files and its reading records stay; a
+    // global query filter hides withdrawn documents from every ordinary query.
+    public DateTime? WithdrawnAt { get; set; }
+
+    [MaxLength(450)]
+    public string? WithdrawnBy { get; set; }
+
+    [MaxLength(1000)]
+    public string? WithdrawalReason { get; set; }
+
+    public void Withdraw(string userId, string? reason)
+    {
+        WithdrawnAt = DateTime.UtcNow;
+        WithdrawnBy = userId;
+        WithdrawalReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        UpdatedAt = WithdrawnAt.Value;
+    }
 
     // Navigation property
     public User? UploadedByUser { get; set; }

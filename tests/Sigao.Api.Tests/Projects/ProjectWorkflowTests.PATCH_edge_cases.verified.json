@@ -1,0 +1,111 @@
+﻿{
+  "a PATCH with no change and no history": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {}
+  },
+  "history entries are appended, not replaced": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {
+      "history[id_7].action": [
+        "<absent>",
+        "NOTE_1"
+      ],
+      "history[id_7].actionDate": [
+        "<absent>",
+        "<now>"
+      ],
+      "history[id_7].details": [
+        "<absent>",
+        "première note"
+      ],
+      "history[id_7].id": [
+        "<absent>",
+        "id_7"
+      ],
+      "history[id_7].projectId": [
+        "<absent>",
+        "id_1"
+      ],
+      "history[id_7].projectName": [
+        "<absent>",
+        "Cas limites"
+      ],
+      "history[id_7].role": [
+        "<absent>",
+        "ST"
+      ],
+      "history[id_7].stage": [
+        "<absent>",
+        "ELABORATION"
+      ],
+      "history[id_7].timestamp": [
+        "<absent>",
+        "<now>"
+      ],
+      "history[id_7].userId": [
+        "<absent>",
+        "user-st"
+      ],
+      "history[id_7].userName": [
+        "<absent>",
+        "ST user-st"
+      ]
+    }
+  },
+  "a body carrying another project's id, sent to this id": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {}
+  },
+  "project-level stage only (dao.stage untouched)": {
+    "patch": "204 NoContent",
+    "response": null,
+    "changed": {}
+  },
+  "a lot without lotNumber change but with a new id string": {
+    "patch": "400 BadRequest",
+    "response": "Lot 'not-a-real-lot' does not belong to this project",
+    "changed": {}
+  },
+  "an ST of direction B patches a direction A project": {
+    "patch": "403 Forbidden",
+    "response": null,
+    "changed": {}
+  },
+  "a user with no access rows patches it": {
+    "patch": "403 Forbidden",
+    "response": null,
+    "changed": {}
+  },
+  "PATCH an unknown id": {
+    "patch": "404 NotFound",
+    "response": "Project with id does-not-exist not found",
+    "changed": {}
+  },
+  "a negative lot budget": {
+    "patch": "400 BadRequest",
+    "response": "Lot 2 : le montant estimé ne peut pas être négatif.",
+    "changed": {}
+  },
+  "dao set to null": {
+    "patch": "400 BadRequest",
+    "response": {
+      "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+      "title": "One or more validation errors occurred.",
+      "status": 400,
+      "errors": {
+        "Dao": [
+          "The Dao field is required."
+        ]
+      },
+      "traceId": "<trace>"
+    },
+    "changed": {}
+  },
+  "anonymous PATCH": {
+    "status": "401 Unauthorized",
+    "body": null
+  }
+}

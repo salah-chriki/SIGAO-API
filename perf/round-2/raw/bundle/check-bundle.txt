@@ -1,0 +1,24 @@
+route                       First Load JS    budget
+/                                138.6 kB    139 kB ok
+/_not-found                      104.4 kB    110 kB ok
+/change-password                 134.2 kB    143 kB ok
+/dao/[id]                        162.6 kB    160 kB OVER
+/dao/new                         227.6 kB    231 kB ok
+/daos                            202.2 kB    213 kB ok
+/dashboard                       217.9 kB    210 kB OVER
+/forgot-password                 122.5 kB    130 kB ok
+/login                           159.0 kB    164 kB ok
+/logout                          127.9 kB    134 kB ok
+/overview                        195.6 kB    201 kB ok
+/profile                         142.7 kB    140 kB OVER
+/projects-cadres                 217.5 kB    222 kB ok
+/projects-cadres/[id]            180.0 kB    185 kB ok
+/reports                         196.0 kB    200 kB ok
+/reset-password                  134.3 kB    143 kB ok
+/session-expired                 132.1 kB    139 kB ok
+/unauthorized                    119.0 kB    126 kB ok
+/users                           185.1 kB    194 kB ok
+/users/manage                    176.8 kB    183 kB ok
+/users/reset-password            175.3 kB    181 kB ok
+
+3 route(s) failed the bundle budget

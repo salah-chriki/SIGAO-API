@@ -4,8 +4,8 @@ namespace sigao.api.Models
     {
         public string? Reference { get; set; } = string.Empty;
         public string Stage { get; set; } = "CONTRACTING";
-        
-        public ICollection<Lot> Lots { get; set; } = new List<Lot>();
+
+        public ICollection<Lot> Lots { get; set; } = [];
         public Contract Contract { get; set; } = new Contract();
     }
 }

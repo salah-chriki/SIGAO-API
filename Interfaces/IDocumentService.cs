@@ -1,5 +1,4 @@
 using sigao.api.DTOs;
-using sigao.api.Models;
 
 namespace sigao.api.Interfaces
 {
@@ -11,13 +10,12 @@ namespace sigao.api.Interfaces
         );
         Task<Document?> GetByIdAsync(string id);
         Task<IEnumerable<Document>> GetByDaoIdAsync(string daoId);
-        Task DeleteAsync(string id);
+        Task DeleteAsync(string id, string? userId = null, string? reason = null);
         Task<bool> ExistsAsync(string id);
 
         // New polymorphic methods for different entity types
         Task<IEnumerable<Document>> GetDocumentsByEntityAsync(string entityId, string entityType);
         Task<IEnumerable<Document>> GetDaoDocumentsAsync(string projectId);
-        Task<int> GetDaoDocumentCountAsync(string projectId);
         Task<Dictionary<string, int>> GetDaoDocumentCountsAsync(IEnumerable<string> projectIds);
         Task<IEnumerable<Document>> GetProjectDocumentsAsync(string projectId);
 

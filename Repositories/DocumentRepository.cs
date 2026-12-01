@@ -16,6 +16,17 @@ namespace sigao.api.Repositories
             _context = context;
         }
 
+        public async Task<IReadOnlyList<DocumentVersion>> GetVersionsAsync(string documentId) =>
+            await _context.DocumentVersions.AsNoTracking()
+                .Where(v => v.DocumentId == documentId).OrderBy(v => v.Number).ToListAsync();
+
+        public async Task<Dictionary<string, string>> GetUserNamesAsync(IEnumerable<string> userIds)
+        {
+            var ids = userIds.Distinct().ToList();
+            return await _context.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.FullName);
+        }
+
         /// <summary>
         /// Gets all documents associated with a specific documentable entity ID
         /// </summary>
@@ -28,7 +39,7 @@ namespace sigao.api.Repositories
                 if (string.IsNullOrWhiteSpace(documentableId))
                 {
                     _logger.LogWarning("GetDocumentsByDocumentableIdAsync called with null or empty documentableId");
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
                 _logger.LogDebug("Retrieving documents for documentable ID: {DocumentableId}", documentableId);
@@ -38,7 +49,7 @@ namespace sigao.api.Repositories
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
 
-                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId}", 
+                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId}",
                     documents.Count, documentableId);
 
                 return documents;
@@ -62,7 +73,7 @@ namespace sigao.api.Repositories
                 if (string.IsNullOrWhiteSpace(documentableType))
                 {
                     _logger.LogWarning("GetDocumentsByDocumentableTypeAsync called with null or empty documentableType");
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
                 _logger.LogDebug("Retrieving documents for documentable type: {DocumentableType}", documentableType);
@@ -72,7 +83,7 @@ namespace sigao.api.Repositories
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
 
-                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable type: {DocumentableType}", 
+                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable type: {DocumentableType}",
                     documents.Count, documentableType);
 
                 return documents;
@@ -96,12 +107,12 @@ namespace sigao.api.Repositories
             {
                 if (string.IsNullOrWhiteSpace(documentableId) || string.IsNullOrWhiteSpace(documentableType))
                 {
-                    _logger.LogWarning("GetByDocumentableAsync called with null or empty parameters. DocumentableId: {DocumentableId}, DocumentableType: {DocumentableType}", 
+                    _logger.LogWarning("GetByDocumentableAsync called with null or empty parameters. DocumentableId: {DocumentableId}, DocumentableType: {DocumentableType}",
                         documentableId ?? "null", documentableType ?? "null");
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
-                _logger.LogDebug("Retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}", 
+                _logger.LogDebug("Retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}",
                     documentableId, documentableType);
 
                 var documents = await _dbSet
@@ -109,14 +120,14 @@ namespace sigao.api.Repositories
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
 
-                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId} and type: {DocumentableType}", 
+                _logger.LogDebug("Retrieved {DocumentCount} documents for documentable ID: {DocumentableId} and type: {DocumentableType}",
                     documents.Count, documentableId, documentableType);
 
                 return documents;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}", 
+                _logger.LogError(ex, "Error retrieving documents for documentable ID: {DocumentableId} and type: {DocumentableType}",
                     documentableId, documentableType);
                 throw new InvalidOperationException($"Error retrieving documents for documentable ID '{documentableId}' and type '{documentableType}'", ex);
             }
@@ -133,11 +144,12 @@ namespace sigao.api.Repositories
             {
                 if (string.IsNullOrWhiteSpace(projectId))
                 {
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
                 return await _dbSet
                     .Where(d => d.DocumentableId == projectId && d.DocumentableType == nameof(Dao))
+                    .Include(d => d.UploadedByUser) // the dossier shows who uploaded and whether that account is still active
                     .OrderBy(d => d.CreatedAt)
                     .ToListAsync();
             }
@@ -148,40 +160,9 @@ namespace sigao.api.Repositories
         }
 
         /// <summary>
-        /// Gets the count of documents associated with a Dao entity (using project ID)
-        /// </summary>
-        /// <param name="projectId">The project ID that the Dao belongs to</param>
-        /// <returns>Count of Dao documents</returns>
-        public async Task<int> GetDaoDocumentCountAsync(string projectId)
-        {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(projectId))
-                {
-                    return 0;
-                }
-
-                _logger.LogDebug("Getting document count for DAO project: {ProjectId}", projectId);
-
-                var count = await _dbSet
-                    .Where(d => d.DocumentableId == projectId && d.DocumentableType == nameof(Dao))
-                    .CountAsync();
-
-                _logger.LogDebug("Found {DocumentCount} documents for DAO project: {ProjectId}", count, projectId);
-
-                return count;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting document count for DAO project: {ProjectId}", projectId);
-                throw new InvalidOperationException($"Error getting document count for DAO project '{projectId}'", ex);
-            }
-        }
-
-        /// <summary>
-        /// Gets the Dao document count for many projects in one query (same rule as GetDaoDocumentCountAsync).
+        /// Gets the Dao document count for many projects in one query (documents attached to the project's DAO).
         /// Projects without documents are absent from the result. Keys compare case-insensitively, like the
-        /// database collation the single-project query relied on.
+        /// database collation.
         /// </summary>
         public async Task<Dictionary<string, int>> GetDaoDocumentCountsAsync(IEnumerable<string> projectIds)
         {
@@ -224,7 +205,7 @@ namespace sigao.api.Repositories
             {
                 if (string.IsNullOrWhiteSpace(projectId))
                 {
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
                 return await _dbSet
@@ -270,7 +251,7 @@ namespace sigao.api.Repositories
             {
                 if (string.IsNullOrWhiteSpace(documentableType))
                 {
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
                 return await _dbSet
@@ -306,6 +287,7 @@ namespace sigao.api.Repositories
         /// <param name="limit">Maximum number of records to return</param>
         /// <param name="sortBy">Field to sort by (name, uploadDate, size, category)</param>
         /// <param name="sortOrder">Sort order (asc or desc)</param>
+        /// <param name="withinProjectIds">The projects the caller may see; null = no restriction (Admin)</param>
         /// <returns>Tuple containing documents and total count</returns>
         public async Task<(IEnumerable<Document> Documents, int TotalCount)> SearchDocumentsAsync(
             string? searchTerm,
@@ -315,7 +297,8 @@ namespace sigao.api.Repositories
             int offset,
             int limit,
             string sortBy,
-            string sortOrder)
+            string sortOrder,
+            IReadOnlyCollection<string>? withinProjectIds = null)
         {
             try
             {
@@ -323,6 +306,13 @@ namespace sigao.api.Repositories
                     searchTerm, category, projectId, userId);
 
                 var query = _dbSet.AsQueryable();
+
+                // The caller's project scope (null: unrestricted); a document hangs off a project or its DAO
+                if (withinProjectIds != null)
+                {
+                    query = query.Where(d => withinProjectIds.Contains(d.DocumentableId)
+                        || _context.Daos.Any(x => x.Id == d.DocumentableId && withinProjectIds.Contains(x.ProjectId)));
+                }
 
                 // Apply search term filter
                 if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -385,7 +375,7 @@ namespace sigao.api.Repositories
                 if (documentIds == null || !documentIds.Any())
                 {
                     _logger.LogWarning("GetDocumentsByIdsAsync called with null or empty document IDs");
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
                 var idList = documentIds.ToList();
@@ -419,7 +409,7 @@ namespace sigao.api.Repositories
             {
                 if (documentIds == null || !documentIds.Any())
                 {
-                    return Enumerable.Empty<Document>();
+                    return [];
                 }
 
                 var idList = documentIds.ToList();
@@ -429,7 +419,7 @@ namespace sigao.api.Repositories
                 var referencedDocuments = await _dbSet
                     .Where(d => idList.Contains(d.Id))
                     .Where(d => _context.Projects
-                        .Any(p => p.Id == d.DocumentableId && p.Dao.Stage != "CLOSED" && p.Dao.Stage != "CANCELLED"))
+                        .Any(p => p.Id == d.DocumentableId && p.Dao!.Stage != "CLOSED" && p.Dao.Stage != "CANCELLED"))
                     .ToListAsync();
 
                 _logger.LogDebug("Found {ReferencedCount} documents referenced by active projects",
@@ -463,7 +453,7 @@ namespace sigao.api.Repositories
                 var isReferenced = await _dbSet
                     .Where(d => d.Id == documentId)
                     .AnyAsync(d => _context.Projects
-                        .Any(p => p.Id == d.DocumentableId && p.Dao.Stage != "CLOSED" && p.Dao.Stage != "CANCELLED"));
+                        .Any(p => p.Id == d.DocumentableId && p.Dao!.Stage != "CLOSED" && p.Dao.Stage != "CANCELLED"));
 
                 _logger.LogDebug("Document {DocumentId} is {Status} by active project",
                     documentId, isReferenced ? "referenced" : "not referenced");
@@ -548,7 +538,7 @@ namespace sigao.api.Repositories
         /// <param name="sortBy">Field to sort by</param>
         /// <param name="sortOrder">Sort order (asc or desc)</param>
         /// <returns>Sorted query</returns>
-        private IQueryable<Document> ApplySorting(IQueryable<Document> query, string sortBy, string sortOrder)
+        private static IQueryable<Document> ApplySorting(IQueryable<Document> query, string sortBy, string sortOrder)
         {
             var isDescending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
 

@@ -30,13 +30,6 @@ namespace sigao.api.Interfaces
         Task<bool> CanDeleteDocumentAsync(string documentId, string userId);
 
         /// <summary>
-        /// Gets all document IDs that a user has access to read
-        /// </summary>
-        /// <param name="userId">The user ID</param>
-        /// <returns>Collection of document IDs the user can access</returns>
-        Task<IEnumerable<string>> GetAccessibleDocumentIdsAsync(string userId);
-
-        /// <summary>
         /// Checks if a user has access to a specific project
         /// </summary>
         /// <param name="projectId">The project ID to check</param>
@@ -51,6 +44,9 @@ namespace sigao.api.Interfaces
         /// <returns>True if the user is an administrator</returns>
         Task<bool> IsAdminUserAsync(string userId);
 
+        /// <summary>Dossier v2, decision 6: the SM of the DAO may fix a document whose uploader is inactive.</summary>
+        Task<bool> SmMayFixInactiveOwnerAsync(Document document, string userId);
+
         /// <summary>
         /// Checks if a user owns a specific document (through project ownership)
         /// </summary>
@@ -64,7 +60,7 @@ namespace sigao.api.Interfaces
         /// </summary>
         /// <param name="documentId">The document ID to validate</param>
         /// <param name="userId">The user ID requesting access</param>
-        /// <exception cref="DocumentOwnershipException">Thrown when permission is denied</exception>
+        /// <exception cref="sigao.api.Exceptions.DocumentOwnershipException">Thrown when permission is denied</exception>
         Task ValidateModifyPermissionAsync(string documentId, string userId);
 
         /// <summary>
@@ -72,7 +68,7 @@ namespace sigao.api.Interfaces
         /// </summary>
         /// <param name="documentId">The document ID to validate</param>
         /// <param name="userId">The user ID requesting access</param>
-        /// <exception cref="DocumentOwnershipException">Thrown when permission is denied</exception>
+        /// <exception cref="sigao.api.Exceptions.DocumentOwnershipException">Thrown when permission is denied</exception>
         Task ValidateDeletePermissionAsync(string documentId, string userId);
     }
 }

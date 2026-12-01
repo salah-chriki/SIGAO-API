@@ -77,12 +77,12 @@ namespace sigao.api.Repositories
         }
         public async Task<IEnumerable<Division>> GetByUserAccessAsync(string userId)
         {
-            var access = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
-            List<string> directionIds = access.DirectionIds;
-            List<string> divisionIds = access.DivisionIds;
+            var (DirectionIds, DivisionIds) = await UserAccessHelper.GetUserAccessListsAsync(_context, userId);
+            List<string> directionIds = DirectionIds;
+            List<string> divisionIds = DivisionIds;
 
-            if (!directionIds.Any() && !divisionIds.Any())
-                return new List<Division>();
+            if (directionIds.Count == 0 && divisionIds.Count == 0)
+                return [];
 
             var query = _dbSet.AsQueryable();
 

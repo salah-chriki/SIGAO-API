@@ -1,5 +1,3 @@
-using sigao.api.Models;
-
 namespace sigao.api.DTOs
 {
     public class LotDto
@@ -12,10 +10,10 @@ namespace sigao.api.DTOs
         public decimal EstimatedBudget { get; set; }
         public string? AwardedBidId { get; set; }
         public string? MarketId { get; set; }
-        
-        public ICollection<BidDto> Bids { get; set; } = new List<BidDto>();
+
+        public ICollection<BidDto> Bids { get; set; } = [];
     }
-    
+
     public class BidDto
     {
         public string Id { get; set; } = string.Empty;

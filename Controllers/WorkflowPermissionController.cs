@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
+using sigao.api.Utilities;
 
 namespace sigao.api.Controllers
 {
@@ -44,10 +45,13 @@ namespace sigao.api.Controllers
                     return BadRequest(new { error = new { code = "VALIDATION_ERROR", message = "Invalid request data", details = ModelState } });
                 }
 
+                // The question is about the caller's own rights: answering it for any user id told anyone which
+                // accounts are administrators (security audit R3-08). An Admin may still ask about someone else.
+                var subject = User.IsAdmin() && !string.IsNullOrWhiteSpace(request.UserId) ? request.UserId : currentUserId;
                 var result = await _workflowPermissionService.ValidateDocumentOperationAsync(
-                    request.DocumentId, 
-                    request.UserId, 
-                    request.Operation, 
+                    request.DocumentId,
+                    subject,
+                    request.Operation,
                     request.WorkflowStep);
 
                 return Ok(new

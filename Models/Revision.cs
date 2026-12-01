@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace sigao.api.Models
 {
     /// <summary>
@@ -7,7 +5,7 @@ namespace sigao.api.Models
     /// Uses ReviewableType + ReviewableId pattern for flexibility.
     /// </summary>
     public class Revision : BaseEntity
-    {        
+    {
         public string ReviewableId { get; set; } = string.Empty; // FK to parent entity
         public string ReviewableType { get; set; } = string.Empty; // "Dao", "Market", etc.
         public string UserId { get; set; } = string.Empty;
@@ -15,9 +13,9 @@ namespace sigao.api.Models
         public string From { get; set; } = string.Empty; // UserRole | "SM" | "CE"
         public string Comment { get; set; } = string.Empty;
         public DateTime Date { get; set; } = DateTime.UtcNow;
-        public bool Treated { get; set; } = false;
+        public bool Treated { get; set; }
     }
-    
+
     /// <summary>
     /// Constants for ReviewableType values
     /// </summary>

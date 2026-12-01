@@ -13,8 +13,9 @@ namespace sigao.api.Interfaces
         /// <param name="documentIds">Collection of document IDs to delete</param>
         /// <param name="userId">ID of the user performing the operation</param>
         /// <param name="force">Whether to force deletion even if documents are referenced by active projects</param>
+        /// <param name="reason">Why the documents are withdrawn, kept on each document</param>
         /// <returns>Result containing success/failure details for each document</returns>
-        Task<BulkOperationResult> ExecuteBulkDeleteAsync(IEnumerable<string> documentIds, string userId, bool force = false);
+        Task<BulkOperationResult> ExecuteBulkDeleteAsync(IEnumerable<string> documentIds, string userId, bool force = false, string? reason = null);
 
         /// <summary>
         /// Executes bulk update operation on multiple documents

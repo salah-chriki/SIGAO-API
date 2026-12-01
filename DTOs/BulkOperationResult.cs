@@ -23,7 +23,7 @@ namespace sigao.api.DTOs
         /// <summary>
         /// Detailed results for each document
         /// </summary>
-        public IEnumerable<BulkOperationDetail> Details { get; set; } = new List<BulkOperationDetail>();
+        public IEnumerable<BulkOperationDetail> Details { get; set; } = [];
 
         /// <summary>
         /// Timestamp when the operation completed

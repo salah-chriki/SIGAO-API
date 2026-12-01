@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace sigao.api.Data.SeedData
@@ -16,11 +17,11 @@ namespace sigao.api.Data.SeedData
         public static async Task GenerateSqlScriptAsync(ILogger logger)
         {
             var sb = new StringBuilder();
-            var timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
+            var timestamp = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
             sb.AppendLine("-- =====================================================");
             sb.AppendLine($"-- SIGAO Seed Data Script");
-            sb.AppendLine($"-- Generated: {timestamp}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"-- Generated: {timestamp}");
             sb.AppendLine("-- This script uses MERGE (upsert) to insert or update");
             sb.AppendLine("-- =====================================================");
             sb.AppendLine();
@@ -82,7 +83,7 @@ namespace sigao.api.Data.SeedData
                 var type = values.Length > 3 ? EscapeSqlString(values[3].Trim()) : "NULL";
                 var typeValue = type == "NULL" ? "NULL" : $"N'{type}'";
 
-                sb.AppendLine($@"MERGE INTO [Directions] AS target
+                sb.AppendLine(CultureInfo.InvariantCulture, $@"MERGE INTO [Directions] AS target
                     USING (SELECT N'{id}' AS Id) AS source
                     ON target.Id = source.Id
                     WHEN MATCHED THEN
@@ -144,7 +145,7 @@ namespace sigao.api.Data.SeedData
                     ? $"N'{EscapeSqlString(values[4].Trim())}'"
                     : "NULL";
 
-                sb.AppendLine($@"MERGE INTO [Divisions] AS target
+                sb.AppendLine(CultureInfo.InvariantCulture, $@"MERGE INTO [Divisions] AS target
                     USING (SELECT N'{id}' AS Id) AS source
                     ON target.Id = source.Id
                     WHEN MATCHED THEN
@@ -202,7 +203,7 @@ namespace sigao.api.Data.SeedData
             }
 
             result.Add(currentValue.ToString());
-            return result.ToArray();
+            return [.. result];
         }
     }
 }

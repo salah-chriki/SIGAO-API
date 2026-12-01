@@ -1,0 +1,4 @@
+label=exp-masters/X2-cap20 v2=0 reps=5 journeys=J2
+api=3ae71c7 web=856c347
+started=2026-11-08T08:35:34Z
+finished=2026-11-08T08:36:03Z

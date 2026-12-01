@@ -1,3 +1,4 @@
+using sigao.api.Utilities;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
 using sigao.api.Mappers;
@@ -9,6 +10,9 @@ namespace sigao.api.Services
         private readonly INotificationRepository _repository;
         private readonly IProjectRepository _projectRepository;
         private readonly IUserRepository _userRepository;
+
+        /// <summary>The longest message the views send is a few hundred characters</summary>
+        public const int MaxMessageLength = 2000;
 
         public NotificationService(
             INotificationRepository repository,
@@ -39,14 +43,21 @@ namespace sigao.api.Services
 
             if (string.IsNullOrWhiteSpace(notificationDto.Message))
                 throw new ArgumentException("Message is required");
+            if (notificationDto.Message.Length > MaxMessageLength)
+                throw new ArgumentException($"Message must not exceed {MaxMessageLength} characters");
 
             // Set default values
             notificationDto.IsRead = false;
 
-            List<string> targetUserIds = new List<string>();
+            List<string> targetUserIds = [];
 
             if (!string.IsNullOrWhiteSpace(notificationDto.UserId))
             {
+                // A named recipient must be able to open the dossier, as the role path below already requires: the
+                // endpoint used to deliver any text, under the caller's name, to any account (security audit R3-02)
+                var usersWithAccess = await _userRepository.GetUsersWithAccessToProjectAsync(notificationDto.ProjectId);
+                if (!usersWithAccess.Any(u => u.Id == notificationDto.UserId))
+                    throw new UnauthorizedAccessException("The recipient cannot access this project");
                 targetUserIds.Add(notificationDto.UserId);
             }
             else if (!string.IsNullOrWhiteSpace(notificationDto.UserRole))
@@ -69,7 +80,7 @@ namespace sigao.api.Services
             //     throw new InvalidOperationException("No target users found for notification.");
             // }
 
-            List<NotificationDto> createdNotifications = new List<NotificationDto>();
+            List<NotificationDto> createdNotifications = [];
             foreach (var userId in targetUserIds)
             {
                 notificationDto.UserId = userId;
@@ -82,9 +93,7 @@ namespace sigao.api.Services
 
         public async Task UpdateAsync(string id, Notification notification)
         {
-            var existing = await _repository.GetByIdAsync(id);
-            if (existing == null)
-                throw new KeyNotFoundException($"Notification with id {id} not found");
+            var existing = await _repository.GetByIdAsync(id) ?? throw new KeyNotFoundException($"Notification with id {id} not found");
 
             // Update properties
             // existing.UserId = notification.UserId;
@@ -123,36 +132,67 @@ namespace sigao.api.Services
             return await _repository.GetUnreadByUserAsync(userId);
         }
 
+        // Every notification of the user that is not tied to a project, or tied to one they can access. Only the DTO
+        // columns are read: it used to load every notification as a tracked entity with its actor and project (perf/round-4).
         public async Task<IEnumerable<NotificationDto>> GetByUserWithProjectAccessAsync(string userId)
         {
-            // Get user's notifications
-            var notifications = await GetByUserAsync(userId);
-
-            // Get projects the user has access to
-            var accessibleProjects = await _projectRepository.GetByUserAccessAsync(userId);
-            var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
-
-            // Filter notifications by accessible projects
-            return notifications.Where(n => 
-                n.ProjectId == null || // Keep notifications not tied to any project
-                accessibleProjectIds.Contains(n.ProjectId)
-            );
+            var accessible = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
+            var (visible, _, _) = await _repository.GetVisibleAsync(userId, accessible, limit: null);
+            await AddProjectContextAsync(visible, await RoleOfAsync(userId));
+            return visible;
         }
 
-        public async Task<IEnumerable<Notification>> GetUnreadByUserWithProjectAccessAsync(string userId)
+        // The header bell shows the latest few and the unread count; it used to download every notification ever received
+        // (15 MB for a reviewer with 27,000) on each refresh to do that (perf/round-4)
+        public async Task<NotificationFeedDto> GetFeedAsync(string userId, int limit)
         {
-            // Get user's unread notifications
-            var notifications = await GetUnreadByUserAsync(userId);
+            var accessible = await _projectRepository.GetAccessibleProjectIdsAsync(userId);
+            var (items, total, unread) = await _repository.GetVisibleAsync(userId, accessible, limit);
+            var role = await RoleOfAsync(userId);
+            await AddProjectContextAsync(items, role);
+            // « À vous » notifications whose turn is over are no longer something to read: out of the badge's count
+            var unreadTurns = (await _repository.GetUnreadTurnsAsync(userId)).Where(t => accessible.Contains(t.ProjectId)).ToList();
+            var passed = 0;
+            if (role != null && unreadTurns.Count > 0)
+            {
+                var context = await _projectRepository.GetNotificationContextAsync(unreadTurns.Select(t => t.ProjectId));
+                passed = unreadTurns.Count(t => context.TryGetValue(t.ProjectId, out var project)
+                    && NotificationTurns.IsPassed(t.Message, role, project.Pending));
+            }
+            return new NotificationFeedDto { Items = items, Total = total, UnreadCount = Math.Max(0, unread - passed) };
+        }
 
-            // Get projects the user has access to
-            var accessibleProjects = await _projectRepository.GetByUserAccessAsync(userId);
-            var accessibleProjectIds = accessibleProjects.Select(p => p.Id).ToHashSet();
+        private async Task<string?> RoleOfAsync(string userId) => (await _userRepository.GetByIdAsync(userId))?.Role;
 
-            // Filter notifications by accessible projects
-            return notifications.Where(n => 
-                n.ProjectId == null || // Keep notifications not tied to any project
-                accessibleProjectIds.Contains(n.ProjectId)
-            );
+        private async Task AddProjectContextAsync(List<NotificationDto> visible, string? role)
+        {
+            // The dossier as it is now: its stage, its title (the DTOs were mapped before any DAO was loaded, so
+            // ProjectName came back empty), and whether an action was recorded after the notification, in which case
+            // the task it announced may already be done (one grouped query, not the project graph)
+            var context = await _projectRepository.GetNotificationContextAsync(
+                visible.Where(n => !string.IsNullOrEmpty(n.ProjectId)).Select(n => n.ProjectId));
+            foreach (var notification in visible)
+            {
+                if (string.IsNullOrEmpty(notification.ProjectId) ||
+                    !context.TryGetValue(notification.ProjectId, out var project))
+                {
+                    continue;
+                }
+
+                notification.ProjectStage = project.Stage;
+                if (string.IsNullOrEmpty(notification.ProjectName)) notification.ProjectName = project.Title;
+                notification.ProjectChangedSince = project.LastRecordedAt is DateTime last && last > notification.CreatedAt;
+                notification.TurnPassed = NotificationTurns.IsPassed(notification.Message, role, project.Pending);
+            }
+        }
+
+        // The unread subset of my-notifications. It used to return the notification entities themselves, after
+        // loading the user's whole project graph into the same context to check access, so each notification
+        // serialised its project with DAO, lots, bids and history: 585 MB for a busy SM (perf/fixes/LOG.md).
+        public async Task<IEnumerable<NotificationDto>> GetUnreadByUserWithProjectAccessAsync(string userId)
+        {
+            var notifications = await GetByUserWithProjectAccessAsync(userId);
+            return notifications.Where(n => !n.IsRead);
         }
 
         public async Task MarkAsReadAsync(string id)

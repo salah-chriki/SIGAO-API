@@ -1,0 +1,27 @@
+J1 ADMIN rep 0: load-login=56ms submit-to-dashboard=1377ms
+J1 ADMIN rep 1: load-login=55ms submit-to-dashboard=1059ms
+J1 ADMIN rep 2: load-login=50ms submit-to-dashboard=947ms
+J1 SM rep 0: load-login=49ms submit-to-dashboard=760ms
+J1 SM rep 1: load-login=54ms submit-to-dashboard=626ms
+J1 SM rep 2: load-login=51ms submit-to-dashboard=920ms
+J1 ST rep 0: load-login=44ms submit-to-dashboard=501ms
+J1 ST rep 1: load-login=55ms submit-to-dashboard=504ms
+J1 ST rep 2: load-login=49ms submit-to-dashboard=495ms
+J2 ADMIN rep 0: load-daos=491ms type-search=643ms filter-stage=558ms
+J2 ADMIN rep 1: load-daos=398ms type-search=646ms filter-stage=567ms
+J2 ADMIN rep 2: load-daos=387ms type-search=1070ms filter-stage=568ms
+J2 SM rep 0: load-daos=290ms type-search=647ms filter-stage=322ms
+J2 SM rep 1: load-daos=277ms type-search=668ms filter-stage=325ms
+J2 SM rep 2: load-daos=272ms type-search=642ms filter-stage=309ms
+J2 ST rep 0: load-daos=221ms type-search=631ms filter-stage=351ms
+J2 ST rep 1: load-daos=246ms type-search=649ms filter-stage=338ms
+J2 ST rep 2: load-daos=248ms type-search=649ms filter-stage=339ms
+J3 ADMIN rep 0: load-dao-detail=753ms
+J3 ADMIN rep 1: load-dao-detail=572ms
+J3 ADMIN rep 2: load-dao-detail=590ms
+J3 SM rep 0: load-dao-detail=559ms consult-documents=477ms transmit-to-ce=1179ms
+J3 SM rep 1: load-dao-detail=586ms consult-documents=407ms transmit-to-ce=975ms
+J3 SM rep 2: load-dao-detail=562ms consult-documents=344ms transmit-to-ce=987ms
+J4 ST rep 0: load-dao-detail=589ms upload-document=210ms
+J4 ST rep 1: load-dao-detail=612ms upload-document=154ms
+J4 ST rep 2: load-dao-detail=531ms upload-document=139ms

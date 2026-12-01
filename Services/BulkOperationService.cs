@@ -1,7 +1,5 @@
-using Microsoft.Extensions.Logging;
 using sigao.api.DTOs;
 using sigao.api.Interfaces;
-using sigao.api.Models;
 using System.Diagnostics;
 
 namespace sigao.api.Services
@@ -14,9 +12,8 @@ namespace sigao.api.Services
         private readonly IDocumentRepository _documentRepository;
         private readonly IPermissionService _permissionService;
         private readonly IDocumentService _documentService;
-        private readonly IFileStorageService _fileStorageService;
         private readonly ILogger<BulkOperationService> _logger;
-        
+
         private const int MAX_BATCH_SIZE = 100;
         private const int BATCH_PROCESSING_SIZE = 10; // Process in smaller batches for better performance
 
@@ -24,29 +21,27 @@ namespace sigao.api.Services
             IDocumentRepository documentRepository,
             IPermissionService permissionService,
             IDocumentService documentService,
-            IFileStorageService fileStorageService,
             ILogger<BulkOperationService> logger)
         {
             _documentRepository = documentRepository;
             _permissionService = permissionService;
             _documentService = documentService;
-            _fileStorageService = fileStorageService;
             _logger = logger;
         }
 
-        public async Task<BulkOperationResult> ExecuteBulkDeleteAsync(IEnumerable<string> documentIds, string userId, bool force = false)
+        public async Task<BulkOperationResult> ExecuteBulkDeleteAsync(IEnumerable<string> documentIds, string userId, bool force = false, string? reason = null)
         {
             var stopwatch = Stopwatch.StartNew();
             var documentIdsList = documentIds.ToList();
-            
-            _logger.LogInformation("Starting bulk delete operation for {Count} documents by user {UserId}", 
+
+            _logger.LogInformation("Starting bulk delete operation for {Count} documents by user {UserId}",
                 documentIdsList.Count, userId);
 
             var result = new BulkOperationResult
             {
                 Operation = "delete",
                 Results = new BulkOperationStats(),
-                Details = new List<BulkOperationDetail>()
+                Details = []
             };
 
             var details = new List<BulkOperationDetail>();
@@ -67,16 +62,13 @@ namespace sigao.api.Services
 
                 // Process documents in batches
                 var batches = documentIdsList.Chunk(BATCH_PROCESSING_SIZE);
-                
+
+                // One after the other: the documents share this request's DbContext, which allows one operation
+                // at a time (parallel tasks failed with "a second operation was started on this context")
                 foreach (var batch in batches)
                 {
-                    var batchTasks = batch.Select(async documentId =>
-                    {
-                        return await ProcessSingleDeleteAsync(documentId, userId, force, documentsDict, referencedDocuments);
-                    });
-
-                    var batchResults = await Task.WhenAll(batchTasks);
-                    details.AddRange(batchResults);
+                    foreach (var documentId in batch)
+                        details.Add(await ProcessSingleDeleteAsync(documentId, userId, force, documentsDict, referencedDocuments, reason));
                 }
 
                 // Calculate statistics
@@ -91,7 +83,7 @@ namespace sigao.api.Services
                 result.Duration = stopwatch.Elapsed;
                 result.CompletedAt = DateTime.UtcNow;
 
-                _logger.LogInformation("Bulk delete operation completed. Processed: {Processed}, Successful: {Successful}, Failed: {Failed}, Skipped: {Skipped}", 
+                _logger.LogInformation("Bulk delete operation completed. Processed: {Processed}, Successful: {Successful}, Failed: {Failed}, Skipped: {Skipped}",
                     result.Results.Processed, result.Results.Successful, result.Results.Failed, result.Results.Skipped);
 
                 return result;
@@ -99,13 +91,13 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error during bulk delete operation for user {UserId}", userId);
-                
+
                 stopwatch.Stop();
                 result.Duration = stopwatch.Elapsed;
                 result.CompletedAt = DateTime.UtcNow;
                 result.Success = false;
                 result.Details = details; // Return partial results if any were processed
-                
+
                 return result;
             }
         }
@@ -114,15 +106,15 @@ namespace sigao.api.Services
         {
             var stopwatch = Stopwatch.StartNew();
             var documentIdsList = documentIds.ToList();
-            
-            _logger.LogInformation("Starting bulk update operation for {Count} documents by user {UserId}", 
+
+            _logger.LogInformation("Starting bulk update operation for {Count} documents by user {UserId}",
                 documentIdsList.Count, userId);
 
             var result = new BulkOperationResult
             {
                 Operation = "update",
                 Results = new BulkOperationStats(),
-                Details = new List<BulkOperationDetail>()
+                Details = []
             };
 
             var details = new List<BulkOperationDetail>();
@@ -135,16 +127,11 @@ namespace sigao.api.Services
 
                 // Process documents in batches
                 var batches = documentIdsList.Chunk(BATCH_PROCESSING_SIZE);
-                
+
                 foreach (var batch in batches)
                 {
-                    var batchTasks = batch.Select(async documentId =>
-                    {
-                        return await ProcessSingleUpdateAsync(documentId, updateRequest, userId, documentsDict);
-                    });
-
-                    var batchResults = await Task.WhenAll(batchTasks);
-                    details.AddRange(batchResults);
+                    foreach (var documentId in batch)
+                        details.Add(await ProcessSingleUpdateAsync(documentId, updateRequest, userId, documentsDict));
                 }
 
                 // Calculate statistics
@@ -159,7 +146,7 @@ namespace sigao.api.Services
                 result.Duration = stopwatch.Elapsed;
                 result.CompletedAt = DateTime.UtcNow;
 
-                _logger.LogInformation("Bulk update operation completed. Processed: {Processed}, Successful: {Successful}, Failed: {Failed}, Skipped: {Skipped}", 
+                _logger.LogInformation("Bulk update operation completed. Processed: {Processed}, Successful: {Successful}, Failed: {Failed}, Skipped: {Skipped}",
                     result.Results.Processed, result.Results.Successful, result.Results.Failed, result.Results.Skipped);
 
                 return result;
@@ -167,18 +154,18 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error during bulk update operation for user {UserId}", userId);
-                
+
                 stopwatch.Stop();
                 result.Duration = stopwatch.Elapsed;
                 result.CompletedAt = DateTime.UtcNow;
                 result.Success = false;
                 result.Details = details; // Return partial results if any were processed
-                
+
                 return result;
             }
         }
 
-        public async Task<(bool IsValid, IEnumerable<string> Errors)> ValidateBulkOperationRequestAsync(BulkOperationRequest request)
+        public Task<(bool IsValid, IEnumerable<string> Errors)> ValidateBulkOperationRequestAsync(BulkOperationRequest request)
         {
             var errors = new List<string>();
 
@@ -187,7 +174,7 @@ namespace sigao.api.Services
             {
                 errors.Add("Operation is required");
             }
-            else if (request.Operation != "delete" && request.Operation != "update")
+            else if (request.Operation is not "delete" and not "update")
             {
                 errors.Add("Operation must be either 'delete' or 'update'");
             }
@@ -200,7 +187,7 @@ namespace sigao.api.Services
             else
             {
                 var documentIdsList = request.DocumentIds.ToList();
-                
+
                 if (documentIdsList.Count > MAX_BATCH_SIZE)
                 {
                     errors.Add($"Cannot process more than {MAX_BATCH_SIZE} documents in a single operation");
@@ -210,7 +197,7 @@ namespace sigao.api.Services
                 var duplicates = documentIdsList.GroupBy(id => id)
                     .Where(g => g.Count() > 1)
                     .Select(g => g.Key);
-                
+
                 if (duplicates.Any())
                 {
                     errors.Add($"Duplicate document IDs found: {string.Join(", ", duplicates)}");
@@ -247,7 +234,7 @@ namespace sigao.api.Services
                 }
             }
 
-            return (!errors.Any(), errors);
+            return Task.FromResult<(bool IsValid, IEnumerable<string> Errors)>((errors.Count == 0, errors));
         }
 
         public int GetMaxBatchSize()
@@ -256,11 +243,12 @@ namespace sigao.api.Services
         }
 
         private async Task<BulkOperationDetail> ProcessSingleDeleteAsync(
-            string documentId, 
-            string userId, 
-            bool force, 
+            string documentId,
+            string userId,
+            bool force,
             Dictionary<string, Document> documentsDict,
-            HashSet<string> referencedDocuments)
+            HashSet<string> referencedDocuments,
+            string? reason = null)
         {
             try
             {
@@ -311,7 +299,7 @@ namespace sigao.api.Services
                 }
 
                 // Perform deletion
-                await _documentService.DeleteAsync(documentId);
+                await _documentService.DeleteAsync(documentId, userId, reason);
 
                 return new BulkOperationDetail
                 {
@@ -324,7 +312,7 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error deleting document {DocumentId} for user {UserId}", documentId, userId);
-                
+
                 return new BulkOperationDetail
                 {
                     DocumentId = documentId,
@@ -334,16 +322,16 @@ namespace sigao.api.Services
                     Error = new ErrorDetail
                     {
                         Code = "DELETE_ERROR",
-                        Message = ex.Message
+                        Message = "See the server log for this request (correlation id)"
                     }
                 };
             }
         }
 
         private async Task<BulkOperationDetail> ProcessSingleUpdateAsync(
-            string documentId, 
-            BulkUpdateRequest updateRequest, 
-            string userId, 
+            string documentId,
+            BulkUpdateRequest updateRequest,
+            string userId,
             Dictionary<string, Document> documentsDict)
         {
             try
@@ -384,7 +372,7 @@ namespace sigao.api.Services
 
                 // Apply updates
                 var hasChanges = false;
-                
+
                 if (updateRequest.Category.HasValue && document.Category != updateRequest.Category.Value)
                 {
                     document.Category = updateRequest.Category.Value;
@@ -423,7 +411,7 @@ namespace sigao.api.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating document {DocumentId} for user {UserId}", documentId, userId);
-                
+
                 return new BulkOperationDetail
                 {
                     DocumentId = documentId,
@@ -433,7 +421,7 @@ namespace sigao.api.Services
                     Error = new ErrorDetail
                     {
                         Code = "UPDATE_ERROR",
-                        Message = ex.Message
+                        Message = "See the server log for this request (correlation id)"
                     }
                 };
             }

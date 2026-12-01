@@ -29,8 +29,9 @@ namespace sigao.api.Interfaces
         /// </summary>
         /// <param name="documentId">The ID of the document to delete</param>
         /// <param name="userId">The ID of the user performing the deletion</param>
+        /// <param name="reason">Why the document is withdrawn (kept on the document and in the audit log)</param>
         /// <returns>Document deletion result with success status and details</returns>
-        Task<DocumentDeletionResult> DeleteDocumentAsync(string documentId, string userId);
+        Task<DocumentDeletionResult> DeleteDocumentAsync(string documentId, string userId, string? reason = null);
 
         /// <summary>
         /// Checks if a user can access a specific document

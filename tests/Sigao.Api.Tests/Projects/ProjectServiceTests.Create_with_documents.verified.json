@@ -1,0 +1,609 @@
+﻿{
+  "two documents with matching categories": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_1",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Avec documents",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_2",
+        "projectId": "",
+        "title": "Avec documents",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_3",
+            "daoId": "id_2",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "no documents": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_4",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Sans documents",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_5",
+        "projectId": "",
+        "title": "Sans documents",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_6",
+            "daoId": "id_5",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "documents without categories": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_7",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Sans catégories",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_8",
+        "projectId": "",
+        "title": "Sans catégories",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_9",
+            "daoId": "id_8",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "fewer categories than documents": {
+    "status": "400 BadRequest",
+    "body": "The number of document categories (1) must match the number of documents (2)"
+  },
+  "more categories than documents": {
+    "status": "400 BadRequest",
+    "body": "The number of document categories (2) must match the number of documents (1)"
+  },
+  "an unknown category": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Nope' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled cps": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_10",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Catégorie cps",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_11",
+        "projectId": "",
+        "title": "Catégorie cps",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_12",
+            "daoId": "id_11",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "category spelled Note de présentation": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Note de présentation' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled Avis de l’appel d’offre": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Avis de l’appel d’offre' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled Marché": {
+    "status": "400 BadRequest",
+    "body": "Invalid document category 'Marché' at index 0. Valid categories: Cps, Rc, NoteDePresentation, AvisDeLAppelDOffre, Marche, Os, AccordDg, Autre"
+  },
+  "category spelled OS": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_13",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Catégorie OS",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_14",
+        "projectId": "",
+        "title": "Catégorie OS",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_15",
+            "daoId": "id_14",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "category spelled Accord du DG": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_16",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Catégorie Accord du DG",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_17",
+        "projectId": "",
+        "title": "Catégorie Accord du DG",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_18",
+            "daoId": "id_17",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "category spelled Autre": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_19",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Catégorie Autre",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_20",
+        "projectId": "",
+        "title": "Catégorie Autre",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_21",
+            "daoId": "id_20",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "category spelled NoteDePresentation": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_22",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Catégorie NoteDePresentation",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_23",
+        "projectId": "",
+        "title": "Catégorie NoteDePresentation",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_24",
+            "daoId": "id_23",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "an empty file": {
+    "status": "400 BadRequest",
+    "body": "File at index 0 is empty or null"
+  },
+  "an executable": {
+    "status": "400 BadRequest",
+    "body": "Failed to create project with file uploads. Failed to process file 'run.exe' (index 0): Failed to store file 'run.exe': Le format du fichier « run.exe » n'est pas accepté. Formats acceptés : PDF, Word (.doc, .docx), Excel (.xls, .xlsx). Transaction <id> was rolled back."
+  },
+  "a file without a mime type": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_25",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Sans type",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_26",
+        "projectId": "",
+        "title": "Sans type",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_27",
+            "daoId": "id_26",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "project data that is not JSON": {
+    "status": "400 BadRequest",
+    "body": "Invalid JSON format in project data"
+  },
+  "project data 'null'": {
+    "status": "400 BadRequest",
+    "body": "Invalid project data format"
+  },
+  "no project title": {
+    "status": "400 BadRequest",
+    "body": "Project validation failed: Project title (Dao.Title) is required and cannot be empty"
+  },
+  "a 201-character title": {
+    "status": "400 BadRequest",
+    "body": "Project validation failed: Project title cannot exceed 200 characters"
+  },
+  "no initiator": {
+    "status": "201 Created",
+    "body": {
+      "id": "id_28",
+      "projectMasterId": "pm-1",
+      "projectMaster": null,
+      "name": "Sans initiateur",
+      "initiatorId": "user-st",
+      "initiatorName": "ST user-st",
+      "stage": "ELABORATION",
+      "directionId": "dir-a",
+      "directionAbbreviation": "DA",
+      "divisionId": "div-a",
+      "divisionAbbreviation": "DivA",
+      "dao": {
+        "id": "id_29",
+        "projectId": "",
+        "title": "Sans initiateur",
+        "description": "",
+        "stage": "ELABORATION",
+        "priority": "Moyenne",
+        "expectedLaunchDate": "2026-04-01T00:00:00",
+        "nature": "Travaux",
+        "passationMode": "AO",
+        "estimatedBudget": 10,
+        "reference": null,
+        "isPublished": null,
+        "commissionTransmission": null,
+        "daoSigned": null,
+        "lots": [
+          {
+            "id": "id_30",
+            "daoId": "id_29",
+            "lotNumber": "1",
+            "title": "Lot",
+            "description": "",
+            "estimatedBudget": 10,
+            "awardedBidId": null,
+            "marketId": null,
+            "bids": []
+          }
+        ],
+        "revisions": []
+      },
+      "history": [],
+      "markets": [],
+      "createdAt": "<now>",
+      "updatedAt": "<now>",
+      "rowVersion": "<version>"
+    }
+  },
+  "anonymous": {
+    "status": "401 Unauthorized",
+    "body": null
+  },
+  "GET /api/documents/dao/{id} afterwards": {
+    "status": "200 OK",
+    "body": {
+      "success": true,
+      "data": [
+        {
+          "id": "id_31",
+          "name": "CPS.pdf",
+          "url": "/uploads/documents/<run>/id_1/CPS_<ts>_<rand>.pdf",
+          "size": 13,
+          "category": "Cps",
+          "type": "application/pdf",
+          "documentableId": "id_1",
+          "documentableType": "Dao",
+          "createdAt": "<now>",
+          "updatedAt": "<now>",
+          "description": null,
+          "uploadedBy": "user-st",
+          "uploadedByUser": null,
+          "fileVersion": 1,
+          "uploaderName": "ST user-st",
+          "uploaderActive": true
+        },
+        {
+          "id": "id_32",
+          "name": "RC.pdf",
+          "url": "/uploads/documents/<run>/id_1/RC_<ts>_<rand>.pdf",
+          "size": 13,
+          "category": "Rc",
+          "type": "application/pdf",
+          "documentableId": "id_1",
+          "documentableType": "Dao",
+          "createdAt": "<now>",
+          "updatedAt": "<now>",
+          "description": null,
+          "uploadedBy": "user-st",
+          "uploadedByUser": null,
+          "fileVersion": 1,
+          "uploaderName": "ST user-st",
+          "uploaderActive": true
+        }
+      ],
+      "message": "Documents retrieved successfully"
+    }
+  }
+}
