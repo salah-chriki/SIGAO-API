@@ -115,6 +115,55 @@ function Invoke-SigaoApiCommand($Config, [string]$ApiDir, [string[]]$Arguments) 
 
 function Get-SigaoLastApiOutput { return $script:LastApiOutput }
 
+function Set-JsonMember($Object, [string]$Name, $Value) {
+    if ($Object.PSObject.Properties[$Name]) { $Object.$Name = $Value }
+    else { $Object | Add-Member -MemberType NoteProperty -Name $Name -Value $Value }
+}
+
+# Brings the settings derived from the public address (api.settings.json read with ConvertFrom-Json) in line with a new
+# one: AllowedHosts, Frontend:BaseUrl (password-reset links) and an Smtp:FromEmail still at noreply@<old host>.
+# A value edited by hand to something else than what the previous address gave is kept, with a warning.
+# Changes $Settings in place and returns one line per change (none: nothing to write).
+function Update-PublicAddressSettings($Settings, [string]$HostName, [string]$Url, [string]$PreviousHost, [string]$PreviousUrl) {
+    $changes = New-Object System.Collections.Generic.List[string]
+    $hostChanged = $PreviousHost -and ($PreviousHost -ne $HostName)
+
+    $allowed = [string]$Settings.AllowedHosts
+    if ($allowed -ne '*') {
+        $hosts = New-Object System.Collections.Generic.List[string]
+        foreach ($h in ($allowed -split ';')) {
+            $h = $h.Trim()
+            if (-not $h -or ($hostChanged -and $h -eq $PreviousHost)) { continue }
+            if (-not ($hosts -contains $h)) { $hosts.Add($h) }
+        }
+        foreach ($h in 'localhost', '127.0.0.1', $HostName) { if (-not ($hosts -contains $h)) { $hosts.Add($h) } }
+        $newAllowed = $hosts -join ';'
+        if ($newAllowed -ne $allowed) {
+            Set-JsonMember $Settings 'AllowedHosts' $newAllowed
+            $changes.Add("AllowedHosts: $allowed -> $newAllowed")
+        }
+    }
+
+    if (-not $Settings.PSObject.Properties['Frontend'] -or -not $Settings.Frontend) { Set-JsonMember $Settings 'Frontend' ([pscustomobject]@{}) }
+    $baseUrl = ([string]$Settings.Frontend.BaseUrl).TrimEnd('/')
+    if ($baseUrl -ne $Url) {
+        if (-not $baseUrl -or ($PreviousUrl -and $baseUrl -eq $PreviousUrl.TrimEnd('/'))) {
+            Set-JsonMember $Settings.Frontend 'BaseUrl' $Url
+            $changes.Add("Frontend.BaseUrl: $baseUrl -> $Url")
+        } else {
+            Write-Warning "Frontend.BaseUrl is $baseUrl (set by hand?), kept: password-reset links point there, not at $Url."
+        }
+    }
+
+    if ($hostChanged -and $Settings.PSObject.Properties['Smtp'] -and $Settings.Smtp -and
+        ([string]$Settings.Smtp.FromEmail) -eq "noreply@$PreviousHost") {
+        Set-JsonMember $Settings.Smtp 'FromEmail' "noreply@$HostName"
+        $changes.Add("Smtp.FromEmail: noreply@$PreviousHost -> noreply@$HostName")
+    }
+
+    return $changes.ToArray()
+}
+
 function Wait-HttpOk([string]$Url, [int]$TimeoutSec = 90) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $last = ''

@@ -116,6 +116,17 @@ Options: `-InstallRoot E:\sigao`, `-ApiPort`, `-WebPort`, `-SkipIis` (another pr
 `-SkipDatabase` (database prepared by a DBA). Without `-CertificateThumbprint` the site is HTTP only: acceptable on a
 test server, never in production.
 
+**No domain name or certificate yet**: give the server's IP address as the host name and leave out the certificate.
+The address must be static (or a DHCP reservation), and users must type exactly it: the site answers to that host
+name only (`New-WebBinding -Name SIGAO -Protocol http -Port 80 -HostHeader <SERVERNAME>` adds the Windows name).
+
+```powershell
+.\Install-SigaoServer.ps1 -PublicHostName 10.0.0.25 -WinSWPath C:\deploy\prereqs\WinSW-x64.exe -SqlServer '.\SQLEXPRESS' -Database SIGAO_DB
+```
+
+Passwords and documents then cross the network in clear text: a test or pilot on the internal network only. Moving to
+the domain name and HTTPS later is one command, see [Changing the public address](#changing-the-public-address-domain-name-https-certificate-renewal).
+
 What it does: checks the prerequisites, creates the folders, writes `config\api.settings.json` with a new random
 JWT key, creates the empty database, registers the two Windows services (automatic start, restart on failure, web
 after API, API after SQL Server), grants each service account only the folders it needs, creates the SQL login
@@ -196,6 +207,29 @@ then follow the steps above.
 Check from a user workstation: `https://<site>/api/health?deep=1` answers 200, sign in, open a dossier, preview a
 document, and send a password-reset e-mail to yourself.
 
+### Changing the public address (domain name, HTTPS, certificate renewal)
+
+From an IP address to a domain name, from HTTP to HTTPS, or to a renewed certificate: point the DNS name at the
+server, import the certificate (step 1), then run the install script again with the new values, from the `scripts`
+folder of the running release (`D:\sigao\current\scripts`):
+
+```powershell
+.\Install-SigaoServer.ps1 -PublicHostName sigao.example.org -CertificateThumbprint <thumbprint> -SqlServer '.\SQLEXPRESS' -Database SIGAO_DB
+```
+
+It compares with the address of its previous run (`config\deploy.json`) and:
+
+- updates in `config\api.settings.json` `AllowedHosts` (old host name out, new one in), `Frontend.BaseUrl` (the
+  address in password-reset e-mails) and an `Smtp.FromEmail` still at `noreply@<old host>`. The file is copied to
+  `api.settings.json.<date>.bak` first; the JWT key, the SMTP password and every other setting are kept. A
+  `Frontend.BaseUrl` edited by hand to another address is kept, with a warning;
+- replaces the IIS bindings of the old host name by HTTP and HTTPS bindings for the new one, with the certificate,
+  and adds the HTTP→HTTPS redirect. Bindings added by hand for other names stay;
+- restarts the services when a release is running, and checks their health.
+
+No new package is needed. Users then open `https://sigao.example.org`; the old address no longer answers. For a
+renewed certificate, the same command with the new thumbprint swaps it on the binding.
+
 ## 5. Rollback
 
 ```powershell
@@ -249,7 +283,8 @@ with an error), `D:\sigao\logs\api\security\`, `D:\sigao\logs\web\SigaoWeb.out.l
 | Browser: 404 on every page from IIS | URL Rewrite or ARR missing, or ARR proxy disabled (*IIS Manager > server > Application Request Routing Cache > Server Proxy Settings > Enable proxy*) |
 | Upload of a large file fails with 413/404.13 | the limit in `D:\sigao\iis\web.config` (`maxAllowedContentLength`) and `Server:MaxRequestBodyBytes` of the API must allow it |
 | Users are signed out after a deployment | expected only if `Jwt.SecretKey` changed; it is kept across releases |
-| Password-reset link opens `localhost` | `Frontend.BaseUrl` in `api.settings.json` must be the public HTTPS address |
+| Password-reset link opens `localhost` or an old address | `Frontend.BaseUrl` in `api.settings.json` must be the public address; running `Install-SigaoServer.ps1` again with `-PublicHostName` sets it, unless it was edited by hand (the script then warns) |
+| Site unreachable after a change of address | the old host name no longer has a binding: use the new address; check DNS with `Resolve-DnsName <name>` from a workstation |
 | SQL Server on another machine | virtual accounts cannot sign in there: use SQL authentication in the connection string, or run SigaoApi under a gMSA (`sc.exe config SigaoApi obj= DOMAIN\gmsa$`) |
 
 ## Notes
