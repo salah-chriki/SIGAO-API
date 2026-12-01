@@ -77,12 +77,24 @@ foreach ($dir in 'releases', 'config', 'documents', 'logs\api', 'logs\web', 'bac
 
 $apiUrl = "http://127.0.0.1:$ApiPort/api"
 $scheme = if ($Cert) { 'https' } else { 'http' }
+$publicUrl = "${scheme}://$PublicHostName"
+# The previous run's public address: when the host name or the scheme changes (an IP address replaced by a domain
+# name, a certificate added), the settings file and the IIS bindings written for the old one are updated below.
+$previousHost = $null
+$previousUrl = $null
+$previousConfigFile = Join-Path $InstallRoot 'config\deploy.json'
+if (Test-Path -LiteralPath $previousConfigFile) {
+    $previous = Get-Content -LiteralPath $previousConfigFile -Raw | ConvertFrom-Json
+    $previousHost = [string]$previous.PublicHostName
+    $previousUrl = [string]$previous.PublicUrl
+    if ($previousUrl -ne $publicUrl) { Write-Host "    public address changes: $previousUrl -> $publicUrl" -ForegroundColor Yellow }
+}
 $deployConfig = [ordered]@{
     InstallRoot    = $InstallRoot
     SqlServer      = $SqlServer
     Database       = $Database
     PublicHostName = $PublicHostName
-    PublicUrl      = "${scheme}://$PublicHostName"
+    PublicUrl      = $publicUrl
     ApiPort        = $ApiPort
     WebPort        = $WebPort
     ApiUrl         = $apiUrl
@@ -93,8 +105,21 @@ $deployConfig | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $InstallRoo
 $config = Get-SigaoDeployConfig $InstallRoot
 
 $settingsFile = Join-Path $InstallRoot 'config\api.settings.json'
+$settingsChanged = $false
 if (Test-Path -LiteralPath $settingsFile) {
-    Write-Host "    $settingsFile exists, kept as is"
+    # Kept, secrets and hand edits included. Only the settings derived from the public address follow a change of it.
+    $settings = Get-Content -LiteralPath $settingsFile -Raw | ConvertFrom-Json
+    $changes = Update-PublicAddressSettings $settings $PublicHostName $publicUrl $previousHost $previousUrl
+    if ($changes.Count -gt 0) {
+        $backup = "$settingsFile.$(Get-Date -Format 'yyyyMMdd-HHmmss').bak"
+        Copy-Item -LiteralPath $settingsFile -Destination $backup
+        $settings | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $settingsFile -Encoding UTF8
+        $settingsChanged = $true
+        Write-Host "    $settingsFile updated for $publicUrl (previous copy: $(Split-Path -Leaf $backup)):"
+        $changes | ForEach-Object { Write-Host "      $_" }
+    } else {
+        Write-Host "    $settingsFile exists, kept as is"
+    }
 } else {
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     $bytes = New-Object byte[] 48; $rng.GetBytes($bytes); $jwtKey = [Convert]::ToBase64String($bytes)
@@ -103,7 +128,7 @@ if (Test-Path -LiteralPath $settingsFile) {
         ConnectionStrings  = [ordered]@{ DefaultConnection = "Server=$SqlServer;Database=$Database;Trusted_Connection=True;TrustServerCertificate=True" }
         Jwt                = [ordered]@{ SecretKey = $jwtKey }
         AllowedHosts       = "localhost;127.0.0.1;$PublicHostName"
-        Frontend           = [ordered]@{ BaseUrl = "${scheme}://$PublicHostName" }
+        Frontend           = [ordered]@{ BaseUrl = $publicUrl }
         DocumentManagement = [ordered]@{ StoragePath = $documents; EnableVirusScan = $false }
         FileStorage        = [ordered]@{ StoragePath = $documents }
         Serilog            = [ordered]@{ WriteTo = [ordered]@{ '1' = [ordered]@{ Args = [ordered]@{ path = (Join-Path $InstallRoot 'logs\api\sigao-api-.json') } } } }
@@ -128,6 +153,13 @@ if (-not $SkipDatabase) {
 }
 
 # ---- Windows services ----------------------------------------------------------------------------------------------
+# On a re-run the services keep the version of the release they run (logs and /health report it)
+$runningVersion = 'none'
+$currentRelease = Get-CurrentRelease $InstallRoot
+if ($currentRelease) {
+    $versionFile = Join-Path $currentRelease 'VERSION'
+    if (Test-Path -LiteralPath $versionFile) { $runningVersion = (Get-Content -LiteralPath $versionFile | Select-Object -First 1).Trim() }
+}
 Write-Step "Service $ApiService"
 $apiExe = Join-Path $InstallRoot 'current\api\sigao.api.exe'
 if (-not (Get-Service -Name $ApiService -ErrorAction SilentlyContinue)) {
@@ -138,13 +170,13 @@ if (-not (Get-Service -Name $ApiService -ErrorAction SilentlyContinue)) {
 if ($sqlIsLocal) { & sc.exe config $ApiService depend= $sqlServiceName | Out-Null }
 & sc.exe failure $ApiService reset= 86400 actions= restart/5000/restart/10000/restart/60000 | Out-Null
 & sc.exe failureflag $ApiService 1 | Out-Null
-Set-ServiceEnvironment $ApiService (Get-ApiEnvironment $config 'none')
+Set-ServiceEnvironment $ApiService (Get-ApiEnvironment $config $runningVersion)
 
 Write-Step "Service $WebService"
 $winswTarget = Join-Path $InstallRoot 'services\SigaoWeb.exe'
 if ($WinSWPath) { Copy-Item -LiteralPath $WinSWPath -Destination $winswTarget -Force }
 if (-not (Test-Path -LiteralPath $winswTarget)) { throw 'WinSW is needed for the web service: pass -WinSWPath <path to WinSW-x64.exe v2.12.0>.' }
-Write-WebServiceXml $config 'none'
+Write-WebServiceXml $config $runningVersion
 if (-not (Get-Service -Name $WebService -ErrorAction SilentlyContinue)) {
     & $winswTarget install
     if ($LASTEXITCODE -ne 0) { throw 'WinSW install failed.' }
@@ -258,17 +290,51 @@ $redirect        <rule name="SIGAO web" stopProcessing="true">
     if (-not (Get-Website -Name 'SIGAO')) {
         New-Website -Name 'SIGAO' -PhysicalPath (Join-Path $InstallRoot 'iis') -ApplicationPool 'SIGAO' `
             -HostHeader $PublicHostName -Port 80 | Out-Null
+    } else {
+        # New public host name: the bindings of the old one go (with the certificate registered for it), so the site
+        # answers to the new name only. Bindings added by hand for other names (the server's Windows name) stay.
+        if ($previousHost -and $previousHost -ne $PublicHostName) {
+            foreach ($binding in @(Get-WebBinding -Name 'SIGAO' -HostHeader $previousHost)) {
+                Write-Host "    removing binding $($binding.protocol) $($binding.bindingInformation)"
+                if ($binding.protocol -eq 'https' -and $binding.certificateHash) { $binding.RemoveSslCertificate() }
+                Remove-WebBinding -Name 'SIGAO' -Protocol $binding.protocol -BindingInformation $binding.bindingInformation
+            }
+        }
+        if (-not (Get-WebBinding -Name 'SIGAO' -Protocol http -Port 80 -HostHeader $PublicHostName)) {
+            New-WebBinding -Name 'SIGAO' -Protocol http -Port 80 -HostHeader $PublicHostName
+            Write-Host "    binding http *:80:$PublicHostName added"
+        }
     }
     if ($Cert) {
-        if (-not (Get-WebBinding -Name 'SIGAO' -Protocol https)) {
+        if (-not (Get-WebBinding -Name 'SIGAO' -Protocol https -Port 443 -HostHeader $PublicHostName)) {
             New-WebBinding -Name 'SIGAO' -Protocol https -Port 443 -HostHeader $PublicHostName -SslFlags 1
+            Write-Host "    binding https *:443:$PublicHostName added"
         }
-        (Get-WebBinding -Name 'SIGAO' -Protocol https).AddSslCertificate($CertificateThumbprint, 'My')
+        # A renewed certificate (new thumbprint) replaces the old one; the same one is left alone
+        $https = Get-WebBinding -Name 'SIGAO' -Protocol https -Port 443 -HostHeader $PublicHostName
+        if ($https.certificateHash -ne $CertificateThumbprint) {
+            if ($https.certificateHash) { $https.RemoveSslCertificate() }
+            $https.AddSslCertificate($CertificateThumbprint, 'My')
+            Write-Host "    certificate $CertificateThumbprint ($($Cert.Subject), expires $($Cert.NotAfter.ToString('yyyy-MM-dd'))) on https *:443:$PublicHostName"
+        }
+    } elseif (Get-WebBinding -Name 'SIGAO' -Protocol https) {
+        Write-Host '    the site still has an HTTPS binding, but no -CertificateThumbprint was given: the rules now send no' -ForegroundColor Yellow
+        Write-Host '    HTTP->HTTPS redirect. Pass the thumbprint again to keep HTTPS as the only way in.' -ForegroundColor Yellow
     }
     foreach ($rule in 'IIS-WebServerRole-HTTP-In-TCP', 'IIS-WebServerRole-HTTPS-In-TCP') {
         Get-NetFirewallRule -Name $rule -ErrorAction SilentlyContinue | Enable-NetFirewallRule
     }
     Start-Website -Name 'SIGAO' -ErrorAction SilentlyContinue
+}
+
+# ---- Running release -----------------------------------------------------------------------------------------------
+# The API reads its settings at start only: a release already running is restarted to take the new address.
+if ($settingsChanged -and (Get-CurrentRelease $InstallRoot) -and
+    (Get-Service -Name $ApiService -ErrorAction SilentlyContinue).Status -eq 'Running') {
+    Write-Step 'Restarting the services for the new settings'
+    Stop-SigaoServices
+    if (Start-SigaoServices $config) { Write-Host "    running, now at $publicUrl" -ForegroundColor Green }
+    else { Write-Host "    the services did not pass their health checks: see $InstallRoot\logs" -ForegroundColor Red }
 }
 
 Write-Host ''
