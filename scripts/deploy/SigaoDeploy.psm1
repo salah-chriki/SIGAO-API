@@ -38,6 +38,31 @@ function Get-SqlServiceName([string]$SqlServer) {
     return 'MSSQLSERVER'
 }
 
+# True when the SQL Server instance runs on this machine: '.\X', '(local)', 'localhost\X', '127.0.0.1', or this
+# computer's name, and its Windows service exists here. A DB server elsewhere writes backups on its own disks and sees
+# the services of this machine as its computer account (DOMAIN\COMPUTER$).
+function Test-SqlServerLocal([string]$SqlServer) {
+    $machine = ($SqlServer.Split('\')[0] -replace '^tcp:', '' -replace ',\d+$', '').Trim()
+    $here = @('.', '(local)', 'localhost', '127.0.0.1', '::1', $env:COMPUTERNAME)
+    if (-not ($here -contains $machine) -and $machine -notlike "$env:COMPUTERNAME.*") { return $false }
+    return [bool](Get-Service -Name (Get-SqlServiceName $SqlServer) -ErrorAction SilentlyContinue)
+}
+
+# Address the web server listens on: 127.0.0.1 behind IIS (default), or 0.0.0.0 when users reach it directly on its
+# port (Install-SigaoServer.ps1 -WebListenAddress, no IIS). deploy.json files written before the option have none.
+function Get-WebListenAddress($Config) {
+    $address = [string]$Config.WebListenAddress
+    if ($address) { return $address }
+    return '127.0.0.1'
+}
+
+# Where this machine's own health checks reach the web server
+function Get-WebProbeUrl($Config) {
+    $address = Get-WebListenAddress $Config
+    if (@('0.0.0.0', '::', '*', '+') -contains $address) { $address = '127.0.0.1' }
+    return "http://${address}:$($Config.WebPort)"
+}
+
 # Environment variables of a service created with New-Service: REG_MULTI_SZ "Environment" under its registry key.
 function Set-ServiceEnvironment([string]$Name, [hashtable]$Variables) {
     $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$Name"
@@ -59,17 +84,19 @@ function Write-WebServiceXml($Config, [string]$Version) {
     $node = $Config.NodePath
     $web = Join-Path $root 'current\web'
     $esc = { param($s) [Security.SecurityElement]::Escape([string]$s) }
+    $listen = Get-WebListenAddress $Config
+    $front = if ($listen -eq '127.0.0.1') { 'IIS forwards the public site to it' } else { 'users reach it directly' }
     $xml = @"
 <service>
   <id>$script:WebService</id>
   <name>SIGAO Web</name>
-  <description>SIGAO web server (Next.js). Listens on 127.0.0.1:$($Config.WebPort); IIS forwards the public site to it.</description>
+  <description>SIGAO web server (Next.js). Listens on ${listen}:$($Config.WebPort); $front.</description>
   <executable>$(& $esc $node)</executable>
   <arguments>"$(& $esc (Join-Path $web 'server.js'))"</arguments>
   <workingdirectory>$(& $esc $web)</workingdirectory>
   <env name="NODE_ENV" value="production" />
   <env name="NEXT_TELEMETRY_DISABLED" value="1" />
-  <env name="HOSTNAME" value="127.0.0.1" />
+  <env name="HOSTNAME" value="$(& $esc $listen)" />
   <env name="PORT" value="$($Config.WebPort)" />
   <env name="API_URL" value="$(& $esc $Config.ApiUrl)" />
   <env name="NEXT_DIST_DIR" value=".next-release" />
@@ -203,7 +230,7 @@ function Start-SigaoServices($Config) {
     if (-not $apiOk) { return $false }
     Write-Host "    starting $script:WebService"
     Start-Service -Name $script:WebService
-    return (Wait-HttpOk "http://127.0.0.1:$($Config.WebPort)/api/health?deep=1" 120)
+    return (Wait-HttpOk "$(Get-WebProbeUrl $Config)/api/health?deep=1" 120)
 }
 
 # Points <root>\current at a release folder (a directory junction, replaced atomically enough for a stopped site).

@@ -101,8 +101,22 @@ if ($LASTEXITCODE -ne 0) { throw "icacls failed on $webCache." }
 # ---- 2. Backup -----------------------------------------------------------------------------------------------------
 if (-not $SkipBackup) {
     Write-Step 'Backing up the database and the documents'
-    & (Join-Path $releaseDir 'scripts\Backup-SigaoDatabase.ps1') -SqlServer $config.SqlServer -Database $config.Database `
-        -BackupDir (Join-Path $InstallRoot 'backups') -DocumentsPath (Join-Path $InstallRoot 'documents') -RetentionDays $BackupRetentionDays
+    $backupScript = Join-Path $releaseDir 'scripts\Backup-SigaoDatabase.ps1'
+    $backups = Join-Path $InstallRoot 'backups'
+    $documents = Join-Path $InstallRoot 'documents'
+    if (Test-SqlServerLocal $config.SqlServer) {
+        & $backupScript -SqlServer $config.SqlServer -Database $config.Database `
+            -BackupDir $backups -DocumentsPath $documents -RetentionDays $BackupRetentionDays
+    } else {
+        # The DB server writes the .bak on its own disks: its default backup folder, left to its DBA's retention.
+        # Needs BACKUP DATABASE (db_owner) and, for the verification, CREATE ANY DATABASE for the account running this.
+        & $backupScript -SqlServer $config.SqlServer -Database $config.Database
+        $copy = Join-Path $backups 'documents'
+        Write-Host "    copying documents from $documents to $copy (additive)"
+        & robocopy $documents $copy /E /COPY:DAT /R:2 /W:5 /NP /NFL /NDL /NJH /NJS | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "Copying the documents failed (robocopy $LASTEXITCODE)." }
+        $global:LASTEXITCODE = 0
+    }
 }
 
 # ---- 3. Pending migrations -----------------------------------------------------------------------------------------

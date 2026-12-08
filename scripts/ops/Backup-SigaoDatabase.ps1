@@ -48,11 +48,15 @@ if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) { throw 'sqlcmd was
 $exists = Invoke-Sql "SELECT COUNT(*) FROM sys.databases WHERE name = N'$Database'"
 if (([string]$exists).Trim() -ne '1') { throw "Database '$Database' does not exist on $SqlServer." }
 
-if (-not $BackupDir) {
+# The instance's default folder is a path on the SQL Server machine, which may be another one: it already exists there,
+# and this machine neither creates it nor cleans it up (retention and the documents copy need -BackupDir).
+$serverDefaultDir = -not $BackupDir
+if ($serverDefaultDir) {
     $BackupDir = ([string](Invoke-Sql "SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS nvarchar(4000))")).Trim()
     if (-not $BackupDir) { throw 'The instance has no default backup folder; pass -BackupDir.' }
+    if ($DocumentsPath -or $RetentionDays -gt 0) { throw '-DocumentsPath and -RetentionDays need -BackupDir (a folder of this machine the SQL Server service can write to).' }
 }
-if (-not (Test-Path -LiteralPath $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null }
+elseif (-not (Test-Path -LiteralPath $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $file = Join-Path $BackupDir "$Database-$stamp.bak"
