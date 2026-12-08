@@ -230,6 +230,26 @@ It compares with the address of its previous run (`config\deploy.json`) and:
 No new package is needed. Users then open `https://sigao.example.org`; the old address no longer answers. For a
 renewed certificate, the same command with the new thumbprint swaps it on the binding.
 
+### Server without IIS, database on another server
+
+When the server's IIS already serves something else (port 80 taken), skip IIS: users reach the web server directly on
+its port, over HTTP. The API stays on `127.0.0.1`.
+
+```powershell
+.\Install-SigaoServer.ps1 -PublicHostName 192.168.4.141 -SkipIis -WebListenAddress 0.0.0.0 -WebPort 3001 `
+    -InstallRoot C:\sigao-v2 -WinSWPath C:\deploy\WinSW-x64.exe -SqlServer DBSERVER -Database SIGAO_V2 -SkipDatabase
+.\Deploy-SigaoRelease.ps1 -Package C:\deploy\sigao-<version>.zip -InstallRoot C:\sigao-v2
+```
+
+- The site is `http://192.168.4.141:3001`; the script opens the firewall for that port (`-WebAllowedFrom LocalSubnet`
+  or addresses to narrow it) and writes that address into `Frontend.BaseUrl`.
+- `-InstallRoot` is required on every command when it is not `D:\sigao`/`C:\sigao`. The install refuses a folder that
+  holds something else than a SIGAO installation.
+- No Install-SigaoPrerequisites.ps1 (it installs IIS, URL Rewrite and ARR): install Node.js 22, sqlcmd and WinSW by hand.
+- With SQL Server on another machine (`-SkipDatabase`, the database prepared by its DBA), the API service signs in as
+  the computer account: the install prints the login and user to create. The deployment's database backup goes to
+  that server's default backup folder; the documents are copied to `<InstallRoot>\backups\documents`.
+
 ## 5. Rollback
 
 ```powershell
@@ -285,7 +305,8 @@ with an error), `D:\sigao\logs\api\security\`, `D:\sigao\logs\web\SigaoWeb.out.l
 | Users are signed out after a deployment | expected only if `Jwt.SecretKey` changed; it is kept across releases |
 | Password-reset link opens `localhost` or an old address | `Frontend.BaseUrl` in `api.settings.json` must be the public address; running `Install-SigaoServer.ps1` again with `-PublicHostName` sets it, unless it was edited by hand (the script then warns) |
 | Site unreachable after a change of address | the old host name no longer has a binding: use the new address; check DNS with `Resolve-DnsName <name>` from a workstation |
-| SQL Server on another machine | virtual accounts cannot sign in there: use SQL authentication in the connection string, or run SigaoApi under a gMSA (`sc.exe config SigaoApi obj= DOMAIN\gmsa$`) |
+| SQL Server on another machine: `/health/ready` 503 `database: unreachable` | the service signs in there as the computer account (`DOMAIN\SERVER$`), which needs a login and a database user: `Install-SigaoServer.ps1` prints the SQL for the DBA. Outside a domain, SQL authentication in the connection string |
+| SQL Server on another machine: the deployment's backup fails | the account running `Deploy-SigaoRelease.ps1` needs `db_owner` on the database (BACKUP) and `CREATE ANY DATABASE` on the server (RESTORE VERIFYONLY) |
 
 ## Notes
 

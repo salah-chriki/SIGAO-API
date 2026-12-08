@@ -17,11 +17,19 @@
       SQL database + login           NT SERVICE\SigaoApi as db_datareader + db_datawriter (local SQL Server only)
       IIS site SIGAO                 public HTTP(S) site forwarding to the web server (URL Rewrite + ARR)
 
+    Without IIS (-SkipIis -WebListenAddress 0.0.0.0): users reach the web server directly on http://<host>:<WebPort>,
+    through a firewall rule for that port. For a server whose IIS already serves something else on port 80.
+
     Nothing is started: deploy a release next (Deploy-SigaoRelease.ps1).
 
 .EXAMPLE
     .\Install-SigaoServer.ps1 -PublicHostName sigao.example.org -CertificateThumbprint 3F2A... `
         -WinSWPath C:\temp\WinSW-x64.exe -SqlServer '.\SQLEXPRESS' -Database SIGAO_DB
+
+.EXAMPLE
+    # No IIS, web server on port 3001 of the network, database on another server (prepared by its DBA)
+    .\Install-SigaoServer.ps1 -PublicHostName 192.168.4.141 -SkipIis -WebListenAddress 0.0.0.0 -WebPort 3001 `
+        -InstallRoot C:\sigao-v2 -WinSWPath C:\deploy\WinSW-x64.exe -SqlServer DBSERVER -Database SIGAO_V2 -SkipDatabase
 #>
 [CmdletBinding()]
 param(
@@ -36,6 +44,11 @@ param(
     [string]$NodePath,
     [int]$ApiPort = 5010,
     [int]$WebPort = 3000,
+    # Address the web server listens on. 127.0.0.1 (default): only IIS reaches it. 0.0.0.0: users reach it directly on
+    # WebPort, without IIS (needs -SkipIis; HTTP only) and the firewall is opened for that port.
+    [string]$WebListenAddress = '127.0.0.1',
+    # Who the firewall rule of a directly reached web server admits: Any (default), LocalSubnet, or addresses/ranges
+    [string[]]$WebAllowedFrom = @('Any'),
     [switch]$SkipIis,
     [switch]$SkipDatabase
 )
@@ -45,6 +58,14 @@ Import-Module (Join-Path $PSScriptRoot 'SigaoDeploy.psm1') -Force
 Assert-Administrator
 
 if (-not $InstallRoot) { $InstallRoot = if (Test-Path 'D:\') { 'D:\sigao' } else { 'C:\sigao' } }
+# A folder of something else (an older, hand-made installation) is not taken over: rights and junctions would change
+if ((Test-Path -LiteralPath $InstallRoot) -and -not (Test-Path -LiteralPath (Join-Path $InstallRoot 'config\deploy.json')) -and
+    @(Get-ChildItem -LiteralPath $InstallRoot -Force).Count -gt 0) {
+    throw "$InstallRoot already holds files that are not a SIGAO installation made by this script: pass another -InstallRoot (for example C:\sigao-v2)."
+}
+$webDirect = @('127.0.0.1', 'localhost', '::1') -notcontains $WebListenAddress
+if ($webDirect -and -not $SkipIis) { throw "-WebListenAddress $WebListenAddress serves users without IIS: add -SkipIis (or keep the default 127.0.0.1 behind IIS)." }
+if ($webDirect -and $CertificateThumbprint) { throw 'HTTPS needs the IIS site: a directly reached web server is HTTP only. Leave out -CertificateThumbprint, or use IIS.' }
 if ($Database -notmatch '^[A-Za-z0-9_\-]+$') { throw "Database name '$Database' has unexpected characters." }
 $Cert = $null
 
@@ -77,7 +98,7 @@ foreach ($dir in 'releases', 'config', 'documents', 'logs\api', 'logs\web', 'bac
 
 $apiUrl = "http://127.0.0.1:$ApiPort/api"
 $scheme = if ($Cert) { 'https' } else { 'http' }
-$publicUrl = "${scheme}://$PublicHostName"
+$publicUrl = if ($webDirect) { "http://${PublicHostName}:$WebPort" } else { "${scheme}://$PublicHostName" }
 # The previous run's public address: when the host name or the scheme changes (an IP address replaced by a domain
 # name, a certificate added), the settings file and the IIS bindings written for the old one are updated below.
 $previousHost = $null
@@ -97,6 +118,7 @@ $deployConfig = [ordered]@{
     PublicUrl      = $publicUrl
     ApiPort        = $ApiPort
     WebPort        = $WebPort
+    WebListenAddress = $WebListenAddress
     ApiUrl         = $apiUrl
     NodePath       = $NodePath
     KeepReleases   = 5
@@ -144,7 +166,7 @@ if (Test-Path -LiteralPath $settingsFile) {
 
 # ---- Database ------------------------------------------------------------------------------------------------------
 $sqlServiceName = Get-SqlServiceName $SqlServer
-$sqlIsLocal = [bool](Get-Service -Name $sqlServiceName -ErrorAction SilentlyContinue)
+$sqlIsLocal = Test-SqlServerLocal $SqlServer
 if (-not $SkipDatabase) {
     Write-Step "Database $Database on $SqlServer"
     $exists = ([string](Invoke-Sql $SqlServer "SELECT COUNT(*) FROM sys.databases WHERE name = N'$Database'")).Trim()
@@ -205,6 +227,19 @@ if ($sqlIsLocal) { Grant (Join-Path $InstallRoot 'backups') "NT SERVICE\$sqlServ
 if ($LASTEXITCODE -ne 0) { throw 'icacls failed on the config folder.' }
 
 # ---- SQL login for the API service ---------------------------------------------------------------------------------
+if (-not $sqlIsLocal) {
+    # A service running as NT SERVICE\<name> reaches another machine as this computer's account
+    $domain = (Get-CimInstance Win32_ComputerSystem).Domain
+    $netbios = try { ([ADSI]"LDAP://$domain").Properties['name'][0] } catch { $null }
+    if (-not $netbios) { $netbios = $env:USERDOMAIN }
+    $computerLogin = "$netbios\$env:COMPUTERNAME`$"
+    Write-Step "SQL Server $SqlServer is on another machine"
+    Write-Host "    The API service signs in to it as this computer's account, $computerLogin. Its DBA runs, once:" -ForegroundColor Yellow
+    Write-Host "      IF SUSER_ID(N'$computerLogin') IS NULL CREATE LOGIN [$computerLogin] FROM WINDOWS;"
+    Write-Host "      USE [$Database]; IF USER_ID(N'$computerLogin') IS NULL CREATE USER [$computerLogin] FOR LOGIN [$computerLogin];"
+    Write-Host "      ALTER ROLE db_datareader ADD MEMBER [$computerLogin]; ALTER ROLE db_datawriter ADD MEMBER [$computerLogin];"
+    Write-Host '    (outside a domain: SQL authentication, User Id/Password in the connection string of the settings file)' -ForegroundColor Yellow
+}
 if (-not $SkipDatabase) {
     if ($sqlIsLocal) {
         Write-Step "SQL login $apiAccount (db_datareader, db_datawriter)"
@@ -214,10 +249,16 @@ IF USER_ID(N'$apiAccount') IS NULL CREATE USER [$apiAccount] FOR LOGIN [$apiAcco
 ALTER ROLE db_datareader ADD MEMBER [$apiAccount];
 ALTER ROLE db_datawriter ADD MEMBER [$apiAccount];
 "@ $Database | Out-Null
-    } else {
-        Write-Host "    SQL Server is not on this machine: NT SERVICE accounts cannot sign in to it. Use SQL authentication" -ForegroundColor Yellow
-        Write-Host "    (User Id/Password in the connection string of $settingsFile) or a gMSA as the service account." -ForegroundColor Yellow
     }
+}
+
+# ---- Firewall for a directly reached web server --------------------------------------------------------------------
+if ($webDirect) {
+    $ruleName = "SIGAO Web $WebPort"
+    Write-Step "Firewall: TCP $WebPort open to $($WebAllowedFrom -join ', ')"
+    Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -DisplayName $ruleName -Direction Inbound -Protocol TCP -LocalPort $WebPort `
+        -RemoteAddress $WebAllowedFrom -Program $NodePath -Action Allow | Out-Null
 }
 
 # ---- IIS -----------------------------------------------------------------------------------------------------------
